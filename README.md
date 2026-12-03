@@ -20,6 +20,7 @@ These features need the database: saving bookings, contact messages and newslett
    - `ADMIN_JWT_SECRET`: a long random string (generate one with `openssl rand -base64 48`)
    - `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`: the bootstrap super-admin
    - `NEXT_PUBLIC_APP_URL`, for example `https://hopeclinic.koume.org`
+   - Optional, for email: `RESEND_API_KEY`, `BOOKING_NOTIFY_EMAIL`, `RESEND_FROM` (see [Email notifications](#email-notifications))
 4. **Redeploy** in Vercel so the new variables take effect.
 5. **Optional: import the built-in content** into the database so you can edit it:
    `NEXT_PUBLIC_SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… node scripts/seed-db.mjs`
@@ -50,6 +51,19 @@ To preview the campaign pop-up at any time, open `/?campaign_preview=1`.
 
 - **Booking** (`/booking`): no account needed. The patient gets a reference such as `HC-261203-AB12`. Prefill links work: `/booking?doctor=<id>`, `/booking?department=<slug>`, `/booking?campaign=<campaign_id>`.
 - **Tracking** (`/dashboard`): the patient enters the reference and email to see the booking status.
+
+## Email notifications
+
+Email goes through [Resend](https://resend.com) (`src/lib/email.ts`). It is sent after the response, so a mail failure never blocks a booking. Without `RESEND_API_KEY`, nothing is sent.
+
+| Event | Recipient | Needs a verified domain |
+| --- | --- | --- |
+| New booking (campaign bookings are labelled) | Clinic (`BOOKING_NOTIFY_EMAIL`); replying goes to the patient | No |
+| New contact message | Clinic; replying goes to the sender | No |
+| Booking receipt with tracking link | Patient | Yes |
+| Admin sets an appointment to Confirmed, Cancelled or Rescheduled | Patient | Yes |
+
+Resend's test sender (`onboarding@resend.dev`) can only deliver to the email of your Resend account, so `BOOKING_NOTIFY_EMAIL` must be that address until you verify a domain. To email patients, verify a domain such as `hopeclinic.koume.org` in Resend (Domains → Add, then add the DNS records it shows), and set `RESEND_FROM="Hope Clinic Koumé <bookings@hopeclinic.koume.org>"`.
 
 ## Languages
 

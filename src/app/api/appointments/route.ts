@@ -1,5 +1,6 @@
 export const dynamic = 'force-dynamic';
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
+import { notifyClinicOfBooking, sendBookingReceipt, type BookingInfo } from '@/lib/email';
 import { supabaseAdmin } from '@/lib/supabase';
 import { dbError, isUuid } from '@/lib/admin/crud';
 import { generateReference } from '@/lib/utils';
@@ -45,6 +46,19 @@ export async function POST(req: NextRequest) {
         .select('reference_number, appointment_date, appointment_time').single());
     }
     if (error) return dbError(error);
+    // Emails go out after the response so a slow mail API never delays the booking.
+    const info: BookingInfo = {
+      reference_number: String(data?.reference_number ?? row.reference_number),
+      patient_name: String(value.patient_name ?? ''),
+      patient_email: String(value.patient_email ?? ''),
+      patient_phone: (value.patient_phone as string | null | undefined) ?? null,
+      appointment_date: String(data?.appointment_date ?? value.appointment_date ?? ''),
+      appointment_time: String(data?.appointment_time ?? value.appointment_time ?? ''),
+      reason: (value.reason as string | null | undefined) ?? null,
+      notes: notes || null,
+      campaign: campaign || null,
+    };
+    after(async () => { await Promise.all([notifyClinicOfBooking(info), sendBookingReceipt(info)]); });
     return NextResponse.json({ success: true, ...data }, { status: 201 });
   } catch (e) {
     return dbError(e);

@@ -1,5 +1,6 @@
 export const dynamic = 'force-dynamic';
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
+import { notifyClinicOfMessage } from '@/lib/email';
 import { supabaseAdmin } from '@/lib/supabase';
 import { dbError } from '@/lib/admin/crud';
 import { isValidEmail } from '@/lib/utils';
@@ -17,14 +18,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Please provide your name, a valid email and a message' }, { status: 400 });
   }
   try {
-    const { error } = await supabaseAdmin.from('contact_messages').insert({
+    const msg = {
       name, email,
       phone: str(body.phone, 40) || null,
       subject: str(body.subject, 120) || 'General Inquiry',
       message,
-      language: str(body.language, 5) || 'en',
-    });
+    };
+    const { error } = await supabaseAdmin.from('contact_messages').insert({ ...msg, language: str(body.language, 5) || 'en' });
     if (error) return dbError(error);
+    after(() => notifyClinicOfMessage(msg));
     return NextResponse.json({ success: true }, { status: 201 });
   } catch (e) {
     return dbError(e);

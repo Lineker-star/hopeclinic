@@ -33,7 +33,6 @@ export const metadata: Metadata = {
   description:
     'Hope Clinic Koumé — 68,791 patients treated over 10 years. Quality healthcare in Bertoua, Cameroon. Emergency 24/7: +237 650 441 422.',
   keywords: ['Hope Clinic', 'Koumé', 'Bertoua', 'Cameroon', 'Healthcare', 'CMFI', 'Mercy Works', 'ZTF Foundation', 'Campagne de santé'],
-  icons: { icon: '/images/HopeClinic_Favicon.png', apple: '/images/HopeClinic_Favicon.png' },
   openGraph: {
     type: 'website',
     siteName: 'Hope Clinic Koumé',
