@@ -31,6 +31,7 @@ export default function AppointmentsManager() {
   const [loading,   setLoading]   = useState(true);
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [search,    setSearch]    = useState('');
+  const [campaignOnly, setCampaignOnly] = useState(false);
   const [selected,  setSelected]  = useState<Appointment | null>(null);
   const [noteText,  setNoteText]  = useState('');
   const [saving,    setSaving]    = useState(false);
@@ -87,7 +88,9 @@ export default function AppointmentsManager() {
     setSaving(false);
   };
 
-  const filtered = appointments.filter(a => !search || a.patient_name.toLowerCase().includes(search.toLowerCase()) || (a.patient_email ?? '').toLowerCase().includes(search.toLowerCase()) || (a.reference_number ?? '').toLowerCase().includes(search.toLowerCase()));
+  const isCampaign = (a: Appointment) => /Campaign:/i.test(a.notes ?? '');
+  const campaignCount = appointments.filter(isCampaign).length;
+  const filtered = appointments.filter(a => (!campaignOnly || isCampaign(a))).filter(a => !search || a.patient_name.toLowerCase().includes(search.toLowerCase()) || (a.patient_email ?? '').toLowerCase().includes(search.toLowerCase()) || (a.reference_number ?? '').toLowerCase().includes(search.toLowerCase()));
 
   const pending   = appointments.filter(a => a.status === 'PENDING').length;
   const confirmed = appointments.filter(a => a.status === 'CONFIRMED').length;
@@ -115,6 +118,10 @@ export default function AppointmentsManager() {
             {s === 'PENDING' && pending > 0 && <span className="ml-1 bg-amber-500 text-white text-[10px] px-1 rounded-full">{pending}</span>}
           </button>
         ))}
+        <button onClick={() => setCampaignOnly(v => !v)} aria-pressed={campaignOnly}
+          className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${campaignOnly ? 'bg-[#1027C9] text-white' : 'bg-white text-[#1027C9] border border-[#1027C9]/40 hover:border-[#1027C9]'}`}>
+          🩺 Campaign bookings ({campaignCount})
+        </button>
       </div>
 
       {/* Search */}
@@ -146,7 +153,7 @@ export default function AppointmentsManager() {
                         className={`cursor-pointer transition-colors ${selected?.id === apt.id ? 'bg-[#EBF0FB]' : 'hover:bg-[#FAFBFF]'}`}>
                         <td className="px-4 py-3 font-mono text-[11px] text-[#8896B3]">{apt.reference_number}</td>
                         <td className="px-4 py-3">
-                          <p className="font-semibold text-[#0F2340] text-sm">{apt.patient_name}</p>
+                          <p className="font-semibold text-[#0F2340] text-sm">{apt.patient_name}{isCampaign(apt) && <span className="ml-1.5 align-middle text-[9px] font-bold uppercase bg-[#1027C9] text-white px-1.5 py-0.5 rounded">Campaign</span>}</p>
                           <p className="text-[#8896B3] text-xs truncate max-w-[140px]">{apt.patient_email}</p>
                         </td>
                         <td className="px-4 py-3 text-[#4A5568] text-xs whitespace-nowrap">

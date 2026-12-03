@@ -445,14 +445,14 @@ export default function AboutPage() {
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-6 items-center">
             {[
-              { src: '/images/Mercy Works logo.jpg',     alt: 'Mercy Works',       href: 'https://www.mercyworks.site',    label: 'Mercy Works' },
+              { src: '/images/partners/mercy-works.webp',     alt: 'Mercy Works',       href: 'https://www.mercyworks.site',    label: 'Mercy Works' },
               { src: '/images/ZTF Image 02.png',         alt: 'ZTF Foundation',    href: 'https://www.ztffoundation.org',  label: 'ZTF Foundation' },
-              { src: '/images/CMCI logo.jpg',            alt: 'CMFI/CMCI',         href: '#',                             label: 'CMFI / CMCI' },
-              { src: '/images/Fesidev logo.jpg',         alt: 'FESIDEV',           href: '#',                             label: 'FESIDEV' },
+              { src: '/images/partners/cmci.webp',            alt: 'CMFI/CMCI',         href: '',                              label: 'CMFI / CMCI' },
+              { src: '/images/partners/fesidev.webp',         alt: 'FESIDEV',           href: '',                              label: 'FESIDEV' },
               { src: '/images/Hope_Clinic_logo.jpg',     alt: 'Hope Clinic',       href: '/',                             label: 'Hope Clinic' },
             ].map(({ src, alt, href, label }) => (
-              <a key={alt} href={href} target={href.startsWith('http') ? '_blank' : undefined}
-                rel="noopener noreferrer"
+              <a key={alt} href={href || undefined} target={href.startsWith('http') ? '_blank' : undefined}
+                rel={href.startsWith('http') ? 'noopener noreferrer' : undefined}
                 className="flex flex-col items-center gap-3 p-5 rounded-xl border border-[#D1DCF5] hover:border-[#1B3A6B] hover:shadow-md transition-all group">
                 <div className="relative w-16 h-16">
                   <Image src={src} alt={alt} fill className="object-contain" sizes="64px" />

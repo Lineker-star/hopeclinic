@@ -44,8 +44,8 @@ export default function MercyWorksSection() {
           <motion.div variants={fadeInRight} initial="initial" whileInView="animate" viewport={viewportOnce}
             className="grid grid-cols-2 gap-4">
             {[
-              { src: '/images/Mercy Works logo.jpg', alt: 'Mercy Works', label: 'Mercy Works Dept.' },
-              { src: '/images/CMCI logo.jpg',        alt: 'CMFI/CMCI',   label: 'CMFI / CMCI' },
+              { src: '/images/partners/mercy-works.webp', alt: 'Mercy Works', label: 'Mercy Works Dept.' },
+              { src: '/images/partners/cmci.webp',        alt: 'CMFI/CMCI',   label: 'CMFI / CMCI' },
               { src: '/images/ZTF Image 02.png',     alt: 'ZTF',         label: 'ZTF Foundation' },
               { src: '/images/Hope_Clinic_logo.jpg', alt: 'Hope Clinic', label: 'Hope Clinic Network' },
             ].map(({ src, alt, label }) => (

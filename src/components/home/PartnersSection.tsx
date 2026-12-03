@@ -10,14 +10,14 @@ interface PartnerRow {
 }
 
 const SEED_PARTNERS: PartnerRow[] = [
-  { name: 'ZTF Foundation',   logo: '/images/ZTF Foundation Logo 1.png', url: 'https://www.ztffoundation.org' },
-  { name: 'ZTF University',   logo: '/images/ZTF University logo.png',    url: '' },
-  { name: 'IFP-ZTF',         logo: '/images/ZTF-IFP.png',               url: '' },
-  { name: 'CMFI / CMCI',     logo: '/images/CMCI logo.jpg',              url: '' },
-  { name: 'Love Homes',      logo: '/images/Love homes logo.jpg',        url: '' },
-  { name: 'Relief Services', logo: '/images/Relief Services Logo.png',   url: '' },
-  { name: 'FESIDEV',         logo: '/images/Fesidev logo.jpg',           url: '' },
-  { name: 'Mercy Works',     logo: '/images/Mercy Works logo.jpg',       url: 'https://www.mercyworks.site' },
+  { name: 'ZTF Foundation',   logo: '/images/partners/ztf-foundation.webp', url: 'https://www.ztffoundation.org' },
+  { name: 'ZTF University',   logo: '/images/partners/ztf-university.webp',    url: '' },
+  { name: 'IFP-ZTF',         logo: '/images/partners/ifp-ztf.webp',               url: '' },
+  { name: 'CMFI / CMCI',     logo: '/images/partners/cmci.webp',              url: '' },
+  { name: 'Love Homes',      logo: '/images/partners/love-homes.webp',        url: '' },
+  { name: 'Relief Services', logo: '/images/partners/relief-services.webp',   url: '' },
+  { name: 'FESIDEV',         logo: '/images/partners/fesidev.webp',           url: '' },
+  { name: 'Mercy Works',     logo: '/images/partners/mercy-works.webp',       url: 'https://www.mercyworks.site' },
 ];
 
 export default function PartnersSection() {

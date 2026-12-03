@@ -57,5 +57,7 @@ Content is written in English. The language switcher (`/fr/...`, `/es/...`, and 
 
 ## Security notes
 
-- An older commit contained a Supabase service-role key (in `scripts/seed-db.mjs`) and a hard-coded admin password. The keys belonged to a Supabase project that has since been deleted. Use new keys for the new project and never commit them.
-- Only the Supabase service-role key can write. The site's API routes validate input and check the admin session before every write.
+- Server code uses the new Supabase  key; the browser uses the  key. Turn off the legacy JWT-based keys in Supabase (Project Settings → API Keys): an old legacy service key is visible in this repository's git history.
+- Only the secret key can write. API routes validate input and check the admin session before every write. The anon/publishable key can read only published content (see ).
+- Admin sessions are signed with , or a key derived from  when it is not set.
+-  holds one-off content updates (e.g. the December 2026 image and campaign refresh).
