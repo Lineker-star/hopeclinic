@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin, isAdminDbConfigured } from '@/lib/supabase';
 import { getAdminSession } from '@/lib/admin/auth';
+import { isJwtSecretConfigured } from '@/lib/admin/secret';
 
 /** Health check used by the admin dashboard banner and uptime monitors. */
 export async function GET() {
@@ -24,7 +25,7 @@ export async function GET() {
     database,
     ...(admin ? {
       detail,
-      jwtSecretConfigured: (process.env.ADMIN_JWT_SECRET ?? '').length >= 16,
+      jwtSecretConfigured: isJwtSecretConfigured(),
       bootstrapAdminConfigured: Boolean(process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD),
     } : {}),
     latencyMs: Date.now() - started,
