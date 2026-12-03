@@ -1,11 +1,14 @@
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import { Cormorant_Garamond, Nunito } from 'next/font/google';
+import { routing } from '@/i18n/routing';
 import TopBar from '@/components/layout/TopBar';
-import { RealtimeStatus } from '@/components/debug/RealtimeStatus';
 import Navbar from '@/components/layout/Navbar';
 import NewsBar from '@/components/layout/NewsBar';
 import Footer from '@/components/layout/Footer';
 import EmergencyFloat from '@/components/ui/EmergencyFloat';
+import CampaignPopup from '@/components/campaign/CampaignPopup';
+import LanguageBridge from '@/components/layout/LanguageBridge';
 
 const cormorant = Cormorant_Garamond({
   subsets: ['latin'],
@@ -22,24 +25,27 @@ const nunito = Nunito({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_APP_URL || 'https://hopeclinic.koume.org'
-  ),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://hopeclinic.koume.org'),
   title: {
     template: '%s | Hope Clinic Koumé — CMFI Healthcare',
     default: 'Hope Clinic Koumé — Healthcare for Everyone | CMFI Mercy Works',
   },
   description:
     'Hope Clinic Koumé — 68,791 patients treated over 10 years. Quality healthcare in Bertoua, Cameroon. Emergency 24/7: +237 650 441 422.',
-  keywords: ['Hope Clinic', 'Bertoua', 'Cameroon', 'Healthcare', 'CMFI', 'Mercy Works', 'ZTF Foundation'],
+  keywords: ['Hope Clinic', 'Koumé', 'Bertoua', 'Cameroon', 'Healthcare', 'CMFI', 'Mercy Works', 'ZTF Foundation', 'Campagne de santé'],
+  icons: { icon: '/images/HopeClinic_Favicon.png', apple: '/images/HopeClinic_Favicon.png' },
   openGraph: {
     type: 'website',
     siteName: 'Hope Clinic Koumé',
-    images: [{ url: '/images/Hope_Clinic_logo.jpg', width: 1200, height: 630 }],
+    images: [{ url: '/images/site/hero-surgery.webp', width: 1920, height: 1080, alt: 'Hope Clinic Koumé' }],
   },
   twitter: { card: 'summary_large_image' },
   robots: { index: true, follow: true },
 };
+
+export function generateStaticParams() {
+  return routing.locales.map(locale => ({ locale }));
+}
 
 export default async function LocaleLayout({
   children,
@@ -49,25 +55,30 @@ export default async function LocaleLayout({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
+  if (!(routing.locales as readonly string[]).includes(locale)) notFound();
 
-  // Set lang + font variables on a wrapper div (html/body provided by root layout)
   return (
     <div
       lang={locale}
+      dir={locale === 'ar' ? 'rtl' : 'ltr'}
       className={`${cormorant.variable} ${nunito.variable} bg-[#F8FAFF] text-[#1A1A2E] antialiased`}
       style={{ fontFamily: 'var(--font-body), Nunito, sans-serif', minHeight: '100vh' }}
     >
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[200] focus:bg-white focus:text-[#0F2340] focus:px-4 focus:py-2 focus:rounded-lg focus:shadow">
+        Skip to content
+      </a>
       <TopBar />
       <Navbar />
       <div className="fixed left-0 right-0 z-30" style={{ top: '100px' }}>
         <NewsBar />
       </div>
-      <main className="pt-[136px]">
+      <main id="main" className="pt-[136px]">
         {children}
       </main>
       <Footer />
       <EmergencyFloat />
-      <RealtimeStatus />
+      <CampaignPopup />
+      <LanguageBridge locale={locale} />
     </div>
   );
 }

@@ -1,36 +1,61 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Hope Clinic Koumé — website & admin CMS
 
-## Getting Started
+Public website for Hope Clinic Koumé (Bertoua, Cameroon) with an admin CMS at `/admin-hck-2025`.
 
-First, run the development server:
+- **Stack:** Next.js 16 (App Router, `next build --webpack`), React 19, Tailwind CSS v4, framer-motion, next-intl, Supabase (Postgres, Storage, Realtime).
+- **Live site:** https://hopeclinic.koume.org, deployed by Vercel on every push to `main`.
+
+## What works without a database
+
+Everything public renders from built-in content in `src/data/*` and `src/lib/site-settings.ts`: pages, doctors, staff, blog posts, gallery, network map and the campaign pop-up. When Supabase is configured, the content you edit in the CMS replaces the built-in content and syncs live (Supabase Realtime).
+
+These features need the database: saving bookings, contact messages and newsletter sign-ups, tracking appointments, and every CMS edit. Without it, booking falls back to WhatsApp or a phone call, and the admin dashboard shows a warning banner.
+
+## Setup
+
+1. **Create a Supabase project** at supabase.com.
+2. **Create the schema:** in the SQL Editor, run [`supabase/migrations/20261203000000_hope_clinic_schema.sql`](supabase/migrations/20261203000000_hope_clinic_schema.sql). You can run it more than once. It creates all the tables, row-level security (anon can read only published content), realtime, and the public storage bucket `hope-clinic-media`.
+3. **Set the environment variables** in Vercel (Project → Settings → Environment Variables) and in `.env.local` for local development. See [`.env.example`](.env.example):
+   - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
+   - `ADMIN_JWT_SECRET`: a long random string (generate one with `openssl rand -base64 48`)
+   - `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`: the bootstrap super-admin
+   - `NEXT_PUBLIC_APP_URL`, for example `https://hopeclinic.koume.org`
+4. **Redeploy** in Vercel so the new variables take effect.
+5. **Optional: import the built-in content** into the database so you can edit it:
+   `NEXT_PUBLIC_SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… node scripts/seed-db.mjs`
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev      # http://localhost:3000
+npm run build    # production build (webpack)
+npx tsc --noEmit && npx eslint src
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Admin CMS (`/admin-hck-2025`)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD`, then create named accounts under **Admin Users** (super admins only). Passwords are stored as bcrypt hashes. After 8 failed attempts, sign-in is blocked for 15 minutes.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Section | What it controls |
+| --- | --- |
+| Campaign Pop-up | The animated campaign announcement, the homepage spotlight and the booking option. Settings: dates, flyer upload, texts, specialties, phones, call to action, frequency, and **Show again to all** |
+| Homepage / About Page | Hero texts and slides, statistics, mission, vision, story, values |
+| Settings | Phones, WhatsApp, email, address, map position, opening hours, social links (used site-wide) |
+| Departments, Doctors, Staff, Blog, Gallery, Testimonials, Partners, News Bar, Network | Content lists |
+| Appointments | Online bookings: confirm, cancel or complete; contact the patient by call, WhatsApp or email; keep notes; export CSV |
+| Messages | Contact form messages and newsletter subscribers |
 
-## Learn More
+To preview the campaign pop-up at any time, open `/?campaign_preview=1`.
 
-To learn more about Next.js, take a look at the following resources:
+## Patients
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- **Booking** (`/booking`): no account needed. The patient gets a reference such as `HC-261203-AB12`. Prefill links work: `/booking?doctor=<id>`, `/booking?department=<slug>`, `/booking?campaign=<campaign_id>`.
+- **Tracking** (`/dashboard`): the patient enters the reference and email to see the booking status.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Languages
 
-## Deploy on Vercel
+Content is written in English. The language switcher (`/fr/...`, `/es/...`, and so on) translates pages automatically with Google's website translator.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Security notes
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- An older commit contained a Supabase service-role key (in `scripts/seed-db.mjs`) and a hard-coded admin password. The keys belonged to a Supabase project that has since been deleted. Use new keys for the new project and never commit them.
+- Only the Supabase service-role key can write. The site's API routes validate input and check the admin session before every write.

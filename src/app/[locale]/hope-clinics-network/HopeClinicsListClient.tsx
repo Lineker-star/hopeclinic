@@ -1,7 +1,7 @@
 'use client';
 import { MapPin, Calendar, CheckCircle, Clock, Navigation } from 'lucide-react';
 import { useSupabaseRealtime } from '@/hooks/useSupabaseRealtime';
-import type { HopeClinicLocation } from '@/types';
+import { fetchClinics, SEED_CLINICS, type ClinicLocation } from '@/lib/network-data';
 
 const statusConfig = {
   ACTIVE:          { label: 'Active',         color: '#16A34A', bg: '#DCFCE7', icon: CheckCircle },
@@ -19,37 +19,11 @@ const regions = [
   { key: 'World'         as const, label: 'The World',               emoji: '🌏', desc: 'Reaching beyond Africa to the nations' },
 ] as const;
 
-function mapClinic(r: Record<string, unknown>): HopeClinicLocation {
-  return {
-    id:          String(r['id'] ?? ''),
-    name:        String(r['name'] ?? ''),
-    city:        String(r['city'] ?? ''),
-    country:     String(r['country'] ?? ''),
-    region:      (r['region'] ?? 'Africa') as HopeClinicLocation['region'],
-    latitude:    Number(r['latitude'] ?? 0),
-    longitude:   Number(r['longitude'] ?? 0),
-    status:      (r['status'] ?? 'ACTIVE') as HopeClinicLocation['status'],
-    yearFounded: (r['year_founded'] ?? r['yearFounded']) as number | undefined,
-    description: r['description'] as string | undefined,
-    imageUrl:    (r['image_url'] ?? r['imageUrl']) as string | undefined,
-  };
-}
-
-async function fetchClinics(): Promise<HopeClinicLocation[]> {
-  try {
-    const res = await fetch('/api/admin/network');
-    if (res.ok) return (await res.json() as Record<string, unknown>[]).map(mapClinic);
-  } catch (e) {
-    console.error('[fetchClinics] API error:', e);
-  }
-  return [];
-}
-
 export default function HopeClinicsListClient() {
-  const { data: clinics, loading } = useSupabaseRealtime<HopeClinicLocation[]>(
+  const { data: clinics, loading } = useSupabaseRealtime<ClinicLocation[]>(
     'hope_clinic_locations',
     fetchClinics,
-    [],
+    SEED_CLINICS,
   );
 
   if (loading) {

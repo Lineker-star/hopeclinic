@@ -1,7 +1,10 @@
+'use client';
 import Link from 'next/link';
-import Image from 'next/image';
+import Image from '@/components/ui/SafeImage';
 import { Phone, Mail, MapPin, MessageCircle, Heart, ExternalLink } from 'lucide-react';
 import { FaFacebookF, FaInstagram } from 'react-icons/fa';
+import { useSiteInfo } from '@/hooks/useSiteSettings';
+import { telHref, waHref } from '@/lib/site-settings';
 
 const quickLinks = [
   { href: '/',                     label: 'Home' },
@@ -13,16 +16,21 @@ const quickLinks = [
   { href: '/gallery',              label: 'Gallery' },
   { href: '/blog',                 label: 'Blog' },
   { href: '/contact',              label: 'Contact' },
+  { href: '/booking',              label: 'Book Appointment' },
+  { href: '/dashboard',            label: 'Track My Appointment' },
 ];
 
 const servicesList = [
-  'Emergency Care', 'Intensive Care Unit', 'Surgical Procedures',
-  'Pediatrics', 'Maternity & Neonatology', 'Cardiology',
-  'Gynecology & Obstetrics', 'Laboratory & Diagnostics',
-  'Neurology', 'Hope Spiritual Clinic', 'Hope Mobile Clinic',
+  { label: 'Emergency Care', slug: 'emergency' }, { label: 'Intensive Care Unit', slug: 'icu' },
+  { label: 'Surgical Procedures', slug: 'surgery' }, { label: 'Pediatrics', slug: 'pediatrics' },
+  { label: 'Maternity & Midwifery', slug: 'maternity' }, { label: 'Cardiology', slug: 'cardiology' },
+  { label: 'Gynecology & Obstetrics', slug: 'gynecology' }, { label: 'Laboratory & Diagnostics', slug: 'laboratory' },
+  { label: 'Dental Care', slug: 'dental' }, { label: 'Hope Spiritual Clinic', slug: 'spiritual' },
+  { label: 'Hope Mobile Clinic', slug: 'mobile' },
 ];
 
 export default function Footer() {
+  const info = useSiteInfo();
   return (
     <footer className="bg-[#0F2347] text-white">
       {/* Partner strip */}
@@ -68,9 +76,9 @@ export default function Footer() {
             </p>
             <div className="flex gap-3">
               {[
-                { href: 'https://web.facebook.com/people/Hope-Clinic-koume/61562753151873/', icon: FaFacebookF, label: 'Facebook' },
-                { href: 'https://www.instagram.com/hopeclinickoume', icon: FaInstagram, label: 'Instagram' },
-                { href: 'https://wa.me/237650441422', icon: MessageCircle, label: 'WhatsApp' },
+                { href: info.facebook_url, icon: FaFacebookF, label: 'Facebook' },
+                { href: info.instagram_url, icon: FaInstagram, label: 'Instagram' },
+                { href: waHref(info.whatsapp), icon: MessageCircle, label: 'WhatsApp' },
               ].map(({ href, icon: Icon, label }) => (
                 <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={label}
                   className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center hover:bg-[#D4A017] hover:text-[#1B3A6B] transition-all">
@@ -104,12 +112,12 @@ export default function Footer() {
               Our Services
             </h3>
             <ul className="space-y-2">
-              {servicesList.map((s) => (
-                <li key={s}>
-                  <Link href="/services"
+              {servicesList.map(({ label, slug }) => (
+                <li key={slug}>
+                  <Link href={`/services#${slug}`}
                     className="text-white/60 hover:text-[#D4A017] text-sm transition-colors flex items-center gap-1.5">
                     <span className="w-1 h-1 rounded-full bg-white/30 inline-block flex-shrink-0" />
-                    {s}
+                    {label}
                   </Link>
                 </li>
               ))}
@@ -124,30 +132,29 @@ export default function Footer() {
             <div className="space-y-3">
               <div className="flex items-start gap-2.5">
                 <MapPin className="w-4 h-4 text-[#D4A017] flex-shrink-0 mt-0.5" />
-                <p className="text-white/60 text-sm">Quartier Koumé-Bonis, Bertoua<br />East Region, Cameroon</p>
+                <p className="text-white/60 text-sm">{info.address_lines.slice(1).map((l, i) => <span key={i} className="block">{l}</span>)}</p>
               </div>
               <div className="flex items-center gap-2.5">
                 <Phone className="w-4 h-4 text-[#D4A017] flex-shrink-0" />
                 <div>
-                  <a href="tel:+237650441422" className="text-white/60 hover:text-[#D4A017] text-sm transition-colors block">+237 650 441 422</a>
-                  <a href="tel:+237694866654" className="text-white/60 hover:text-[#D4A017] text-sm transition-colors block">+237 694 86 66 54</a>
+                  {info.phones.slice(0, 3).map(p => (
+                    <a key={p.number} href={telHref(p.number)} className="text-white/60 hover:text-[#D4A017] text-sm transition-colors block">{p.number}</a>
+                  ))}
                 </div>
               </div>
               <div className="flex items-center gap-2.5">
                 <Mail className="w-4 h-4 text-[#D4A017] flex-shrink-0" />
-                <a href="mailto:info@hopeclinickoume.org" className="text-white/60 hover:text-[#D4A017] text-sm transition-colors">
-                  info@hopeclinickoume.org
-                </a>
+                <a href={`mailto:${info.email}`} className="text-white/60 hover:text-[#D4A017] text-sm transition-colors">{info.email}</a>
               </div>
 
               <div className="mt-4 p-3 bg-white/5 rounded-lg border border-white/10">
                 <p className="text-[#D4A017] text-xs font-semibold mb-1.5 uppercase tracking-wide">Working Hours</p>
-                <p className="text-white/50 text-xs">Mon–Wed: 8:00 AM – 4:00 PM</p>
-                <p className="text-white/50 text-xs">Thu–Fri: 8:00 AM – 3:00 PM</p>
-                <p className="text-white/50 text-xs">Saturday: 8:00 AM – 1:00 PM</p>
+                {info.hours.filter(h => !h.emergency).map(h => (
+                  <p key={h.days} className="text-white/50 text-xs">{h.days}: {h.hours}</p>
+                ))}
                 <p className="text-[#C8102E] text-xs font-semibold mt-1.5 flex items-center gap-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#C8102E] animate-pulse inline-block" />
-                  Emergency: 24/7
+                  Emergency: 24/7 — {info.emergency_phone}
                 </p>
               </div>
             </div>

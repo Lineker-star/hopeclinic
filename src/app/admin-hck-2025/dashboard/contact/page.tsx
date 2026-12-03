@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState, useCallback } from 'react';
 import { Mail, MailOpen, Trash2, MessageSquare, RefreshCw, Search, Reply, CheckCircle, AlertCircle } from 'lucide-react';
+import { createClient } from '@/lib/supabase/client';
 
 interface Message {
   id: string; name: string; email: string; phone?: string;
@@ -27,7 +28,7 @@ export default function ContactManager() {
     try {
       const r = await fetch(`/api/admin/contact${filter !== 'ALL' ? `?filter=${filter}` : ''}`);
       if (r.ok) setMessages(await r.json() as Message[]);
-      else showToast(`Load failed (HTTP ${r.status})`, false);
+      else showToast(r.status === 503 ? 'Database not available' : `Load failed (HTTP ${r.status})`, false);
     } catch { showToast('Network error loading messages', false); }
     setLoading(false);
   }, [filter]);
@@ -35,15 +36,12 @@ export default function ContactManager() {
   useEffect(() => {
     fetchMessages();
     // Real-time for new incoming messages
-    let channel: unknown = null;
-    import('@/lib/supabase').then(({ supabase }) => {
-      channel = supabase.channel('contact_admin')
-        .on('postgres_changes' as 'postgres_changes', { event: 'INSERT', schema: 'public', table: 'contact_messages' }, fetchMessages)
-        .subscribe();
-    }).catch(() => {});
-    return () => {
-      if (channel) import('@/lib/supabase').then(({ supabase }) => supabase.removeChannel(channel as ReturnType<typeof supabase.channel>));
-    };
+    const sb = createClient();
+    const channel = sb?.channel('contact_admin')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'contact_messages' }, () => { fetchMessages(); })
+      .subscribe();
+    const poll = setInterval(fetchMessages, 60_000);
+    return () => { clearInterval(poll); if (sb && channel) sb.removeChannel(channel); };
   }, [fetchMessages]);
 
   const markRead = async (id: string) => {
@@ -94,7 +92,8 @@ export default function ContactManager() {
   const unreplied = messages.filter(m => !m.is_replied).length;
 
   const filtered = messages.filter(m => {
-    const matchFilter = filter === 'ALL' || (filter === 'UNREAD' ? !m.is_read : filter === 'REPLIED' ? m.is_replied : !m.is_replied);
+    const isNews = m.subject === 'Newsletter Subscription';
+    const matchFilter = filter === 'ALL' || (filter === 'NEWSLETTER' ? isNews : filter === 'UNREAD' ? !m.is_read : filter === 'REPLIED' ? m.is_replied : !m.is_replied);
     const matchSearch = !search || m.name.toLowerCase().includes(search.toLowerCase()) || m.email.toLowerCase().includes(search.toLowerCase()) || (m.subject ?? '').toLowerCase().includes(search.toLowerCase());
     return matchFilter && matchSearch;
   });
@@ -114,7 +113,7 @@ export default function ContactManager() {
 
       {/* Filters & search */}
       <div className="flex flex-wrap items-center gap-2 mb-5">
-        {[['ALL', `All (${messages.length})`], ['UNREAD', `Unread (${unread})`], ['UNREPLIED', `Unreplied (${unreplied})`], ['REPLIED', 'Replied']].map(([val, label]) => (
+        {[['ALL', `All (${messages.length})`], ['UNREAD', `Unread (${unread})`], ['UNREPLIED', `Unreplied (${unreplied})`], ['REPLIED', 'Replied'], ['NEWSLETTER', 'Newsletter']].map(([val, label]) => (
           <button key={val} onClick={() => setFilter(val)}
             className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${filter === val ? 'bg-[#0F2340] text-white' : 'bg-white text-[#4A5568] border border-[#D1DCF5] hover:border-[#0F2340]'}`}>
             {label}

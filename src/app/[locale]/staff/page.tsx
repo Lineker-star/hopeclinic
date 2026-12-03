@@ -1,8 +1,9 @@
 'use client';
 import { useState } from 'react';
-import Image from 'next/image';
+import Image from '@/components/ui/SafeImage';
 import Link from 'next/link';
-import { staffCounts } from '@/data/staff';
+import { staffCounts, staff as SEED_STAFF } from '@/data/staff';
+import { initials } from '@/lib/utils';
 import { useSupabaseRealtime } from '@/hooks/useSupabaseRealtime';
 import type { StaffCategory } from '@/types';
 
@@ -17,7 +18,7 @@ async function fetchStaff(): Promise<DbStaff[]> {
   } catch (e) {
     console.error('[fetchStaff] API error:', e);
   }
-  return [];
+  return SEED_ROWS;
 }
 
 interface DbStaff {
@@ -25,6 +26,11 @@ interface DbStaff {
   department?: string; image_url?: string; bio?: string;
   is_active: boolean; order_index: number;
 }
+
+const SEED_ROWS: DbStaff[] = SEED_STAFF.filter(s => s.isActive).map(s => ({
+  id: s.id, name: s.name, title: s.title, category: s.category, department: s.department,
+  image_url: s.imageUrl, bio: s.bio, is_active: true, order_index: s.order,
+}));
 
 const tabs: { key: StaffCategory; label: string; labelFr: string; emoji: string; total: number }[] = [
   { key: 'TOP_ADMINISTRATION', label: 'Administration',    labelFr: 'Direction',              emoji: '👑', total: staffCounts.TOP_ADMINISTRATION },
@@ -47,7 +53,7 @@ const badgeColors: Record<StaffCategory, string> = {
 export default function StaffPage() {
   const [activeTab, setActiveTab] = useState<StaffCategory>('TOP_ADMINISTRATION');
 
-  const { data: allStaff, loading } = useSupabaseRealtime<DbStaff[]>('staff', fetchStaff, []);
+  const { data: allStaff, loading } = useSupabaseRealtime<DbStaff[]>('staff', fetchStaff, SEED_ROWS);
 
   const members = allStaff.filter(s => s.category === activeTab).sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0));
   const activeInfo = tabs.find(t => t.key === activeTab)!;
@@ -56,7 +62,7 @@ export default function StaffPage() {
     <div className="bg-[#F8FAFF]">
       {/* Hero */}
       <div className="relative py-20 bg-cover bg-center"
-        style={{ backgroundImage: "url('https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=1400&auto=format&fit=crop')" }}>
+        style={{ backgroundImage: "url('/images/site/page-staff.webp')" }}>
         <div className="absolute inset-0 bg-[#1B3A6B]/82" />
         <div className="relative z-10 text-center text-white max-w-3xl mx-auto px-4">
           <span className="text-[#D4A017] font-semibold text-sm uppercase tracking-widest">Our People</span>
@@ -154,10 +160,16 @@ export default function StaffPage() {
             <div key={member.id}
               className="bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all group border border-[#D1DCF5] hover:border-[#1B3A6B]">
               <div className="relative h-48 overflow-hidden bg-[#EBF0FB]">
-                <Image src={member.image_url || 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=300&auto=format&fit=crop'} alt={member.name}
-                  fill className="object-cover group-hover:scale-105 transition-transform duration-500"
+                {member.image_url ? (
+                  <Image src={member.image_url} alt={member.name}
+                  fill className="object-cover object-top group-hover:scale-105 transition-transform duration-500"
                   sizes="(max-width: 640px) 100vw, (max-width: 1024px) 33vw, 20vw"
                 />
+                ) : (
+                  <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#1B3A6B] to-[#0F2340]">
+                    <span className="text-white/90 text-4xl font-bold" style={{ fontFamily: 'Cormorant Garamond, serif' }}>{initials(member.name)}</span>
+                  </div>
+                )}
               </div>
               <div className="p-4">
                 <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${badgeColors[member.category]}`}>

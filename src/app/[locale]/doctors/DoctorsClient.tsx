@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import Image from 'next/image';
+import Image from '@/components/ui/SafeImage';
 import { Star, Calendar, Globe, Award, ArrowRight } from 'lucide-react';
 import { useSupabaseRealtime } from '@/hooks/useSupabaseRealtime';
 import { doctors as SEED_DOCTORS } from '@/data/doctors';
@@ -16,7 +16,7 @@ async function fetchDoctors(): Promise<DoctorRow[]> {
       if (active.length > 0) return active;
     }
   } catch (e) {
-    console.error('[fetchDoctors] API error:', e);
+    console.warn('[fetchDoctors] falling back to built-in list', e);
   }
   return SEED_ROWS;
 }
@@ -43,7 +43,7 @@ export default function DoctorsClient() {
     <div className="bg-[#F8FAFF]">
       {/* Hero */}
       <div className="relative py-20 bg-cover bg-center"
-        style={{ backgroundImage: "url('https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=1400&auto=format&fit=crop')" }}>
+        style={{ backgroundImage: "url('/images/site/page-doctors.webp')" }}>
         <div className="absolute inset-0 bg-[#0F2340]/82" />
         <div className="relative z-10 text-center text-white max-w-3xl mx-auto px-4">
           <span className="text-[#D4A017] font-semibold text-sm uppercase tracking-widest">Expert Medical Team</span>
@@ -145,7 +145,7 @@ export default function DoctorsClient() {
                         className="flex-1 text-center border-2 border-[#0F2340] text-[#0F2340] py-2.5 rounded-lg text-sm font-semibold hover:bg-[#EBF0FB] transition-colors">
                         View Profile
                       </Link>
-                      <Link href="/booking"
+                      <Link href={`/booking?doctor=${encodeURIComponent(String(id))}`}
                         className="flex-1 text-center bg-[#0F2340] text-white py-2.5 rounded-lg text-sm font-semibold hover:bg-[#1B3A6B] transition-colors">
                         Book Now
                       </Link>

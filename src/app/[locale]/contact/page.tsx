@@ -4,13 +4,17 @@ import { Phone, Mail, MapPin, Clock, MessageCircle, ExternalLink, AlertCircle } 
 import { FaFacebookF, FaInstagram } from 'react-icons/fa';
 import ContactMapWrapper from '@/components/map/ContactMapWrapper';
 import ContactForm from '@/components/contact/ContactForm';
+import { useSiteInfo } from '@/hooks/useSiteSettings';
+import { telHref, waHref } from '@/lib/site-settings';
 
 export default function ContactPage() {
+  const info = useSiteInfo();
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${info.map_lat},${info.map_lng}`;
   return (
     <div className="bg-[#F8FAFF]">
       {/* Hero */}
       <div className="relative py-20 bg-cover bg-center"
-        style={{ backgroundImage: "url('https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=1400&auto=format&fit=crop')" }}>
+        style={{ backgroundImage: "url('/images/site/page-contact.webp')" }}>
         <div className="absolute inset-0 bg-[#1B3A6B]/82" />
         <div className="relative z-10 text-center text-white max-w-3xl mx-auto px-4">
           <span className="text-[#D4A017] font-semibold text-sm uppercase tracking-widest">Get In Touch</span>
@@ -32,7 +36,7 @@ export default function ContactPage() {
         <div className="flex items-center justify-center gap-2">
           <AlertCircle className="w-4 h-4 animate-pulse" />
           <strong>Emergency Line (24/7):</strong>
-          <a href="tel:+237650441422" className="font-bold hover:underline">+237 650 441 422</a>
+          <a href={telHref(info.emergency_phone)} className="font-bold hover:underline">{info.emergency_phone}</a>
         </div>
       </div>
 
@@ -56,12 +60,9 @@ export default function ContactPage() {
                 <div>
                   <p className="font-semibold text-[#1A1A2E] mb-0.5">Address</p>
                   <p className="text-[#4A5568] text-sm">
-                    Hope Clinic Koumé<br />
-                    Quartier Koumé-Bonis<br />
-                    Bertoua, Région de l'Est<br />
-                    Cameroun
+                    {info.address_lines.map((l, i) => <span key={i} className="block">{l}</span>)}
                   </p>
-                  <a href="https://maps.google.com/?q=4.5753,13.6856" target="_blank" rel="noopener noreferrer"
+                  <a href={mapsUrl} target="_blank" rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 text-[#1B3A6B] text-xs font-semibold mt-2 hover:text-[#D4A017] transition-colors">
                     Get Directions <ExternalLink className="w-3 h-3" />
                   </a>
@@ -76,11 +77,7 @@ export default function ContactPage() {
                 <div className="flex-1">
                   <p className="font-semibold text-[#1A1A2E] mb-1">Phone Numbers</p>
                   <div className="space-y-1">
-                    {[
-                      { n: '+237 650 441 422', label: 'Main / Emergency 24/7', emg: true },
-                      { n: '+237 694 86 66 54', label: 'Alternate Line 1' },
-                      { n: '+237 679 42 41 30', label: 'Alternate Line 2' },
-                    ].map(({ n, label, emg }) => (
+                    {info.phones.map(({ number: n, label }, idx) => ({ n, label, emg: idx === 0 })).map(({ n, label, emg }) => (
                       <div key={n}>
                         <a href={`tel:${n.replace(/\s/g, '')}`}
                           className={`font-bold text-base hover:underline transition-colors ${emg ? 'text-[#C8102E]' : 'text-[#1B3A6B]'}`}>
@@ -90,7 +87,7 @@ export default function ContactPage() {
                       </div>
                     ))}
                   </div>
-                  <a href="https://wa.me/237650441422?text=Bonjour%2C%20je%20voudrais%20plus%20d%27informations"
+                  <a href={waHref(info.whatsapp, "Bonjour, je voudrais plus d'informations")}
                     target="_blank" rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 mt-3 bg-[#25D366] text-white px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-[#128C7E] transition-colors">
                     <MessageCircle className="w-3.5 h-3.5" />
@@ -106,9 +103,7 @@ export default function ContactPage() {
                 </div>
                 <div>
                   <p className="font-semibold text-[#1A1A2E] mb-0.5">Email</p>
-                  <a href="mailto:info@hopeclinickoume.org" className="text-[#1B3A6B] hover:text-[#D4A017] text-sm transition-colors">
-                    info@hopeclinickoume.org
-                  </a>
+                  <a href={`mailto:${info.email}`} className="text-[#1B3A6B] hover:text-[#D4A017] text-sm transition-colors">{info.email}</a>
                   <p className="text-[#8896B3] text-xs mt-0.5">We respond within 24 hours</p>
                 </div>
               </div>
@@ -120,13 +115,7 @@ export default function ContactPage() {
                 </div>
                 <div className="w-full">
                   <p className="font-semibold text-[#1A1A2E] mb-2">Working Hours</p>
-                  {[
-                    { days: 'Monday – Wednesday', hours: '08:00 – 16:00' },
-                    { days: 'Thursday – Friday',  hours: '08:00 – 15:00' },
-                    { days: 'Saturday',           hours: '08:00 – 13:00' },
-                    { days: 'Sunday',             hours: 'Closed' },
-                    { days: 'Emergency',          hours: '24/7', red: true },
-                  ].map(({ days, hours, red }) => (
+                  {info.hours.map(({ days, hours, emergency: red }) => (
                     <div key={days} className="flex justify-between text-sm py-1.5 border-b border-[#F0F4FF] last:border-0">
                       <span className={`${red ? 'text-[#C8102E] font-semibold' : 'text-[#4A5568]'}`}>{days}</span>
                       <span className={`font-bold ${red ? 'text-[#C8102E]' : 'text-[#D4A017]'}`}>{hours}</span>
@@ -139,12 +128,12 @@ export default function ContactPage() {
               <div className="p-4 bg-white rounded-xl shadow-sm border border-[#D1DCF5]">
                 <p className="font-semibold text-[#1A1A2E] mb-3">Follow Us</p>
                 <div className="flex gap-3">
-                  <a href="https://web.facebook.com/people/Hope-Clinic-koume/61562753151873/"
+                  <a href={info.facebook_url}
                     target="_blank" rel="noopener noreferrer"
                     className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors">
                     <FaFacebookF className="w-4 h-4" /> Facebook
                   </a>
-                  <a href="https://www.instagram.com/hopeclinickoume"
+                  <a href={info.instagram_url}
                     target="_blank" rel="noopener noreferrer"
                     className="flex items-center gap-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-2 rounded-lg text-sm font-medium hover:opacity-90 transition-opacity">
                     <FaInstagram className="w-4 h-4" /> Instagram
@@ -157,7 +146,7 @@ export default function ContactPage() {
                 <p className="font-semibold text-[#1B3A6B] text-xs uppercase tracking-wide mb-2">Legal Registration</p>
                 <div className="space-y-1 text-xs text-[#8896B3]">
                   <p>Arrêté de création: №3288/A/MINSANTE/SG/DOSTS/SDOS/SFSP du 28 Oct 2018</p>
-                  <p>Arrêté d'ouverture: №3136/A/MINSANTE/SG/DOSTS/SDOS/SFSP du 17 Août 2020</p>
+                  <p>Arrêté d&apos;ouverture: №3136/A/MINSANTE/SG/DOSTS/SDOS/SFSP du 17 Août 2020</p>
                   <p>Fondation ZTF: Déclaration n°452/ADR/JO6/APPA, Avril 21, 2010, Yaoundé</p>
                 </div>
               </div>
@@ -183,8 +172,8 @@ export default function ContactPage() {
                 {[
                   { label: '🌍 Mercy Works', href: 'https://www.mercyworks.site' },
                   { label: '📖 ZTF Foundation', href: 'https://www.ztffoundation.org' },
-                  { label: '📘 Facebook', href: 'https://web.facebook.com/people/Hope-Clinic-koume/61562753151873/' },
-                  { label: '💬 WhatsApp', href: 'https://wa.me/237650441422' },
+                  { label: '📘 Facebook', href: info.facebook_url },
+                  { label: '💬 WhatsApp', href: waHref(info.whatsapp) },
                 ].map(({ label, href }) => (
                   <a key={label} href={href} target="_blank" rel="noopener noreferrer"
                     className="flex items-center gap-2 text-[#1B3A6B] text-sm font-medium border border-[#D1DCF5] rounded-lg px-3 py-2 hover:bg-[#EBF0FB] hover:border-[#1B3A6B] transition-all">
@@ -207,7 +196,7 @@ export default function ContactPage() {
         <p className="text-[#8896B3] text-xs mt-3 text-center">
           Quartier Koumé-Bonis, Bertoua, East Region, Cameroon
           {' '}·{' '}
-          <a href="https://maps.google.com/?q=4.5753,13.6856" target="_blank" rel="noopener noreferrer"
+          <a href={mapsUrl} target="_blank" rel="noopener noreferrer"
             className="text-[#1B3A6B] hover:underline">
             Open in Google Maps ↗
           </a>

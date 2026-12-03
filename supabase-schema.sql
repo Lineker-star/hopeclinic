@@ -1,8 +1,16 @@
--- =====================================================
--- HOPE CLINIC KOUMÉ — COMPLETE SUPABASE SCHEMA
--- Run this in your Supabase SQL editor
--- =====================================================
+-- =====================================================================
+-- HOPE CLINIC KOUMÉ — complete, idempotent database schema
+-- Safe to run more than once (Supabase → SQL Editor → paste → Run).
+--
+-- Security model: the website's API routes use the service-role key for all
+-- writes (after validating input and checking the admin session). The public
+-- anon key may only READ published content. No table is writable with the
+-- anon key, and admin/appointment/message tables are not readable with it.
+-- =====================================================================
 
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+-- ─────────────────────────────── Tables ───────────────────────────────
 -- ADMIN USERS
 CREATE TABLE IF NOT EXISTS admin_users (
   id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -225,55 +233,138 @@ CREATE TABLE IF NOT EXISTS site_settings (
 );
 
 -- ── Row Level Security ──
-ALTER TABLE admin_users          ENABLE ROW LEVEL SECURITY;
-ALTER TABLE otp_sessions         ENABLE ROW LEVEL SECURITY;
-ALTER TABLE appointments         ENABLE ROW LEVEL SECURITY;
-ALTER TABLE contact_messages     ENABLE ROW LEVEL SECURITY;
 
--- Public read policies
-CREATE POLICY "public_read_news_bar"    ON news_bar             FOR SELECT USING (is_active = true);
-CREATE POLICY "public_read_departments" ON departments           FOR SELECT USING (is_active = true);
-CREATE POLICY "public_read_services"    ON services              FOR SELECT USING (is_active = true);
-CREATE POLICY "public_read_doctors"     ON doctors               FOR SELECT USING (is_active = true);
-CREATE POLICY "public_read_staff"       ON staff                 FOR SELECT USING (is_active = true);
-CREATE POLICY "public_read_posts"       ON blog_posts            FOR SELECT USING (is_published = true);
-CREATE POLICY "public_read_gallery"     ON gallery_items         FOR SELECT USING (is_active = true);
-CREATE POLICY "public_read_locations"   ON hope_clinic_locations FOR SELECT USING (true);
-CREATE POLICY "public_read_testimonials"ON testimonials          FOR SELECT USING (is_active = true);
-CREATE POLICY "public_read_partners"    ON partners              FOR SELECT USING (is_active = true);
-CREATE POLICY "public_insert_contact"   ON contact_messages      FOR INSERT WITH CHECK (true);
-CREATE POLICY "public_insert_appts"     ON appointments          FOR INSERT WITH CHECK (true);
+-- ───────────── Columns used by the app but missing in older installs ─────────────
+ALTER TABLE admin_users           ADD COLUMN IF NOT EXISTS otp_secret TEXT;
 
--- ── Enable Realtime ──
-ALTER PUBLICATION supabase_realtime ADD TABLE news_bar;
-ALTER PUBLICATION supabase_realtime ADD TABLE blog_posts;
-ALTER PUBLICATION supabase_realtime ADD TABLE appointments;
-ALTER PUBLICATION supabase_realtime ADD TABLE hope_clinic_locations;
-ALTER PUBLICATION supabase_realtime ADD TABLE doctors;
-ALTER PUBLICATION supabase_realtime ADD TABLE gallery_items;
-ALTER PUBLICATION supabase_realtime ADD TABLE departments;
-ALTER PUBLICATION supabase_realtime ADD TABLE staff;
-ALTER PUBLICATION supabase_realtime ADD TABLE testimonials;
-ALTER PUBLICATION supabase_realtime ADD TABLE partners;
-ALTER PUBLICATION supabase_realtime ADD TABLE site_settings;
+ALTER TABLE news_bar              ADD COLUMN IF NOT EXISTS link_url TEXT;
+ALTER TABLE news_bar              ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW();
 
--- ── Supabase Storage bucket ──
--- Run this separately in Supabase dashboard:
--- INSERT INTO storage.buckets (id, name, public) VALUES ('hope-clinic-media', 'hope-clinic-media', true);
+ALTER TABLE doctors               ADD COLUMN IF NOT EXISTS education        JSONB DEFAULT '[]';
+ALTER TABLE doctors               ADD COLUMN IF NOT EXISTS certifications   JSONB DEFAULT '[]';
+ALTER TABLE doctors               ADD COLUMN IF NOT EXISTS achievements     JSONB DEFAULT '[]';
+ALTER TABLE doctors               ADD COLUMN IF NOT EXISTS publications     JSONB DEFAULT '[]';
+ALTER TABLE doctors               ADD COLUMN IF NOT EXISTS rating           NUMERIC(2,1);
+ALTER TABLE doctors               ADD COLUMN IF NOT EXISTS review_count     INT DEFAULT 0;
+ALTER TABLE doctors               ADD COLUMN IF NOT EXISTS consultation_fee INT;
+ALTER TABLE doctors               ALTER COLUMN role DROP NOT NULL;
 
--- ── Seed: Super Admin (change password after first login!) ──
--- Password below is bcrypt hash of: HopeAdmin2025!
--- Generate a new hash at: https://bcrypt.online/
-INSERT INTO admin_users (email, password_hash, name, role) VALUES
-  ('admin@hopeclinickoume.org', '$2b$10$placeholder_replace_with_real_bcrypt_hash', 'Hope Clinic Admin', 'super_admin')
-ON CONFLICT (email) DO NOTHING;
+ALTER TABLE staff                 ADD COLUMN IF NOT EXISTS email TEXT;
+ALTER TABLE staff                 ADD COLUMN IF NOT EXISTS phone TEXT;
 
--- ── Seed: Initial news bar items ──
-INSERT INTO news_bar (content, order_index) VALUES
-  ('🏥 Hope Clinic Koumé — 10 Years of Excellence | 68,791 Patients Treated', 0),
-  ('📅 Special Medical Campaign — June 2025 | Free consultations for vulnerable populations', 1),
+ALTER TABLE hope_clinic_locations ADD COLUMN IF NOT EXISTS email TEXT;
+ALTER TABLE hope_clinic_locations ADD COLUMN IF NOT EXISTS director TEXT;
+ALTER TABLE hope_clinic_locations ADD COLUMN IF NOT EXISTS photo_url TEXT;
+
+ALTER TABLE gallery_items         ADD COLUMN IF NOT EXISTS title TEXT;
+ALTER TABLE gallery_items         ADD COLUMN IF NOT EXISTS description TEXT;
+ALTER TABLE gallery_items         ADD COLUMN IF NOT EXISTS photographer TEXT;
+ALTER TABLE gallery_items         ADD COLUMN IF NOT EXISTS taken_at DATE;
+ALTER TABLE gallery_items         ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW();
+
+ALTER TABLE partners              ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW();
+ALTER TABLE testimonials          ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW();
+ALTER TABLE contact_messages      ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW();
+ALTER TABLE services              ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW();
+
+-- ─────────────────────────────── Indexes ───────────────────────────────
+CREATE INDEX IF NOT EXISTS idx_appointments_created   ON appointments (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_appointments_date      ON appointments (appointment_date);
+CREATE INDEX IF NOT EXISTS idx_appointments_status    ON appointments (status);
+CREATE INDEX IF NOT EXISTS idx_contact_created        ON contact_messages (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_contact_subject        ON contact_messages (subject);
+CREATE INDEX IF NOT EXISTS idx_blog_published         ON blog_posts (is_published, published_at DESC);
+
+-- ───────────────────────── Row Level Security ─────────────────────────
+DO $$
+DECLARE t TEXT;
+BEGIN
+  FOREACH t IN ARRAY ARRAY[
+    'admin_users','otp_sessions','news_bar','departments','services','doctors','staff','blog_posts',
+    'gallery_items','hope_clinic_locations','appointments','contact_messages','testimonials','partners','site_settings'
+  ] LOOP
+    EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
+  END LOOP;
+END $$;
+
+-- Remove policies from older versions (anon inserts bypassed server-side validation)
+DROP POLICY IF EXISTS "public_insert_contact" ON contact_messages;
+DROP POLICY IF EXISTS "public_insert_appts"   ON appointments;
+
+-- Public (anon) read access to published content only
+DROP POLICY IF EXISTS "public_read_news_bar"     ON news_bar;
+DROP POLICY IF EXISTS "public_read_departments"  ON departments;
+DROP POLICY IF EXISTS "public_read_services"     ON services;
+DROP POLICY IF EXISTS "public_read_doctors"      ON doctors;
+DROP POLICY IF EXISTS "public_read_staff"        ON staff;
+DROP POLICY IF EXISTS "public_read_posts"        ON blog_posts;
+DROP POLICY IF EXISTS "public_read_gallery"      ON gallery_items;
+DROP POLICY IF EXISTS "public_read_locations"    ON hope_clinic_locations;
+DROP POLICY IF EXISTS "public_read_testimonials" ON testimonials;
+DROP POLICY IF EXISTS "public_read_partners"     ON partners;
+DROP POLICY IF EXISTS "public_read_settings"     ON site_settings;
+
+CREATE POLICY "public_read_news_bar"     ON news_bar              FOR SELECT USING (is_active = true);
+CREATE POLICY "public_read_departments"  ON departments           FOR SELECT USING (is_active = true);
+CREATE POLICY "public_read_services"     ON services              FOR SELECT USING (is_active = true);
+CREATE POLICY "public_read_doctors"      ON doctors               FOR SELECT USING (is_active = true);
+CREATE POLICY "public_read_staff"        ON staff                 FOR SELECT USING (is_active = true);
+CREATE POLICY "public_read_posts"        ON blog_posts            FOR SELECT USING (is_published = true);
+CREATE POLICY "public_read_gallery"      ON gallery_items         FOR SELECT USING (is_active = true);
+CREATE POLICY "public_read_locations"    ON hope_clinic_locations FOR SELECT USING (true);
+CREATE POLICY "public_read_testimonials" ON testimonials          FOR SELECT USING (is_active = true);
+CREATE POLICY "public_read_partners"     ON partners              FOR SELECT USING (is_active = true);
+-- Only the public website settings are readable (never anything else stored here)
+CREATE POLICY "public_read_settings"     ON site_settings         FOR SELECT
+  USING (key IN ('site_info','campaign_popup','home_hero','home_hero_images','home_stats','home_about_page'));
+
+-- ─────────────────── Realtime (live updates on the website) ───────────────────
+DO $$
+DECLARE t TEXT;
+BEGIN
+  FOREACH t IN ARRAY ARRAY[
+    'news_bar','blog_posts','hope_clinic_locations','doctors','gallery_items','departments',
+    'staff','testimonials','partners','site_settings'
+  ] LOOP
+    IF NOT EXISTS (
+      SELECT 1 FROM pg_publication_tables WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = t
+    ) THEN
+      EXECUTE format('ALTER PUBLICATION supabase_realtime ADD TABLE public.%I', t);
+    END IF;
+  END LOOP;
+EXCEPTION WHEN undefined_object THEN
+  RAISE NOTICE 'Publication supabase_realtime not found — skipping realtime setup';
+END $$;
+-- Appointments are deliberately NOT published: realtime would expose patient data
+-- to anyone holding the anon key. The admin dashboard polls instead.
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname = 'supabase_realtime' AND tablename = 'appointments') THEN
+    ALTER PUBLICATION supabase_realtime DROP TABLE public.appointments;
+  END IF;
+EXCEPTION WHEN undefined_object THEN NULL;
+END $$;
+
+-- ─────────────────────── Storage bucket for uploads ───────────────────────
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('hope-clinic-media', 'hope-clinic-media', true)
+ON CONFLICT (id) DO UPDATE SET public = true;
+
+DROP POLICY IF EXISTS "public_read_hope_clinic_media" ON storage.objects;
+CREATE POLICY "public_read_hope_clinic_media" ON storage.objects
+  FOR SELECT USING (bucket_id = 'hope-clinic-media');
+
+-- ─────────────────────────────── Seed data ───────────────────────────────
+-- Admin accounts are NOT seeded here. Sign in once with ADMIN_EMAIL /
+-- ADMIN_PASSWORD from the Vercel environment, then create real accounts in
+-- Admin → Admin Users (passwords are bcrypt-hashed by the app).
+
+INSERT INTO news_bar (content, order_index)
+SELECT v.content, v.ord FROM (VALUES
+  ('🩺 Campagne de Santé — 1–10 December 2026 at Koumé-Bertoua · 13 specialties · Geriatric consultations · Book now', 0),
+  ('🏥 Hope Clinic Koumé — 10 Years of Excellence | 68,791 Patients Treated', 1),
   ('🌍 23 Health Campaigns completed | 15,726+ patients reached across the region', 2),
-  ('🩺 New Mother & Child Pavilion (B4) now fully operational with Neonatal ICU', 3),
-  ('📞 Emergency 24/7: +237 650 441 422 | WhatsApp: +237 650 441 422', 4),
-  ('🏆 Hope Clinic eligible for Government Universal Health Coverage (CSU) programme', 5)
-ON CONFLICT DO NOTHING;
+  ('🩺 Mother & Child Pavilion (B4) fully operational with Neonatal ICU', 3),
+  ('📞 Emergency 24/7: +237 650 441 422 | WhatsApp: +237 650 441 422', 4)
+) AS v(content, ord)
+WHERE NOT EXISTS (SELECT 1 FROM news_bar);

@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import Image from 'next/image';
+import Image from '@/components/ui/SafeImage';
 import { Phone, Scissors, FlaskConical, ArrowRight, Shield } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { fadeInLeft, fadeInRight, staggerContainer, viewportOnce } from '@/lib/animations';
@@ -24,8 +24,8 @@ export default function WelcomeSection() {
             className="relative">
             <div className="relative h-[480px] rounded-2xl overflow-hidden shadow-2xl">
               <Image
-                src="https://images.unsplash.com/photo-1576091160550-2173dba999ef?w=800&auto=format&fit=crop"
-                alt="Hope Clinic Koumé — Quality Healthcare"
+                src="/images/site/welcome-team.webp"
+                alt="Hope Clinic Koumé medical team on the ward round"
                 fill className="object-cover" sizes="(max-width: 768px) 100vw, 50vw"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#0F2340]/30 to-transparent" />

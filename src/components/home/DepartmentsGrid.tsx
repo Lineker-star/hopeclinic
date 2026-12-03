@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import Image from 'next/image';
+import Image from '@/components/ui/SafeImage';
 import { ArrowRight } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { fadeInUp, staggerContainer, viewportOnce } from '@/lib/animations';
@@ -16,12 +16,12 @@ interface DeptRow {
 }
 
 const SEED_DEPTS: DeptRow[] = [
-  { slug: 'emergency', name: 'Emergency Care',          description: '24/7 staffed emergency with triage, resuscitation, and rapid response teams.',                  image_url: 'https://images.unsplash.com/photo-1587745416684-47953f16f02f?w=600&auto=format&fit=crop', color: '#C8102E' },
-  { slug: 'surgery',   name: 'Surgical Procedures',     description: '1,135 surgeries over 10 years including spinal neurosurgery and pacemaker implantation.',        image_url: 'https://images.unsplash.com/photo-1551190822-a9333d879b1f?w=600&auto=format&fit=crop', color: '#0F2340' },
-  { slug: 'maternity', name: 'Maternity & Neonatology',  description: 'Mother & Child Pavilion (B4). 1,576 deliveries. Prenatal care through neonatal intensive care.', image_url: 'https://images.unsplash.com/photo-1559757148-5c350d0d3c56?w=600&auto=format&fit=crop', color: '#D4A017' },
-  { slug: 'pediatrics',name: 'Pediatrics',              description: 'Child health, neonatal care, vaccinations, and specialized pediatric consultations.',            image_url: 'https://images.unsplash.com/photo-1607746882042-944635dfe10e?w=600&auto=format&fit=crop', color: '#2952A3' },
-  { slug: 'laboratory',name: 'Laboratory & Diagnostics', description: '39,757 tests performed. Advanced biochemistry automat, electrophoresis, full blood count.',     image_url: 'https://images.unsplash.com/photo-1582719508461-905c673771fd?w=600&auto=format&fit=crop', color: '#0F2340' },
-  { slug: 'mobile',    name: 'Hope Mobile Clinic',      description: '23 health campaigns. 15,726+ patients reached in remote communities across the East Region.',    image_url: 'https://images.unsplash.com/photo-1584346133934-a3afd65a4f50?w=600&auto=format&fit=crop', color: '#D4A017' },
+  { slug: 'emergency', name: 'Emergency Care',          description: '24/7 staffed emergency with triage, resuscitation, and rapid response teams.',                  image_url: '/images/site/dept-emergency.webp', color: '#C8102E' },
+  { slug: 'surgery',   name: 'Surgical Procedures',     description: '1,135 surgeries over 10 years including spinal neurosurgery and pacemaker implantation.',        image_url: '/images/site/dept-surgery.webp', color: '#0F2340' },
+  { slug: 'maternity', name: 'Maternity & Neonatology',  description: 'Mother & Child Pavilion (B4). 1,576 deliveries. Prenatal care through neonatal intensive care.', image_url: '/images/site/dept-maternity.webp', color: '#D4A017' },
+  { slug: 'pediatrics',name: 'Pediatrics',              description: 'Child health, neonatal care, vaccinations, and specialized pediatric consultations.',            image_url: '/images/site/dept-pediatrics.webp', color: '#2952A3' },
+  { slug: 'laboratory',name: 'Laboratory & Diagnostics', description: '39,757 tests performed. Advanced biochemistry automat, electrophoresis, full blood count.',     image_url: '/images/site/dept-laboratory.webp', color: '#0F2340' },
+  { slug: 'mobile',    name: 'Hope Mobile Clinic',      description: '23 health campaigns. 15,726+ patients reached in remote communities across the East Region.',    image_url: '/images/site/dept-mobile.webp', color: '#D4A017' },
 ];
 
 export default function DepartmentsGrid() {
@@ -91,7 +91,7 @@ export default function DepartmentsGrid() {
           className="text-center mt-10">
           <Link href="/services"
             className="inline-flex items-center gap-2 border-2 border-[#0F2340] text-[#0F2340] px-8 py-3 rounded-xl font-semibold hover:bg-[#0F2340] hover:text-white transition-all">
-            View All 15 Services <ArrowRight className="w-4 h-4" />
+            View All Services <ArrowRight className="w-4 h-4" />
           </Link>
         </motion.div>
       </div>

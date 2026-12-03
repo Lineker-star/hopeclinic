@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import Image from 'next/image';
+import Image from '@/components/ui/SafeImage';
 import { ExternalLink } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { fadeInLeft, fadeInRight, viewportOnce } from '@/lib/animations';
@@ -21,8 +21,8 @@ export default function MercyWorksSection() {
               CMFI — Christian Missionary Fellowship International
             </p>
             <blockquote className="border-l-4 border-[#D4A017] pl-4 mb-4 italic text-white/75 text-sm leading-relaxed">
-              "We thank the Lord for allowing us to show His compassion to many who come to Mercy Works
-              to solve one problem or another... By His grace we have committed ourselves to do more. Help us Lord."
+              &ldquo;We thank the Lord for allowing us to show His compassion to many who come to Mercy Works
+              to solve one problem or another... By His grace we have committed ourselves to do more. Help us Lord.&rdquo;
             </blockquote>
             <p className="text-[#D4A017] text-xs mb-6">— Dr. Victor ANDOSEH, Head of Mercy Works, CMFI/CMCI</p>
             <p className="text-white/60 leading-relaxed mb-8 text-sm">

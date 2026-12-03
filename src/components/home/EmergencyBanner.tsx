@@ -12,10 +12,10 @@ export default function EmergencyBanner() {
             <div>
               <h2 className="text-2xl sm:text-3xl font-bold text-white"
                 style={{ fontFamily: 'Cormorant Garamond, serif' }}>
-                Emergency? We're Here for You — 24/7
+                Emergency? We&apos;re Here for You — 24/7
               </h2>
               <p className="text-white/75 text-sm mt-0.5">
-                Our emergency team is always ready. Don't wait — call immediately.
+                Our emergency team is always ready. Don&apos;t wait — call immediately.
               </p>
             </div>
           </div>

@@ -1,11 +1,12 @@
 'use client';
 import { useState } from 'react';
-import Image from 'next/image';
+import Image from '@/components/ui/SafeImage';
 import { ChevronLeft, ChevronRight, Star, Quote } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { viewportOnce } from '@/lib/animations';
 import { testimonials as seedTestimonials } from '@/data/testimonials';
 import { useSupabaseData } from '@/hooks/useSupabaseData';
+import { initials } from '@/lib/utils';
 
 interface TestimonialRow {
   id: string;
@@ -31,6 +32,7 @@ export default function TestimonialsSection() {
 
   const [current, setCurrent] = useState(0);
   const safe = current >= rows.length ? 0 : current;
+  if (rows.length === 0) return null;
   const prev = () => setCurrent((c) => (c - 1 + rows.length) % rows.length);
   const next = () => setCurrent((c) => (c + 1) % rows.length);
   const row  = rows[safe];
@@ -38,7 +40,7 @@ export default function TestimonialsSection() {
     name:     row?.patient_name  ?? row?.name     ?? '',
     location: row?.patient_location ?? row?.location ?? '',
     text:     row?.content       ?? row?.text     ?? '',
-    rating:   row?.rating        ?? 5,
+    rating:   Math.min(5, Math.max(0, Math.round(Number(row?.rating ?? 5)) || 0)),
     imageUrl: row?.image_url     ?? row?.imageUrl ?? '',
   };
 
@@ -73,7 +75,9 @@ export default function TestimonialsSection() {
             </p>
             <div className="flex items-center justify-center gap-4">
               <div className="relative w-14 h-14 rounded-full overflow-hidden border-2 border-[#0F2340]">
-                <Image src={t.imageUrl} alt={t.name} fill className="object-cover" sizes="56px" />
+                {t.imageUrl
+                  ? <Image src={t.imageUrl} alt={t.name} fill className="object-cover" sizes="56px" />
+                  : <span className="absolute inset-0 flex items-center justify-center bg-[#1B3A6B] text-white font-bold">{initials(t.name)}</span>}
               </div>
               <div>
                 <p className="font-bold text-[#1A1A2E]">{t.name}</p>

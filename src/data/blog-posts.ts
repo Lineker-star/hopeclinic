@@ -2,6 +2,59 @@ import type { BlogPost } from '@/types';
 
 export const blogPosts: BlogPost[] = [
   {
+    id: 'campaign-dec-2026',
+    slug: 'campagne-de-sante-1-10-decembre-2026-koume-bertoua',
+    title: 'Campagne de Santé — 1 to 10 December 2026 at Koumé-Bertoua',
+    excerpt: 'Theme: « La Miséricorde Bénévole de Dieu » (The Benevolent Mercy of God). Thirteen specialties, geriatric consultations and full health check-ups at Hope Clinic Koumé from 1 to 10 December 2026.',
+    content: `
+# Campagne de Santé — 1–10 December 2026
+
+**Theme: « La Miséricorde Bénévole de Dieu » — The Benevolent Mercy of God**
+
+From **Tuesday 1st to Thursday 10th December 2026**, Hope Clinic Koumé (CMFI Health Care), with the **Mercy Works Department** and **FESIDEV**, is holding a major health campaign in Koumé-Bertoua.
+
+## Specialties available
+
+- General surgery (Chirurgie générale)
+- Orthopaedic surgery (Chirurgie orthopédique)
+- Neurosurgery (Neurochirurgie)
+- Gynaecology & obstetrics (Gynécologie obstétrique)
+- Paediatrics & neonatology (Pédiatrie et néonatologie)
+- Anaesthesia & intensive care (Anesthésie-réanimation)
+- Ophthalmology (Ophtalmologie)
+- Dentistry & oral medicine (Odontostomatologie)
+- Neurology (Neurologie)
+- Physiotherapy (Kinésithérapie)
+- General medicine (Médecine générale)
+- Geriatric medicine (Médecine gériatrique)
+- Spiritual medicine (Médecine spirituelle)
+
+## Highlight: geriatric consultations
+
+Special attention is given to our elders with dedicated **geriatric consultations**. **Full health check-ups (bilan de santé)** are also available.
+
+## Where
+
+**Koumé-Bertoua** — Koumé-Bonis, opposite the Technical Inspection centre (visite technique) and the Bertoua Urban Community.
+
+## How to take part
+
+- Book online from the **Book Appointment** page (choose “Campagne de Santé”)
+- Call **+237 679 42 41 30**, **+237 694 86 66 54** or **+237 673 18 45 59**
+- Email **hopeclinic2065@gmail.com**
+
+*Come with your family and neighbours — every life is precious in the eyes of God.*
+    `,
+    coverImage: '/images/campaign/campagne-sante-dec-2026.webp',
+    category: 'Events & Campaigns',
+    tags: ['campaign', 'campagne de santé', 'geriatrics', 'Bertoua', 'December 2026'],
+    author: 'Hope Clinic Koumé',
+    authorImage: '/images/Hope_Clinic_logo.jpg',
+    publishedAt: '2026-11-20',
+    readingTime: 3,
+    locale: 'en',
+  },
+  {
     id: '1',
     slug: 'hope-clinic-bertoua-special-medical-campaign-2025',
     title: 'HOPE CLINIC BERTOUA — Special Medical Campaign!',
@@ -38,11 +91,11 @@ At Hope Clinic Koumé, we believe healthcare is for everyone. This campaign is o
 
 **Contact:** +237 650 441 422 | +237 694 86 66 54
     `,
-    coverImage: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=800&auto=format&fit=crop',
+    coverImage: '/images/site/dept-mobile.webp',
     category: 'Events & Campaigns',
     tags: ['campaign', 'free healthcare', 'community', 'Bertoua'],
     author: 'Hope Clinic Koumé',
-    authorImage: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=100&auto=format&fit=crop',
+    authorImage: '',
     publishedAt: '2025-06-10T08:00:00Z',
     readingTime: 3,
     locale: 'en',
@@ -79,11 +132,11 @@ Over 39,757 laboratory tests have been performed at Hope Clinic over 10 years.
 
 *"For where there is life, there is hope." — ZTF*
     `,
-    coverImage: 'https://images.unsplash.com/photo-1576091160550-2173dba999ef?w=800&auto=format&fit=crop',
+    coverImage: '/images/site/dept-laboratory.webp',
     category: 'Health Awareness',
     tags: ['sickle cell', 'blood disorders', 'awareness', 'free screening'],
     author: 'Hope Clinic Medical Team',
-    authorImage: 'https://images.unsplash.com/photo-1594824476967-48c8b964273f?w=100&auto=format&fit=crop',
+    authorImage: '',
     publishedAt: '2025-06-08T08:00:00Z',
     readingTime: 4,
     locale: 'en',
@@ -121,11 +174,11 @@ All donors receive:
 
 *"Giving blood is an act of love. Come, give life."*
     `,
-    coverImage: 'https://images.unsplash.com/photo-1615461066841-6116e61058f4?w=800&auto=format&fit=crop',
+    coverImage: '/images/site/page-blog.webp',
     category: 'Health Awareness',
     tags: ['blood donation', 'World Blood Donor Day', 'community health'],
     author: 'Hope Clinic Medical Team',
-    authorImage: 'https://images.unsplash.com/photo-1594824476967-48c8b964273f?w=100&auto=format&fit=crop',
+    authorImage: '',
     publishedAt: '2025-06-05T08:00:00Z',
     readingTime: 3,
     locale: 'en',
@@ -168,11 +221,11 @@ Since our founding in 2015, Hope Clinic Koumé has grown from a 7-day inaugural 
 
 **— Dr. Ginette Bekolo, Director, Hope Clinic Koumé**
     `,
-    coverImage: 'https://images.unsplash.com/photo-1584982751601-97dcc096659c?w=800&auto=format&fit=crop',
+    coverImage: '/images/site/hero-ward-round.webp',
     category: 'Clinic News',
     tags: ['anniversary', '10 years', 'milestone', 'celebration'],
     author: 'Dr. Ginette Bekolo',
-    authorImage: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=100&auto=format&fit=crop',
+    authorImage: '',
     publishedAt: '2025-01-15T08:00:00Z',
     readingTime: 5,
     locale: 'en',
@@ -216,11 +269,11 @@ Before FESIDEV's partnerships, many diagnostic tests required sending patients t
 
 — Dr. Ginette Bekolo
     `,
-    coverImage: 'https://images.unsplash.com/photo-1582719508461-905c673771fd?w=800&auto=format&fit=crop',
+    coverImage: '/images/site/dept-radiology.webp',
     category: 'Partnerships',
     tags: ['FESIDEV', 'equipment', 'partnership', 'laboratory'],
     author: 'Hope Clinic Administration',
-    authorImage: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=100&auto=format&fit=crop',
+    authorImage: '',
     publishedAt: '2024-12-01T08:00:00Z',
     readingTime: 4,
     locale: 'en',
@@ -261,11 +314,11 @@ Dr. Patrice Mbarga, Hope Clinic's cardiologist, trained specifically in pacemake
 
 — Dr. Patrice Mbarga, Cardiologist
     `,
-    coverImage: 'https://images.unsplash.com/photo-1628595351029-c2bf17511435?w=800&auto=format&fit=crop',
+    coverImage: '/images/site/dept-cardiology.webp',
     category: 'Medical Achievements',
     tags: ['cardiology', 'pacemaker', 'surgery', 'achievement', 'cardiac'],
     author: 'Dr. Patrice Mbarga',
-    authorImage: 'https://images.unsplash.com/photo-1643297654416-05795d62e39c?w=100&auto=format&fit=crop',
+    authorImage: '',
     publishedAt: '2024-11-01T08:00:00Z',
     readingTime: 5,
     locale: 'en',

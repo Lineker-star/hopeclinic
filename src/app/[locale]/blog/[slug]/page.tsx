@@ -2,9 +2,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import Image from 'next/image';
+import Image from '@/components/ui/SafeImage';
 import { Clock, Tag, ArrowLeft, ArrowRight } from 'lucide-react';
 import { useSupabaseRealtime } from '@/hooks/useSupabaseRealtime';
+import { blogPosts as SEED } from '@/data/blog-posts';
+import { renderMarkdown } from '@/lib/markdown';
+import { formatDate, initials } from '@/lib/utils';
 
 interface Post {
   id: string; slug: string; title: string; excerpt?: string; content?: string;
@@ -12,6 +15,13 @@ interface Post {
   author_name?: string; author_image_url?: string;
   is_published: boolean; published_at?: string; reading_time_minutes?: number;
 }
+
+const SEED_POSTS: Post[] = SEED.map(p => ({
+  id: p.id, slug: p.slug, title: p.title, excerpt: p.excerpt, content: p.content, cover_image_url: p.coverImage,
+  category: p.category, tags: p.tags, author_name: p.author, author_image_url: p.authorImage,
+  is_published: true, published_at: p.publishedAt, reading_time_minutes: p.readingTime,
+}));
+const seedBySlug = (slug: string) => SEED_POSTS.find(p => p.slug === slug || p.id === slug) ?? null;
 
 function Skeleton() {
   return (
@@ -47,31 +57,34 @@ export default function BlogPostPage() {
   const fetchPost = useCallback(async (): Promise<Post | null> => {
     try {
       const r = await fetch(`/api/admin/blog?slug=${encodeURIComponent(slug)}`);
-      if (r.ok) return r.json() as Promise<Post>;
+      if (r.ok) return (await r.json()) as Post;
     } catch { /* fallthrough */ }
-    return null;
+    return seedBySlug(slug);
   }, [slug]);
 
   const { data: post, loading } = useSupabaseRealtime<Post | null>(
-    'blog_posts', fetchPost, null, `slug=eq.${slug}`,
+    'blog_posts', fetchPost, seedBySlug(slug), `slug=eq.${slug}`,
   );
 
   useEffect(() => {
     fetch('/api/admin/blog')
       .then(r => r.ok ? r.json() : [])
-      .then((posts: Post[]) => setNavPosts(posts.filter(p => p.is_published)))
-      .catch(() => {});
+      .then((posts: Post[]) => {
+        const live = Array.isArray(posts) ? posts.filter(p => p.is_published) : [];
+        setNavPosts(live.length ? live : SEED_POSTS);
+      })
+      .catch(() => setNavPosts(SEED_POSTS));
   }, []);
 
   if (loading) return <Skeleton />;
   if (!post) return <NotFound />;
 
   const idx      = navPosts.findIndex(p => p.slug === slug);
-  const prevPost = navPosts[idx + 1];
-  const nextPost = navPosts[idx - 1];
+  const prevPost = idx >= 0 ? navPosts[idx + 1] : undefined;
+  const nextPost = idx > 0 ? navPosts[idx - 1] : undefined;
 
-  const coverImg  = post.cover_image_url || 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=800&auto=format&fit=crop';
-  const authorImg = post.author_image_url || 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=100&auto=format&fit=crop';
+  const coverImg  = post.cover_image_url || '/images/site/page-blog.webp';
+  const authorImg = post.author_image_url || '';
 
   return (
     <div className="bg-[#F9F6F1]">
@@ -108,14 +121,14 @@ export default function BlogPostPage() {
 
         {/* Author */}
         <div className="flex items-center gap-4 mb-8 p-4 bg-white rounded-xl shadow-sm">
-          <div className="relative w-14 h-14 rounded-full overflow-hidden flex-shrink-0">
-            <Image src={authorImg} alt={post.author_name || 'Author'} fill className="object-cover" sizes="56px" />
+          <div className="relative w-14 h-14 rounded-full overflow-hidden flex-shrink-0 bg-[#0F2340] text-white font-bold flex items-center justify-center">
+            {authorImg ? <Image src={authorImg} alt={post.author_name || 'Author'} fill className="object-cover" sizes="56px" /> : initials(post.author_name || 'Hope Clinic')}
           </div>
           <div>
             <p className="font-bold text-[#1A1A1A]">{post.author_name || 'Hope Clinic'}</p>
             {post.published_at && (
               <p className="text-[#9A9A9A] text-sm">
-                {new Date(post.published_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+                {formatDate(post.published_at, 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}
               </p>
             )}
           </div>
@@ -129,15 +142,8 @@ export default function BlogPostPage() {
         </div>
 
         {/* Content */}
-        <div className="bg-white rounded-2xl p-8 shadow-sm prose prose-lg max-w-none
-          prose-headings:font-bold prose-headings:text-[#1A1A1A] prose-h1:text-3xl
-          prose-p:text-[#5A5A5A] prose-p:leading-relaxed
-          prose-a:text-[#C8102E] prose-a:no-underline hover:prose-a:underline
-          prose-strong:text-[#1A1A1A] prose-ul:text-[#5A5A5A] prose-ol:text-[#5A5A5A]
-          prose-table:text-sm prose-th:bg-[#F9F6F1] prose-th:text-[#1A1A1A]"
-          style={{ fontFamily: 'Nunito, sans-serif' }}>
-          <div dangerouslySetInnerHTML={{ __html: (post.content || '').replace(/\n/g, '<br/>') }} />
-        </div>
+        <article className="bg-white rounded-2xl p-6 sm:p-10 shadow-sm article" style={{ fontFamily: 'Nunito, sans-serif' }}
+          dangerouslySetInnerHTML={{ __html: renderMarkdown(post.content || post.excerpt || '') }} />
 
         {/* Navigation */}
         {(prevPost || nextPost) && (

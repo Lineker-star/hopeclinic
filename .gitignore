@@ -39,3 +39,21 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Raw source photos (optimized copies live in public/images/{site,gallery,doctors,campaign})
+/public/images/01.PNG
+/public/images/180831hcqatweedy-editorial.qatweedy.jpg
+/public/images/AdobeStock_234214294.jpeg
+/public/images/African_American_Docs.jpg
+/public/images/Black-and-Pregnant-Higher-Risk-2_ft.jpg
+/public/images/Black-female-physician-smiling-at-Black-newborn-baby-in-his-mom&#039;s-lap.jpg
+/public/images/GettyImages-641867112-1.webp
+/public/images/artur-tumasjan-qLzWvcQq-V8-unsplash.jpg
+/public/images/b34a0afe19374e5e98df0af7e4a797fc.jpg
+/public/images/er_bld0179363_1140x550.jpg
+/public/images/healthcare-stethoscope-hand-african-doctor-hospital-black-man-medical-worker-leader-medicine-innovation-treatment-confident-professional-expert-patient-care-africa_590464-84387.avif
+/public/images/hospital doc.jpg
+/public/images/images.jpeg
+/public/images/surgeons-doctors-ready-for-surgery-0625211.webp
+/public/images/IMG_2024*.jpg
+!.env.example

@@ -34,7 +34,7 @@ export default function CTABooking() {
               <Phone className="w-5 h-5" /> Call +237 650 441 422
             </a>
           </div>
-          <p className="text-white/50 text-sm">* Registration required to book appointments online</p>
+          <p className="text-white/60 text-xs mt-6">No account needed — you will receive a booking reference to track your appointment.</p>
         </motion.div>
       </div>
     </section>

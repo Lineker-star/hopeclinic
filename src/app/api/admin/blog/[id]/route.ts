@@ -1,16 +1,34 @@
 export const dynamic = 'force-dynamic';
-import { NextRequest } from 'next/server';
-import { updateRow, deleteRow, parseId } from '@/lib/admin/crud';
+import { NextRequest, NextResponse } from 'next/server';
+import { getRow, deleteRow, parseId, requireAdmin, dbError } from '@/lib/admin/crud';
 import { supabaseAdmin } from '@/lib/supabase';
-import { NextResponse } from 'next/server';
+import { slugify } from '@/lib/utils';
 
 type Params = Promise<{ id: string }>;
 
-export async function GET(_: NextRequest, { params }: { params: Params }) {
+export const GET = async (_: NextRequest, { params }: { params: Params }) =>
+  getRow('blog_posts', await parseId(params), { is_published: true });
+
+export async function PUT(req: NextRequest, { params }: { params: Params }) {
+  const auth = await requireAdmin();
+  if (auth) return auth;
   const id = await parseId(params);
-  const { data, error } = await supabaseAdmin.from('blog_posts').select('*').eq('id', id).single();
-  if (error) return NextResponse.json({ error: error.message }, { status: 404 });
-  return NextResponse.json(data);
+  try {
+    const body = await req.json() as Record<string, unknown>;
+    delete body.id; delete body.created_at;
+    if (typeof body.slug === 'string') body.slug = slugify(body.slug);
+    // Keep the original publish date when re-saving; set it only on first publish.
+    if (body.is_published === true) {
+      const { data: current } = await supabaseAdmin.from('blog_posts').select('published_at').eq('id', id).maybeSingle();
+      body.published_at = current?.published_at ?? new Date().toISOString();
+    }
+    const { data, error } = await supabaseAdmin.from('blog_posts')
+      .update({ ...body, updated_at: new Date().toISOString() }).eq('id', id).select().single();
+    if (error) return dbError(error);
+    return NextResponse.json(data);
+  } catch (e) {
+    return dbError(e);
+  }
 }
-export const PUT    = async (req: NextRequest, { params }: { params: Params }) => updateRow('blog_posts', await parseId(params), await req.json());
+
 export const DELETE = async (_: NextRequest, { params }: { params: Params }) => deleteRow('blog_posts', await parseId(params));

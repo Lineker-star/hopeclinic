@@ -1,25 +1,20 @@
 'use client';
-import { useEffect } from 'react';
-
-const CLINIC_LAT = 4.5753;
-const CLINIC_LNG = 13.6856;
+import { useEffect, useRef } from 'react';
+import { useSiteInfo } from '@/hooks/useSiteSettings';
+import { escapeHtml } from '@/lib/utils';
+import { telHref } from '@/lib/site-settings';
 
 export default function ContactMap() {
+  const info = useSiteInfo();
+  const container = useRef<HTMLDivElement>(null);
+  const { map_lat: lat, map_lng: lng, emergency_phone: phone, clinic_name: name } = info;
+
   useEffect(() => {
+    let cancelled = false;
     let map: import('leaflet').Map | null = null;
-
-    async function initMap() {
+    (async () => {
       const L = (await import('leaflet')).default;
-
-      // Fix default marker icon path issue with webpack
-      const iconUrl = 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png';
-      const iconRetinaUrl = 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png';
-      const shadowUrl = 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png';
-
-      const DefaultIcon = L.icon({ iconUrl, iconRetinaUrl, shadowUrl, iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41] });
-      L.Marker.prototype.options.icon = DefaultIcon;
-
-      // Red custom marker
+      if (cancelled || !container.current) return;
       const redIcon = L.divIcon({
         html: `<div style="width:32px;height:32px;background:#C8102E;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.3)"></div>`,
         className: '',
@@ -27,47 +22,33 @@ export default function ContactMap() {
         iconAnchor: [16, 32],
         popupAnchor: [0, -32],
       });
-
-      const mapContainer = document.getElementById('contact-map');
-      if (!mapContainer) return;
-
-      map = L.map('contact-map', { center: [CLINIC_LAT, CLINIC_LNG], zoom: 15, zoomControl: true });
-
+      map = L.map(container.current, { center: [lat, lng], zoom: 15, scrollWheelZoom: false });
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
         maxZoom: 19,
       }).addTo(map);
-
-      L.marker([CLINIC_LAT, CLINIC_LNG], { icon: redIcon })
+      L.marker([lat, lng], { icon: redIcon, title: name })
         .addTo(map)
         .bindPopup(`
           <div style="font-family:sans-serif;min-width:200px;padding:4px">
-            <strong style="color:#C8102E;font-size:14px">Hope Clinic Koumé</strong><br>
-            <span style="color:#5A5A5A;font-size:12px">Koumé-Bonis Quarter, Bertoua<br>East Region, Cameroon</span><br>
-            <a href="tel:+237650441422" style="color:#C8102E;font-size:12px;font-weight:600">+237 650 441 422</a><br>
-            <a href="https://maps.google.com?q=${CLINIC_LAT},${CLINIC_LNG}" target="_blank"
+            <strong style="color:#C8102E;font-size:14px">${escapeHtml(name)}</strong><br>
+            <span style="color:#5A5A5A;font-size:12px">Koumé-Bonis, Bertoua<br>East Region, Cameroon</span><br>
+            <a href="${telHref(phone)}" style="color:#C8102E;font-size:12px;font-weight:600">${escapeHtml(phone)}</a><br>
+            <a href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}" target="_blank" rel="noopener noreferrer"
                style="display:inline-block;margin-top:6px;background:#C8102E;color:white;padding:4px 10px;border-radius:4px;font-size:11px;text-decoration:none">
               Get Directions
             </a>
-          </div>
-        `)
+          </div>`)
         .openPopup();
-    }
-
-    initMap();
-
-    return () => {
-      if (map) {
-        map.remove();
-        map = null;
-      }
-    };
-  }, []);
+    })();
+    return () => { cancelled = true; map?.remove(); map = null; };
+  }, [lat, lng, phone, name]);
 
   return (
     <>
       <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-      <div id="contact-map" style={{ height: '450px', width: '100%', borderRadius: '16px', overflow: 'hidden' }} />
+      <div ref={container} role="region" aria-label="Map showing Hope Clinic Koumé"
+        style={{ height: '450px', width: '100%', borderRadius: '16px', overflow: 'hidden', position: 'relative', zIndex: 0 }} />
     </>
   );
 }

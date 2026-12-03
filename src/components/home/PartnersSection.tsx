@@ -1,6 +1,5 @@
 'use client';
-import Image from 'next/image';
-import Link from 'next/link';
+import Image from '@/components/ui/SafeImage';
 import { useSupabaseData } from '@/hooks/useSupabaseData';
 
 interface PartnerRow {
@@ -12,12 +11,12 @@ interface PartnerRow {
 
 const SEED_PARTNERS: PartnerRow[] = [
   { name: 'ZTF Foundation',   logo: '/images/ZTF Foundation Logo 1.png', url: 'https://www.ztffoundation.org' },
-  { name: 'ZTF University',   logo: '/images/ZTF University logo.png',    url: '#' },
-  { name: 'IFP-ZTF',         logo: '/images/ZTF-IFP.png',               url: '#' },
-  { name: 'CMFI / CMCI',     logo: '/images/CMCI logo.jpg',              url: '#' },
-  { name: 'Love Homes',      logo: '/images/Love homes logo.jpg',        url: '#' },
-  { name: 'Relief Services', logo: '/images/Relief Services Logo.png',   url: '#' },
-  { name: 'FESIDEV',         logo: '/images/Fesidev logo.jpg',           url: '#' },
+  { name: 'ZTF University',   logo: '/images/ZTF University logo.png',    url: '' },
+  { name: 'IFP-ZTF',         logo: '/images/ZTF-IFP.png',               url: '' },
+  { name: 'CMFI / CMCI',     logo: '/images/CMCI logo.jpg',              url: '' },
+  { name: 'Love Homes',      logo: '/images/Love homes logo.jpg',        url: '' },
+  { name: 'Relief Services', logo: '/images/Relief Services Logo.png',   url: '' },
+  { name: 'FESIDEV',         logo: '/images/Fesidev logo.jpg',           url: '' },
   { name: 'Mercy Works',     logo: '/images/Mercy Works logo.jpg',       url: 'https://www.mercyworks.site' },
 ];
 
@@ -45,11 +44,10 @@ export default function PartnersSection() {
         <div className="flex flex-wrap items-center justify-center gap-6 sm:gap-10">
           {rows.map((partner) => {
             const logoSrc = partner.logo_url ?? partner.logo ?? '';
-            const linkUrl = partner.website_url ?? partner.url ?? '#';
+            const linkUrl = partner.website_url || partner.url || '';
+            const Wrapper = (linkUrl ? 'a' : 'div') as 'a';
             return (
-              <Link key={partner.name} href={linkUrl}
-                target={linkUrl.startsWith('http') ? '_blank' : undefined}
-                rel="noopener noreferrer"
+              <Wrapper key={partner.id ?? partner.name} {...(linkUrl ? { href: linkUrl, target: '_blank', rel: 'noopener noreferrer' } : {})}
                 className="group flex flex-col items-center gap-2 transition-all hover:-translate-y-1">
                 {logoSrc && (
                   <div className="relative w-20 h-14 sm:w-24 sm:h-16 grayscale group-hover:grayscale-0 transition-all duration-300 opacity-60 group-hover:opacity-100">
@@ -59,7 +57,7 @@ export default function PartnersSection() {
                 <span className="text-[#8896B3] text-xs group-hover:text-[#0F2340] transition-colors font-medium">
                   {partner.name}
                 </span>
-              </Link>
+              </Wrapper>
             );
           })}
         </div>

@@ -13,10 +13,11 @@ const DEFAULT_HERO: HeroText = {
   cta1: 'Book Appointment', cta2: 'View Our Services',
 };
 const DEFAULT_IMAGES: HeroImage[] = [
-  { id: '1', url: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=1920&q=80', alt_text: 'African doctor', is_active: true, order_index: 0 },
-  { id: '2', url: 'https://images.unsplash.com/photo-1559757148-5c350d0d3c56?w=1920&q=80',    alt_text: 'Maternity care',   is_active: true, order_index: 1 },
-  { id: '3', url: 'https://images.unsplash.com/photo-1584820927498-cfe5211fd8bf?w=1920&q=80', alt_text: 'African nurse',    is_active: true, order_index: 2 },
-  { id: '4', url: 'https://images.unsplash.com/photo-1607746882042-944635dfe10e?w=1920&q=80', alt_text: 'Pediatric care',   is_active: true, order_index: 3 },
+  { id: '1', url: '/images/site/hero-surgery.webp',    alt_text: 'Surgical team at Hope Clinic Koumé', is_active: true, order_index: 0 },
+  { id: '2', url: '/images/site/hero-neonatal.webp',   alt_text: 'Neonatal care',                       is_active: true, order_index: 1 },
+  { id: '3', url: '/images/site/hero-ward-round.webp', alt_text: 'Ward round',                          is_active: true, order_index: 2 },
+  { id: '4', url: '/images/site/hero-laboratory.webp', alt_text: 'Laboratory',                          is_active: true, order_index: 3 },
+  { id: '5', url: '/images/site/hero-dental.webp',     alt_text: 'Dental care',                         is_active: true, order_index: 4 },
 ];
 const DEFAULT_STATS: StatItem[] = [
   { key: 'patients',   value: '68,791+', label: 'Patients Treated (10 yrs)' },
@@ -109,7 +110,7 @@ export default function HomeManager() {
     setNewUrl('');
   };
 
-  const SaveBtn = ({ section, payload }: { section: string; payload: unknown }) => (
+  const renderSave = (section: string, payload: unknown) => (
     <button onClick={() => save(section, payload)} disabled={saving === section}
       className="flex items-center gap-1.5 bg-[#0F2340] text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-[#1B3A6B] transition-colors disabled:opacity-60">
       {saving === section ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
@@ -153,7 +154,7 @@ export default function HomeManager() {
               </div>
             ))}
           </div>
-          <div className="flex justify-end"><SaveBtn section="hero" payload={hero} /></div>
+          <div className="flex justify-end">{renderSave("hero", hero)}</div>
         </div>
       </Section>
 
@@ -197,7 +198,7 @@ export default function HomeManager() {
             <Plus className="w-4 h-4" /> Add
           </button>
         </div>
-        <div className="flex justify-end"><SaveBtn section="hero_images" payload={images} /></div>
+        <div className="flex justify-end">{renderSave("hero_images", images)}</div>
       </Section>
 
       {/* Stats */}
@@ -218,7 +219,7 @@ export default function HomeManager() {
             </div>
           ))}
         </div>
-        <div className="flex justify-end"><SaveBtn section="stats" payload={stats} /></div>
+        <div className="flex justify-end">{renderSave("stats", stats)}</div>
       </Section>
     </div>
   );

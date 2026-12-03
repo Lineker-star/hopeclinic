@@ -1,61 +1,201 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
-import { departments } from '@/data/departments';
-import { doctors } from '@/data/doctors';
-import { CheckCircle, ArrowRight, ArrowLeft, Calendar, Clock, User, ClipboardList, Heart } from 'lucide-react';
+import Image from '@/components/ui/SafeImage';
+import { departments as SEED_DEPTS } from '@/data/departments';
+import { doctors as SEED_DOCTORS } from '@/data/doctors';
+import { fetchList } from '@/lib/public-api';
+import { useCampaign, useSiteInfo } from '@/hooks/useSiteSettings';
+import { campaignStatus, telHref, waHref } from '@/lib/site-settings';
+import { initials } from '@/lib/utils';
+import {
+  CheckCircle, ArrowRight, ArrowLeft, Calendar, Clock, User, ClipboardList, Heart,
+  Copy, MessageCircle, Phone, AlertTriangle, Sparkles, Loader2,
+} from 'lucide-react';
 
 const steps = [
-  { n: 1, label: 'Select Service', icon: Heart },
-  { n: 2, label: 'Choose Doctor', icon: User },
+  { n: 1, label: 'Service', icon: Heart },
+  { n: 2, label: 'Doctor', icon: User },
   { n: 3, label: 'Date & Time', icon: Calendar },
   { n: 4, label: 'Your Details', icon: ClipboardList },
   { n: 5, label: 'Confirm', icon: CheckCircle },
 ];
 
-const timeSlots = ['08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '14:00', '14:30', '15:00', '15:30'];
+const timeSlots = ['08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '13:00', '13:30', '14:00', '14:30', '15:00', '15:30', '16:00', '16:30'];
+
+interface DeptOption { id: string; slug: string; name: string; description: string; color: string; isCampaign?: boolean }
+interface DoctorOption { id: string; name: string; titlePrefix: string; specialization: string; imageUrl: string; experience: number; departmentId?: string; departmentSlug?: string; availableDays: string[] }
+
+const SEED_DEPT_OPTIONS: DeptOption[] = SEED_DEPTS.filter(d => d.isActive).map(d => ({ id: d.id, slug: d.slug, name: d.name, description: d.description, color: d.color }));
+const SEED_DOCTOR_OPTIONS: DoctorOption[] = SEED_DOCTORS.filter(d => d.isActive).map(d => ({
+  id: d.id, name: d.name, titlePrefix: d.titlePrefix, specialization: d.specialization, imageUrl: d.imageUrl,
+  experience: d.experience, departmentSlug: d.departmentSlug, availableDays: d.availableDays,
+}));
+
+const EMPTY = { department: '', doctor: '', date: '', time: '', reason: '', name: '', email: '', phone: '' };
+const ANY_DOCTOR = 'any';
+
+function todayISO() {
+  const d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
 
 export default function BookingPage() {
+  const { campaign } = useCampaign();
+  const info = useSiteInfo();
+  const campaignLive = campaignStatus(campaign).live;
+
   const [step, setStep] = useState(1);
-  const [selected, setSelected] = useState({
-    department: '', doctor: '', date: '', time: '', reason: '', name: '', email: '', phone: '',
-  });
-  const [confirmed, setConfirmed] = useState(false);
+  const [selected, setSelected] = useState(EMPTY);
+  const [website, setWebsite] = useState(''); // honeypot
+  const [depts, setDepts] = useState<DeptOption[]>(SEED_DEPT_OPTIONS);
+  const [doctors, setDoctors] = useState<DoctorOption[]>(SEED_DOCTOR_OPTIONS);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  const [offline, setOffline] = useState(false);
+  const [reference, setReference] = useState('');
+  const [copied, setCopied] = useState(false);
 
-  const filteredDoctors = selected.department
-    ? doctors.filter(d => d.departmentSlug === selected.department)
-    : doctors;
+  // Live departments/doctors from the CMS (fallback: built-in lists)
+  useEffect(() => {
+    (async () => {
+      const [d, doc] = await Promise.all([fetchList<Record<string, unknown>>('departments'), fetchList<Record<string, unknown>>('doctors')]);
+      const liveDepts = (d ?? []).filter(r => r.is_active !== false).map(r => ({
+        id: String(r.id), slug: String(r.slug ?? r.id), name: String(r.name ?? ''), description: String(r.description ?? ''), color: String(r.color ?? '#0F2340'),
+      }));
+      if (liveDepts.length) setDepts(liveDepts);
+      const liveDocs = (doc ?? []).filter(r => r.is_active !== false).map(r => ({
+        id: String(r.id), name: String(r.name ?? ''), titlePrefix: String(r.title_prefix ?? 'Dr.'),
+        specialization: String(r.specialization ?? r.role ?? ''), imageUrl: String(r.image_url ?? ''),
+        experience: Number(r.experience_years ?? 0), departmentId: r.department_id ? String(r.department_id) : undefined,
+        availableDays: Array.isArray(r.available_days) ? (r.available_days as string[]) : [],
+      }));
+      if (liveDocs.length) setDoctors(liveDocs);
+    })();
+  }, []);
 
+  // Prefill from links: /booking?doctor=…, ?department=…, ?campaign=…
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const doctor = q.get('doctor');
+    const department = q.get('department');
+    const camp = q.get('campaign');
+    if (!doctor && !department && !camp) return;
+    setSelected(s => ({
+      ...s,
+      ...(doctor ? { doctor } : {}),
+      ...(department ? { department } : {}),
+      ...(camp ? { department: `campaign:${camp}` } : {}),
+    }));
+    setStep(doctor ? 3 : 2);
+  }, []);
+
+  const deptOptions = useMemo<DeptOption[]>(() => campaignLive
+    ? [{
+        id: `campaign:${campaign.campaign_id}`, slug: `campaign:${campaign.campaign_id}`,
+        name: `${campaign.title} ${campaign.title_accent} (${campaign.subtitle.split('·').pop()?.trim()})`,
+        description: `${campaign.highlight} ${campaign.highlight_accent} · ${campaign.services.length} specialties`,
+        color: '#1027C9', isCampaign: true,
+      }, ...depts]
+    : depts, [campaignLive, campaign, depts]);
+
+  const selectedDept = deptOptions.find(d => d.slug === selected.department || d.id === selected.department);
+  const filteredDoctors = useMemo(() => {
+    if (!selectedDept || selectedDept.isCampaign) return doctors;
+    const list = doctors.filter(d => d.departmentId === selectedDept.id || d.departmentSlug === selectedDept.slug);
+    return list.length ? list : doctors;
+  }, [doctors, selectedDept]);
   const selectedDoctor = doctors.find(d => d.id === selected.doctor);
-  const selectedDept = departments.find(d => d.slug === selected.department);
 
-  if (confirmed) {
+  const dateDay = selected.date ? new Date(`${selected.date}T12:00:00`).getDay() : -1;
+  const isSunday = dateDay === 0;
+  const dayName = selected.date ? new Date(`${selected.date}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long' }) : '';
+  const doctorUnavailable = Boolean(selectedDoctor && selected.date && selectedDoctor.availableDays.length && !selectedDoctor.availableDays.includes(dayName));
+  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(selected.email.trim());
+
+  const canNext =
+    (step === 1 && !!selected.department) ||
+    (step === 2 && !!selected.doctor) ||
+    (step === 3 && !!selected.date && !!selected.time && !isSunday) ||
+    (step === 4 && selected.name.trim().length >= 2 && emailOk && selected.reason.trim().length >= 3);
+
+  const doctorLabel = selectedDoctor ? `${selectedDoctor.titlePrefix} ${selectedDoctor.name}` : 'Any available doctor';
+
+  const summaryText = [
+    'Hope Clinic Koumé — appointment request',
+    selectedDept && `Service: ${selectedDept.name}`,
+    `Doctor: ${doctorLabel}`,
+    `Date: ${selected.date} at ${selected.time}`,
+    `Name: ${selected.name}`,
+    selected.phone && `Phone: ${selected.phone}`,
+    `Email: ${selected.email}`,
+    `Reason: ${selected.reason}`,
+  ].filter(Boolean).join('\n');
+
+  const submit = async () => {
+    setSubmitting(true);
+    setError('');
+    setOffline(false);
+    try {
+      const res = await fetch('/api/appointments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          patient_name: selected.name, patient_email: selected.email, patient_phone: selected.phone,
+          appointment_date: selected.date, appointment_time: selected.time, reason: selected.reason,
+          doctor_id: selectedDoctor?.id, doctor_name: doctorLabel,
+          department_id: selectedDept?.isCampaign ? undefined : selectedDept?.id, department_name: selectedDept?.name,
+          campaign: selectedDept?.isCampaign ? campaign.campaign_id : undefined,
+          website,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.reference_number) { setReference(data.reference_number); return; }
+      if (res.status >= 500) { setOffline(true); return; }
+      setError(data.error || 'Could not book the appointment. Please check your details.');
+    } catch {
+      setOffline(true);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const reset = () => { setStep(1); setReference(''); setSelected(EMPTY); setOffline(false); setError(''); };
+
+  /* ── Success ── */
+  if (reference) {
     return (
-      <div className="min-h-screen bg-[#F9F6F1] flex items-center justify-center py-12 px-4">
-        <div className="bg-white rounded-2xl shadow-xl p-10 max-w-md w-full text-center">
+      <div className="min-h-screen bg-[#F8FAFF] flex items-center justify-center py-12 px-4">
+        <div className="bg-white rounded-2xl shadow-xl p-8 sm:p-10 max-w-md w-full text-center border border-[#D1DCF5]">
           <div className="w-20 h-20 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-5">
             <CheckCircle className="w-10 h-10 text-green-600" />
           </div>
-          <h2 className="text-3xl font-bold text-[#1A1A1A] mb-2" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
-            Appointment Confirmed!
-          </h2>
-          <p className="text-[#5A5A5A] mb-6">
-            Your appointment has been booked successfully. A confirmation email will be sent to <strong>{selected.email}</strong>.
+          <h1 className="text-3xl font-bold text-[#0F2340] mb-2" style={{ fontFamily: 'Cormorant Garamond, serif' }}>Request received!</h1>
+          <p className="text-[#4A5568] mb-5 text-sm">
+            Our team will confirm your appointment by phone or email (<strong>{selected.email}</strong>). Keep your reference to track it.
           </p>
-          <div className="bg-[#F9F6F1] rounded-xl p-4 text-left space-y-2 mb-6 text-sm">
-            {selectedDoctor && <p><span className="text-[#9A9A9A]">Doctor:</span> <strong>{selectedDoctor.titlePrefix} {selectedDoctor.name}</strong></p>}
-            {selectedDept && <p><span className="text-[#9A9A9A]">Department:</span> <strong>{selectedDept.name}</strong></p>}
-            {selected.date && <p><span className="text-[#9A9A9A]">Date:</span> <strong>{selected.date}</strong></p>}
-            {selected.time && <p><span className="text-[#9A9A9A]">Time:</span> <strong>{selected.time}</strong></p>}
+          <div className="bg-[#0F2340] text-white rounded-xl p-4 mb-5">
+            <p className="text-xs uppercase tracking-widest text-[#D4A017]">Booking reference</p>
+            <div className="flex items-center justify-center gap-2 mt-1">
+              <span className="text-2xl font-black tracking-wider tabular-nums">{reference}</span>
+              <button onClick={() => { navigator.clipboard?.writeText(reference); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
+                className="p-1.5 rounded-md hover:bg-white/10" aria-label="Copy reference">
+                <Copy className="w-4 h-4" />
+              </button>
+            </div>
+            {copied && <p className="text-xs text-[#D4A017] mt-1">Copied!</p>}
           </div>
-          <div className="flex gap-3">
-            <Link href="/" className="flex-1 border-2 border-[#C8102E] text-[#C8102E] py-2.5 rounded-xl text-sm font-semibold hover:bg-red-50 transition-colors text-center">
-              Go Home
+          <div className="bg-[#F8FAFF] rounded-xl p-4 text-left space-y-1.5 mb-6 text-sm">
+            {selectedDept && <p><span className="text-[#8896B3]">Service:</span> <strong>{selectedDept.name}</strong></p>}
+            <p><span className="text-[#8896B3]">Doctor:</span> <strong>{doctorLabel}</strong></p>
+            <p><span className="text-[#8896B3]">Date:</span> <strong>{new Date(`${selected.date}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · {selected.time}</strong></p>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <Link href={`/dashboard?ref=${encodeURIComponent(reference)}`} className="border-2 border-[#0F2340] text-[#0F2340] py-2.5 rounded-xl text-sm font-semibold hover:bg-[#EBF0FB] transition-colors text-center">
+              Track status
             </Link>
-            <button onClick={() => { setStep(1); setConfirmed(false); setSelected({ department: '', doctor: '', date: '', time: '', reason: '', name: '', email: '', phone: '' }); }}
-              className="flex-1 bg-[#C8102E] text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-[#8B0000] transition-colors">
-              Book Another
+            <button onClick={reset} className="bg-[#0F2340] text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-[#1B3A6B] transition-colors">
+              Book another
             </button>
           </div>
         </div>
@@ -64,130 +204,115 @@ export default function BookingPage() {
   }
 
   return (
-    <div className="bg-[#F9F6F1] min-h-screen py-12">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className="text-center mb-8">
-          <span className="text-[#C8102E] font-semibold text-sm uppercase tracking-widest">Online Booking</span>
-          <h1 className="text-3xl sm:text-4xl font-bold text-[#1A1A1A] mt-1" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
-            Book an Appointment
-          </h1>
-          <p className="text-[#9A9A9A] text-sm mt-1">Schedule your visit in just a few steps</p>
+    <div className="bg-[#F8FAFF] min-h-screen">
+      <div className="relative py-14 bg-cover bg-center" style={{ backgroundImage: "url('/images/site/page-booking.webp')" }}>
+        <div className="absolute inset-0 bg-[#0F2340]/85" />
+        <div className="relative text-center text-white px-4">
+          <span className="text-[#D4A017] font-semibold text-sm uppercase tracking-widest">Online Booking</span>
+          <h1 className="text-3xl sm:text-4xl font-bold mt-1" style={{ fontFamily: 'Cormorant Garamond, serif' }}>Book an Appointment</h1>
+          <p className="text-white/75 text-sm mt-1">No account needed · You&apos;ll get a reference to track your booking</p>
         </div>
+      </div>
 
-        {/* Progress */}
-        <div className="flex items-center justify-between mb-8 overflow-x-auto pb-2">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        <ol className="flex items-center justify-between mb-8 overflow-x-auto pb-2" aria-label="Booking steps">
           {steps.map(({ n, label, icon: Icon }, i) => (
-            <div key={n} className="flex items-center">
+            <li key={n} className="flex items-center">
               <div className="flex flex-col items-center">
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${
-                  n < step ? 'bg-green-500 text-white' : n === step ? 'bg-[#C8102E] text-white' : 'bg-white border-2 border-[#E5E1DC] text-[#9A9A9A]'
+                <div aria-current={n === step ? 'step' : undefined} className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${
+                  n < step ? 'bg-green-500 text-white' : n === step ? 'bg-[#0F2340] text-white ring-4 ring-[#D4A017]/30' : 'bg-white border-2 border-[#D1DCF5] text-[#8896B3]'
                 }`}>
                   {n < step ? <CheckCircle className="w-5 h-5" /> : <Icon className="w-5 h-5" />}
                 </div>
-                <span className={`text-xs mt-1 font-medium whitespace-nowrap ${n === step ? 'text-[#C8102E]' : 'text-[#9A9A9A]'}`}>{label}</span>
+                <span className={`text-xs mt-1 font-medium whitespace-nowrap ${n === step ? 'text-[#0F2340]' : 'text-[#8896B3]'}`}>{label}</span>
               </div>
-              {i < steps.length - 1 && (
-                <div className={`h-0.5 w-8 sm:w-16 mx-1 transition-all ${n < step ? 'bg-green-500' : 'bg-[#E5E1DC]'}`} />
-              )}
-            </div>
+              {i < steps.length - 1 && <div className={`h-0.5 w-6 sm:w-16 mx-1 transition-all ${n < step ? 'bg-green-500' : 'bg-[#D1DCF5]'}`} />}
+            </li>
           ))}
-        </div>
+        </ol>
 
-        {/* Step Content */}
-        <div className="bg-white rounded-2xl shadow-md p-6 sm:p-8">
-          {/* Step 1: Select Service */}
+        <div className="relative bg-white rounded-2xl shadow-md p-6 sm:p-8 border border-[#D1DCF5]">
           {step === 1 && (
             <div>
-              <h2 className="text-xl font-bold text-[#1A1A1A] mb-4" style={{ fontFamily: 'Cormorant Garamond, serif' }}>Select a Department</h2>
+              <h2 className="text-xl font-bold text-[#0F2340] mb-4" style={{ fontFamily: 'Cormorant Garamond, serif' }}>What do you need?</h2>
               <div className="grid sm:grid-cols-2 gap-3">
-                {departments.map((dept) => (
-                  <button
-                    key={dept.slug}
-                    onClick={() => setSelected(s => ({ ...s, department: dept.slug }))}
-                    className={`flex items-center gap-3 p-4 rounded-xl border-2 text-left transition-all ${
-                      selected.department === dept.slug
-                        ? 'border-[#C8102E] bg-[#C8102E]/5'
-                        : 'border-[#E5E1DC] hover:border-[#C8102E]/50'
-                    }`}
-                  >
-                    <div className="w-10 h-10 rounded-lg flex-shrink-0" style={{ backgroundColor: `${dept.color}20` }}>
-                      <div className="w-full h-full flex items-center justify-center">
-                        <span className="text-lg">{dept.order <= 3 ? ['🚨','🏥','⚕️'][dept.order-1] : '💊'}</span>
-                      </div>
-                    </div>
-                    <div>
-                      <p className={`font-semibold text-sm ${selected.department === dept.slug ? 'text-[#C8102E]' : 'text-[#1A1A1A]'}`}>{dept.name}</p>
-                      <p className="text-[#9A9A9A] text-xs line-clamp-1">{dept.description.slice(0, 50)}...</p>
-                    </div>
-                    {selected.department === dept.slug && <CheckCircle className="w-5 h-5 text-[#C8102E] ml-auto flex-shrink-0" />}
-                  </button>
-                ))}
+                {deptOptions.map(dept => {
+                  const active = selected.department === dept.slug || selected.department === dept.id;
+                  return (
+                    <button key={dept.id} onClick={() => setSelected(s => ({ ...s, department: dept.slug, doctor: '' }))}
+                      className={`flex items-center gap-3 p-4 rounded-xl border-2 text-left transition-all ${dept.isCampaign ? 'sm:col-span-2 bg-gradient-to-r from-[#1027C9]/5 to-[#F5C842]/10' : ''} ${
+                        active ? 'border-[#0F2340] bg-[#0F2340]/5' : dept.isCampaign ? 'border-[#1027C9]/40 hover:border-[#1027C9]' : 'border-[#D1DCF5] hover:border-[#0F2340]/50'
+                      }`}>
+                      <span className="w-10 h-10 rounded-lg flex-shrink-0 flex items-center justify-center" style={{ backgroundColor: `${dept.color}1A`, color: dept.color }}>
+                        {dept.isCampaign ? <Sparkles className="w-5 h-5" /> : <Heart className="w-5 h-5" />}
+                      </span>
+                      <span className="min-w-0">
+                        <span className={`block font-semibold text-sm ${active ? 'text-[#0F2340]' : 'text-[#1A1A2E]'}`}>{dept.name}</span>
+                        <span className="block text-[#8896B3] text-xs line-clamp-1">{dept.description}</span>
+                      </span>
+                      {active && <CheckCircle className="w-5 h-5 text-[#0F2340] ml-auto flex-shrink-0" />}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}
 
-          {/* Step 2: Choose Doctor */}
           {step === 2 && (
             <div>
-              <h2 className="text-xl font-bold text-[#1A1A1A] mb-4" style={{ fontFamily: 'Cormorant Garamond, serif' }}>Choose a Doctor</h2>
+              <h2 className="text-xl font-bold text-[#0F2340] mb-4" style={{ fontFamily: 'Cormorant Garamond, serif' }}>Choose a doctor</h2>
               <div className="grid sm:grid-cols-2 gap-4">
-                {filteredDoctors.map((doctor) => (
-                  <button
-                    key={doctor.id}
-                    onClick={() => setSelected(s => ({ ...s, doctor: doctor.id }))}
-                    className={`flex items-center gap-3 p-4 rounded-xl border-2 text-left transition-all ${
-                      selected.doctor === doctor.id
-                        ? 'border-[#C8102E] bg-[#C8102E]/5'
-                        : 'border-[#E5E1DC] hover:border-[#C8102E]/50'
-                    }`}
-                  >
-                    <div className="relative w-14 h-14 rounded-full overflow-hidden flex-shrink-0">
-                      <Image src={doctor.imageUrl} alt={doctor.name} fill className="object-cover" sizes="56px" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className={`font-semibold text-sm ${selected.doctor === doctor.id ? 'text-[#C8102E]' : 'text-[#1A1A1A]'}`}>
-                        {doctor.titlePrefix} {doctor.name}
-                      </p>
-                      <p className="text-[#9A9A9A] text-xs">{doctor.specialization}</p>
-                      <p className="text-[#9A9A9A] text-xs">{doctor.experience}+ years experience</p>
-                    </div>
-                    {selected.doctor === doctor.id && <CheckCircle className="w-5 h-5 text-[#C8102E] flex-shrink-0" />}
+                <button onClick={() => setSelected(s => ({ ...s, doctor: ANY_DOCTOR }))}
+                  className={`flex items-center gap-3 p-4 rounded-xl border-2 text-left transition-all ${selected.doctor === ANY_DOCTOR ? 'border-[#0F2340] bg-[#0F2340]/5' : 'border-[#D1DCF5] hover:border-[#0F2340]/50'}`}>
+                  <span className="w-14 h-14 rounded-full bg-[#EBF0FB] flex items-center justify-center flex-shrink-0"><User className="w-6 h-6 text-[#0F2340]" /></span>
+                  <span>
+                    <span className="block font-semibold text-sm text-[#1A1A2E]">Any available doctor</span>
+                    <span className="block text-xs text-[#8896B3]">Fastest — we assign the right specialist</span>
+                  </span>
+                  {selected.doctor === ANY_DOCTOR && <CheckCircle className="w-5 h-5 text-[#0F2340] ml-auto" />}
+                </button>
+                {filteredDoctors.map(doctor => (
+                  <button key={doctor.id} onClick={() => setSelected(s => ({ ...s, doctor: doctor.id }))}
+                    className={`flex items-center gap-3 p-4 rounded-xl border-2 text-left transition-all ${selected.doctor === doctor.id ? 'border-[#0F2340] bg-[#0F2340]/5' : 'border-[#D1DCF5] hover:border-[#0F2340]/50'}`}>
+                    <span className="relative w-14 h-14 rounded-full overflow-hidden flex-shrink-0 bg-[#1B3A6B] flex items-center justify-center text-white font-bold">
+                      {doctor.imageUrl ? <Image src={doctor.imageUrl} alt={doctor.name} fill className="object-cover object-top" sizes="56px" /> : initials(doctor.name)}
+                    </span>
+                    <span className="flex-1 min-w-0">
+                      <span className="block font-semibold text-sm text-[#1A1A2E]">{doctor.titlePrefix} {doctor.name}</span>
+                      <span className="block text-[#8896B3] text-xs truncate">{doctor.specialization}</span>
+                      {doctor.experience > 0 && <span className="block text-[#8896B3] text-xs">{doctor.experience}+ years experience</span>}
+                    </span>
+                    {selected.doctor === doctor.id && <CheckCircle className="w-5 h-5 text-[#0F2340] flex-shrink-0" />}
                   </button>
                 ))}
               </div>
             </div>
           )}
 
-          {/* Step 3: Date & Time */}
           {step === 3 && (
             <div>
-              <h2 className="text-xl font-bold text-[#1A1A1A] mb-4" style={{ fontFamily: 'Cormorant Garamond, serif' }}>Select Date & Time</h2>
+              <h2 className="text-xl font-bold text-[#0F2340] mb-4" style={{ fontFamily: 'Cormorant Garamond, serif' }}>Select date &amp; time</h2>
               <div className="mb-6">
-                <label className="block text-sm font-medium text-[#2D2D2D] mb-2">Date *</label>
-                <input
-                  type="date"
-                  min={new Date().toISOString().split('T')[0]}
-                  value={selected.date}
-                  onChange={(e) => setSelected(s => ({ ...s, date: e.target.value }))}
-                  className="w-full sm:w-64 border border-[#E5E1DC] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#C8102E]/30 focus:border-[#C8102E] bg-white"
-                />
+                <label htmlFor="bk-date" className="block text-sm font-medium text-[#2D2D2D] mb-2">Date *</label>
+                <input id="bk-date" type="date" min={todayISO()} value={selected.date}
+                  onChange={e => setSelected(s => ({ ...s, date: e.target.value }))}
+                  className="w-full sm:w-64 border border-[#D1DCF5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2340]/20 focus:border-[#0F2340] bg-white" />
+                {isSunday && (
+                  <p className="mt-2 text-sm text-[#C8102E] flex items-center gap-1.5"><AlertTriangle className="w-4 h-4" /> We are closed on Sundays for consultations. For emergencies call {info.emergency_phone}.</p>
+                )}
+                {doctorUnavailable && !isSunday && (
+                  <p className="mt-2 text-sm text-amber-700 flex items-center gap-1.5"><AlertTriangle className="w-4 h-4" /> {doctorLabel} usually consults on {selectedDoctor?.availableDays.join(', ')}. We will propose the closest slot.</p>
+                )}
               </div>
               <div>
-                <label className="block text-sm font-medium text-[#2D2D2D] mb-3">Time Slot *</label>
+                <p className="block text-sm font-medium text-[#2D2D2D] mb-3">Time slot *</p>
                 <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                  {timeSlots.map((slot) => (
-                    <button
-                      key={slot}
-                      onClick={() => setSelected(s => ({ ...s, time: slot }))}
+                  {timeSlots.map(slot => (
+                    <button key={slot} onClick={() => setSelected(s => ({ ...s, time: slot }))} aria-pressed={selected.time === slot}
                       className={`flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg border text-sm font-medium transition-all ${
-                        selected.time === slot
-                          ? 'bg-[#C8102E] border-[#C8102E] text-white'
-                          : 'bg-white border-[#E5E1DC] text-[#2D2D2D] hover:border-[#C8102E] hover:text-[#C8102E]'
-                      }`}
-                    >
-                      <Clock className="w-3.5 h-3.5" />
-                      {slot}
+                        selected.time === slot ? 'bg-[#0F2340] border-[#0F2340] text-white' : 'bg-white border-[#D1DCF5] text-[#2D2D2D] hover:border-[#0F2340] hover:text-[#0F2340]'
+                      }`}>
+                      <Clock className="w-3.5 h-3.5" />{slot}
                     </button>
                   ))}
                 </div>
@@ -195,125 +320,113 @@ export default function BookingPage() {
             </div>
           )}
 
-          {/* Step 4: Details */}
           {step === 4 && (
             <div>
-              <h2 className="text-xl font-bold text-[#1A1A1A] mb-4" style={{ fontFamily: 'Cormorant Garamond, serif' }}>Your Details</h2>
+              <h2 className="text-xl font-bold text-[#0F2340] mb-4" style={{ fontFamily: 'Cormorant Garamond, serif' }}>Your details</h2>
               <div className="space-y-4">
+                <div aria-hidden className="absolute -left-[9999px] w-px h-px overflow-hidden">
+                  <label>Website <input tabIndex={-1} autoComplete="off" value={website} onChange={e => setWebsite(e.target.value)} /></label>
+                </div>
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-[#2D2D2D] mb-1.5">Full Name *</label>
-                    <input type="text" value={selected.name} onChange={(e) => setSelected(s => ({ ...s, name: e.target.value }))} placeholder="Your full name"
-                      className="w-full border border-[#E5E1DC] rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#C8102E]/30 focus:border-[#C8102E]" />
+                    <label htmlFor="bk-name" className="block text-sm font-medium text-[#2D2D2D] mb-1.5">Full name *</label>
+                    <input id="bk-name" type="text" autoComplete="name" value={selected.name} onChange={e => setSelected(s => ({ ...s, name: e.target.value }))} placeholder="Your full name"
+                      className="w-full border border-[#D1DCF5] rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2340]/20 focus:border-[#0F2340]" />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-[#2D2D2D] mb-1.5">Email *</label>
-                    <input type="email" value={selected.email} onChange={(e) => setSelected(s => ({ ...s, email: e.target.value }))} placeholder="your@email.com"
-                      className="w-full border border-[#E5E1DC] rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#C8102E]/30 focus:border-[#C8102E]" />
+                    <label htmlFor="bk-email" className="block text-sm font-medium text-[#2D2D2D] mb-1.5">Email *</label>
+                    <input id="bk-email" type="email" autoComplete="email" value={selected.email} onChange={e => setSelected(s => ({ ...s, email: e.target.value }))} placeholder="your@email.com"
+                      className={`w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2340]/20 focus:border-[#0F2340] ${selected.email && !emailOk ? 'border-[#C8102E]' : 'border-[#D1DCF5]'}`} />
+                    {selected.email && !emailOk && <p className="text-xs text-[#C8102E] mt-1">Please enter a valid email</p>}
                   </div>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[#2D2D2D] mb-1.5">Phone Number</label>
-                  <input type="tel" value={selected.phone} onChange={(e) => setSelected(s => ({ ...s, phone: e.target.value }))} placeholder="+237 ..."
-                    className="w-full border border-[#E5E1DC] rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#C8102E]/30 focus:border-[#C8102E]" />
+                  <label htmlFor="bk-phone" className="block text-sm font-medium text-[#2D2D2D] mb-1.5">Phone / WhatsApp</label>
+                  <input id="bk-phone" type="tel" autoComplete="tel" value={selected.phone} onChange={e => setSelected(s => ({ ...s, phone: e.target.value }))} placeholder="+237 ..."
+                    className="w-full border border-[#D1DCF5] rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2340]/20 focus:border-[#0F2340]" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[#2D2D2D] mb-1.5">Reason for Visit *</label>
-                  <textarea rows={4} value={selected.reason} onChange={(e) => setSelected(s => ({ ...s, reason: e.target.value }))} placeholder="Briefly describe your symptoms or reason for the appointment..."
-                    className="w-full border border-[#E5E1DC] rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#C8102E]/30 focus:border-[#C8102E] resize-none" />
+                  <label htmlFor="bk-reason" className="block text-sm font-medium text-[#2D2D2D] mb-1.5">Reason for visit *</label>
+                  <textarea id="bk-reason" rows={4} value={selected.reason} onChange={e => setSelected(s => ({ ...s, reason: e.target.value }))}
+                    placeholder="Briefly describe your symptoms or reason for the appointment..."
+                    className="w-full border border-[#D1DCF5] rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2340]/20 focus:border-[#0F2340] resize-none" />
                 </div>
               </div>
             </div>
           )}
 
-          {/* Step 5: Confirm */}
           {step === 5 && (
             <div>
-              <h2 className="text-xl font-bold text-[#1A1A1A] mb-4" style={{ fontFamily: 'Cormorant Garamond, serif' }}>Confirm Your Appointment</h2>
-              <div className="bg-[#F9F6F1] rounded-xl p-6 space-y-3 text-sm mb-6">
-                {selectedDept && (
-                  <div className="flex justify-between border-b border-[#E5E1DC] pb-3">
-                    <span className="text-[#9A9A9A]">Department</span>
-                    <span className="font-semibold text-[#1A1A1A]">{selectedDept.name}</span>
+              <h2 className="text-xl font-bold text-[#0F2340] mb-4" style={{ fontFamily: 'Cormorant Garamond, serif' }}>Confirm your appointment</h2>
+              <dl className="bg-[#F8FAFF] rounded-xl p-6 space-y-3 text-sm mb-6">
+                {([
+                  ['Service', selectedDept?.name],
+                  ['Doctor', doctorLabel],
+                  ['Date', selected.date && new Date(`${selected.date}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })],
+                  ['Time', selected.time],
+                  ['Patient', selected.name],
+                  ['Contact', [selected.email, selected.phone].filter(Boolean).join(' · ')],
+                  ['Reason', selected.reason],
+                ] as [string, string | undefined][]).filter(([, v]) => v).map(([k, v]) => (
+                  <div key={k} className="flex justify-between gap-4 border-b border-[#D1DCF5] last:border-0 pb-3 last:pb-0">
+                    <dt className="text-[#8896B3]">{k}</dt>
+                    <dd className="font-semibold text-[#1A1A2E] text-right max-w-[65%] break-words">{v}</dd>
                   </div>
-                )}
-                {selectedDoctor && (
-                  <div className="flex justify-between border-b border-[#E5E1DC] pb-3">
-                    <span className="text-[#9A9A9A]">Doctor</span>
-                    <span className="font-semibold text-[#1A1A1A]">{selectedDoctor.titlePrefix} {selectedDoctor.name}</span>
+                ))}
+              </dl>
+
+              {error && <div role="alert" className="mb-4 bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 text-sm">{error}</div>}
+
+              {offline && (
+                <div role="alert" className="mb-4 bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm">
+                  <p className="font-semibold text-amber-800 flex items-center gap-2"><AlertTriangle className="w-4 h-4" /> Online booking is temporarily unavailable.</p>
+                  <p className="text-amber-800/90 mt-1">Send your request in one tap — your details are already filled in:</p>
+                  <div className="flex flex-wrap gap-2 mt-3">
+                    <a href={waHref(info.whatsapp, summaryText)} target="_blank" rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 bg-[#25D366] text-white px-4 py-2 rounded-lg font-semibold hover:bg-[#1eb957]">
+                      <MessageCircle className="w-4 h-4" /> Send via WhatsApp
+                    </a>
+                    <a href={telHref(info.phones[1]?.number ?? info.emergency_phone)}
+                      className="inline-flex items-center gap-2 bg-[#0F2340] text-white px-4 py-2 rounded-lg font-semibold hover:bg-[#1B3A6B]">
+                      <Phone className="w-4 h-4" /> Call {info.phones[1]?.number ?? info.emergency_phone}
+                    </a>
                   </div>
-                )}
-                {selected.date && (
-                  <div className="flex justify-between border-b border-[#E5E1DC] pb-3">
-                    <span className="text-[#9A9A9A]">Date</span>
-                    <span className="font-semibold text-[#1A1A1A]">{new Date(selected.date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
-                  </div>
-                )}
-                {selected.time && (
-                  <div className="flex justify-between border-b border-[#E5E1DC] pb-3">
-                    <span className="text-[#9A9A9A]">Time</span>
-                    <span className="font-semibold text-[#1A1A1A]">{selected.time}</span>
-                  </div>
-                )}
-                {selected.name && (
-                  <div className="flex justify-between border-b border-[#E5E1DC] pb-3">
-                    <span className="text-[#9A9A9A]">Patient</span>
-                    <span className="font-semibold text-[#1A1A1A]">{selected.name}</span>
-                  </div>
-                )}
-                {selected.reason && (
-                  <div className="flex justify-between">
-                    <span className="text-[#9A9A9A]">Reason</span>
-                    <span className="font-semibold text-[#1A1A1A] text-right max-w-[60%]">{selected.reason}</span>
-                  </div>
-                )}
-              </div>
-              <p className="text-[#9A9A9A] text-xs">
-                By confirming, you agree to our cancellation policy. Cancellations must be made at least 24 hours in advance.
+                </div>
+              )}
+
+              <p className="text-[#8896B3] text-xs">
+                Your request will be confirmed by our team. For cancellations, please let us know at least 24 hours in advance.
               </p>
             </div>
           )}
 
-          {/* Navigation buttons */}
-          <div className="flex justify-between mt-8 pt-6 border-t border-[#E5E1DC]">
+          <div className="flex justify-between mt-8 pt-6 border-t border-[#D1DCF5]">
             {step > 1 ? (
-              <button onClick={() => setStep(s => s - 1)} className="flex items-center gap-2 text-[#5A5A5A] border border-[#E5E1DC] px-5 py-2.5 rounded-xl text-sm font-semibold hover:border-[#C8102E] hover:text-[#C8102E] transition-all">
+              <button onClick={() => setStep(s => s - 1)} className="flex items-center gap-2 text-[#4A5568] border border-[#D1DCF5] px-5 py-2.5 rounded-xl text-sm font-semibold hover:border-[#0F2340] hover:text-[#0F2340] transition-all">
                 <ArrowLeft className="w-4 h-4" /> Back
               </button>
             ) : <div />}
 
             {step < 5 ? (
-              <button
-                onClick={() => setStep(s => s + 1)}
-                disabled={
-                  (step === 1 && !selected.department) ||
-                  (step === 2 && !selected.doctor) ||
-                  (step === 3 && (!selected.date || !selected.time)) ||
-                  (step === 4 && (!selected.name || !selected.email || !selected.reason))
-                }
-                className="flex items-center gap-2 bg-[#C8102E] text-white px-6 py-2.5 rounded-xl text-sm font-semibold hover:bg-[#8B0000] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Next Step <ArrowRight className="w-4 h-4" />
+              <button onClick={() => setStep(s => s + 1)} disabled={!canNext}
+                className="flex items-center gap-2 bg-[#0F2340] text-white px-6 py-2.5 rounded-xl text-sm font-semibold hover:bg-[#1B3A6B] transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                Next <ArrowRight className="w-4 h-4" />
               </button>
             ) : (
-              <button
-                onClick={() => setConfirmed(true)}
-                className="flex items-center gap-2 bg-green-600 text-white px-6 py-2.5 rounded-xl text-sm font-semibold hover:bg-green-700 transition-colors"
-              >
-                <CheckCircle className="w-4 h-4" /> Confirm Appointment
+              <button onClick={submit} disabled={submitting}
+                className="flex items-center gap-2 bg-green-600 text-white px-6 py-2.5 rounded-xl text-sm font-semibold hover:bg-green-700 transition-colors disabled:opacity-60">
+                {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
+                {submitting ? 'Sending…' : 'Confirm appointment'}
               </button>
             )}
           </div>
         </div>
 
-        {/* Auth note */}
-        <div className="mt-4 text-center text-sm text-[#9A9A9A]">
-          Have an account?{' '}
-          <Link href="/auth/login?redirect=/booking" className="text-[#C8102E] font-semibold hover:underline">
-            Login
-          </Link>
-          {' '}to save your appointment history.
-        </div>
+        <p className="mt-4 text-center text-sm text-[#8896B3]">
+          Already booked?{' '}
+          <Link href="/dashboard" className="text-[#0F2340] font-semibold hover:underline">Track your appointment</Link>
+          {' '}· Emergency 24/7: <a href={telHref(info.emergency_phone)} className="text-[#C8102E] font-semibold">{info.emergency_phone}</a>
+        </p>
       </div>
     </div>
   );

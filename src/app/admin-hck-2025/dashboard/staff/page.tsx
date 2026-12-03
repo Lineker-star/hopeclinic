@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState, useCallback } from 'react';
-import Image from 'next/image';
+import Image from '@/components/ui/SafeImage';
 import {
   Plus, Edit3, Trash2, X, Save, RefreshCw,
   CheckCircle, Upload, AlertCircle,

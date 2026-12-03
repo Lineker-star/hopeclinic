@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState, useCallback, useRef } from 'react';
-import Image from 'next/image';
+import Image from '@/components/ui/SafeImage';
 import { Plus, Trash2, Eye, EyeOff, Upload, X, RefreshCw, CheckCircle, ImageIcon, AlertCircle } from 'lucide-react';
 
 interface GalleryItem {

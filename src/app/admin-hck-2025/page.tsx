@@ -19,12 +19,15 @@ export default function AdminLoginPage() {
         headers: { 'Content-Type': 'application/json' },
         body:    JSON.stringify({ email, password }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(data.error || 'Invalid credentials');
         return;
       }
-      router.push('/admin-hck-2025/dashboard');
+      // Return to the page that required sign-in (same-site admin paths only)
+      const next = new URLSearchParams(window.location.search).get('next') ?? '';
+      router.replace(next.startsWith('/admin-hck-2025/dashboard') ? next : '/admin-hck-2025/dashboard');
+      router.refresh();
     } catch {
       setError('Connection error. Please try again.');
     } finally {
@@ -61,7 +64,7 @@ export default function AdminLoginPage() {
             <input
               type="email" value={email} onChange={e => setEmail(e.target.value)} required
               className="w-full px-4 py-3 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2340]"
-              placeholder="admin@hopeclinic.koume.org"
+              placeholder="you@example.com" autoComplete="username"
             />
           </div>
           <div>
@@ -69,7 +72,7 @@ export default function AdminLoginPage() {
             <input
               type="password" value={password} onChange={e => setPassword(e.target.value)} required
               className="w-full px-4 py-3 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2340]"
-              placeholder="Enter your password"
+              placeholder="Enter your password" autoComplete="current-password"
             />
           </div>
           <button

@@ -1,13 +1,14 @@
 'use client';
 import { useState, useEffect } from 'react';
+import { AdminContext, useAdmin, type AdminMe } from '@/components/admin/AdminContext';
 import Link from 'next/link';
-import Image from 'next/image';
+import Image from '@/components/ui/SafeImage';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   LayoutDashboard, Home, Rss, Info, Building2, Stethoscope,
   UserCheck, Users, FileText, Image as ImageIcon, Star,
   Calendar, Mail, MapPin, Handshake, Settings, Shield,
-  LogOut, Menu, X, Bell, ChevronDown, ChevronRight,
+  LogOut, Menu, Bell, ChevronDown, ChevronRight, Megaphone, AlertTriangle, ExternalLink,
 } from 'lucide-react';
 
 /* ─── Nav definition ─── */
@@ -22,6 +23,7 @@ const NAV: NavItem[] = [
   {
     label: 'Website Content', icon: Home,
     children: [
+      { label: 'Campaign Pop-up', href: `${BASE}/campaign`, icon: Megaphone },
       { label: 'Homepage',    href: `${BASE}/home`,        icon: Home },
       { label: 'News Bar',    href: `${BASE}/news-bar`,    icon: Rss },
       { label: 'About Page',  href: `${BASE}/about`,       icon: Info },
@@ -65,6 +67,8 @@ const NAV: NavItem[] = [
 /* ─── Individual nav link ─── */
 function Leaf({ item, onNav }: { item: NavLeaf; onNav?: () => void }) {
   const pathname  = usePathname();
+  const me = useAdmin();
+  if (item.superAdminOnly && me?.role !== 'super_admin') return null;
   const isActive  = pathname === item.href;
   return (
     <Link
@@ -115,7 +119,8 @@ function SidebarContent({ onNav }: { onNav?: () => void }) {
 
   const logout = async () => {
     await fetch('/api/admin/auth/logout', { method: 'POST' });
-    router.push('/admin-hck-2025');
+    router.replace('/admin-hck-2025');
+    router.refresh();
   };
 
   return (
@@ -144,7 +149,12 @@ function SidebarContent({ onNav }: { onNav?: () => void }) {
       </nav>
 
       {/* Logout */}
-      <div className="flex-shrink-0 px-2 py-3 border-t border-white/10">
+      <div className="flex-shrink-0 px-2 py-3 border-t border-white/10 space-y-0.5">
+        <a href="/" target="_blank" rel="noopener noreferrer"
+          className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm text-white/50 hover:text-white hover:bg-white/10 transition-colors">
+          <ExternalLink className="w-4 h-4" />
+          View Website
+        </a>
         <button
           onClick={logout}
           className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm text-white/50 hover:text-white hover:bg-red-600/20 transition-colors"
@@ -161,8 +171,13 @@ function SidebarContent({ onNav }: { onNav?: () => void }) {
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const router  = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [adminName, setAdminName]     = useState('Admin');
+  const pathname = usePathname();
+  const [me, setMe]                   = useState<AdminMe | null>(null);
   const [checking, setChecking]       = useState(true);
+  const [unread, setUnread]           = useState(0);
+  const [pending, setPending]         = useState(0);
+  const [db, setDb]                   = useState<{ database: string; jwtSecretConfigured?: boolean } | null>(null);
+  const adminName = me?.name ?? 'Admin';
 
   // Auth check — redirect if no valid session
   useEffect(() => {
@@ -172,12 +187,28 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         if (!d) {
           router.replace('/admin-hck-2025');
         } else {
-          setAdminName(d.name ?? 'Admin');
+          setMe(d);
           setChecking(false);
         }
       })
       .catch(() => router.replace('/admin-hck-2025'));
   }, [router]);
+
+  // Notification counts + database health (refreshed every minute)
+  useEffect(() => {
+    if (checking) return;
+    const load = () => {
+      fetch('/api/admin/dashboard-stats').then(r => r.ok ? r.json() : null).then(d => {
+        if (d) { setUnread(d.unreadMessages ?? 0); setPending(d.pendingAppointments ?? 0); }
+      }).catch(() => {});
+      fetch('/api/health').then(r => r.json()).then(setDb).catch(() => setDb({ database: 'unreachable' }));
+    };
+    load();
+    const t = setInterval(load, 60_000);
+    return () => clearInterval(t);
+  }, [checking]);
+
+  const adminsOnly = pathname.startsWith(`${BASE}/admins`);
 
   if (checking) {
     return (
@@ -188,6 +219,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }
 
   return (
+    <AdminContext.Provider value={me}>
     <div className="flex h-screen bg-[#F0F4FF] overflow-hidden">
 
       {/* Desktop sidebar */}
@@ -227,9 +259,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </div>
 
           <div className="flex items-center gap-3">
-            <button className="p-2 rounded-lg text-[#4A5568] hover:bg-[#EBF0FB] transition-colors" aria-label="Notifications">
+            <Link href={`${BASE}/appointments`} title={`${pending} pending appointment(s)`}
+              className="relative p-2 rounded-lg text-[#4A5568] hover:bg-[#EBF0FB] transition-colors" aria-label={`${pending} pending appointments`}>
+              <Calendar className="w-5 h-5" />
+              {pending > 0 && <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#D4A017] text-[#0F2340] text-[10px] font-bold flex items-center justify-center">{pending > 99 ? '99+' : pending}</span>}
+            </Link>
+            <Link href={`${BASE}/contact`} title={`${unread} unread message(s)`}
+              className="relative p-2 rounded-lg text-[#4A5568] hover:bg-[#EBF0FB] transition-colors" aria-label={`${unread} unread messages`}>
               <Bell className="w-5 h-5" />
-            </button>
+              {unread > 0 && <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#C8102E] text-white text-[10px] font-bold flex items-center justify-center">{unread > 99 ? '99+' : unread}</span>}
+            </Link>
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-full bg-[#0F2340] flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
                 {adminName.charAt(0).toUpperCase()}
@@ -241,10 +280,35 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
         {/* Page content */}
         <main className="flex-1 overflow-y-auto p-4 sm:p-6">
-          {children}
+          {db && db.database !== 'ok' && (
+            <div role="alert" className="mb-5 flex gap-3 items-start bg-amber-50 border border-amber-300 text-amber-900 rounded-xl px-4 py-3 text-sm">
+              <AlertTriangle className="w-5 h-5 flex-shrink-0 mt-0.5" />
+              <div>
+                <p className="font-semibold">
+                  {db.database === 'not_configured' ? 'Database not configured' : 'Database unreachable'} — changes cannot be saved right now.
+                </p>
+                <p className="mt-0.5 text-amber-800">
+                  The public website keeps working with built-in content. Set <code className="font-mono">NEXT_PUBLIC_SUPABASE_URL</code>, <code className="font-mono">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> and <code className="font-mono">SUPABASE_SERVICE_ROLE_KEY</code> in Vercel and run <code className="font-mono">supabase/migrations</code> (see README).
+                </p>
+              </div>
+            </div>
+          )}
+          {db?.jwtSecretConfigured === false && (
+            <div className="mb-5 bg-red-50 border border-red-200 text-red-800 rounded-xl px-4 py-3 text-sm">
+              <strong>Security:</strong> <code className="font-mono">ADMIN_JWT_SECRET</code> is not set (or shorter than 16 characters). Set a long random value in the Vercel environment.
+            </div>
+          )}
+          {adminsOnly && me?.role !== 'super_admin' ? (
+            <div className="bg-white rounded-2xl border border-[#D1DCF5] p-10 text-center">
+              <Shield className="w-10 h-10 text-[#8896B3] mx-auto mb-3" />
+              <p className="font-semibold text-[#0F2340]">Super admin access required</p>
+              <p className="text-sm text-[#8896B3] mt-1">Ask a super administrator to manage admin accounts.</p>
+            </div>
+          ) : children}
         </main>
       </div>
     </div>
+    </AdminContext.Provider>
   );
 }
 

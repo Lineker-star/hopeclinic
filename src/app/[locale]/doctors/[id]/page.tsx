@@ -2,13 +2,27 @@
 import { useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import Image from 'next/image';
+import Image from '@/components/ui/SafeImage';
 import {
   Star, Calendar, Globe, Award, GraduationCap,
   Phone, Mail, Trophy, BookOpen, ArrowRight,
   BadgeCheck, ArrowLeft, ExternalLink, FileText,
 } from 'lucide-react';
 import { useSupabaseRealtime } from '@/hooks/useSupabaseRealtime';
+import { doctors as SEED_DOCTORS } from '@/data/doctors';
+import { initials } from '@/lib/utils';
+
+/** Built-in profile (used when the database is unavailable or the id is a seed id). */
+function seedProfile(id: string): DoctorProfile | null {
+  const d = SEED_DOCTORS.find(x => x.id === id);
+  if (!d) return null;
+  return {
+    id: d.id, name: d.name, title_prefix: d.titlePrefix, specialization: d.specialization, role: d.department,
+    bio: d.bio, image_url: d.imageUrl, experience_years: d.experience, languages: d.languages,
+    available_days: d.availableDays, email: d.email, phone: d.phone,
+    education: d.qualifications.map(q => ({ degree: q, institution: '', year: '' })),
+  };
+}
 
 interface Education    { degree: string; institution: string; year: string; description?: string }
 interface Certification { name: string; issuing_body: string; year: string }
@@ -84,13 +98,13 @@ export default function DoctorProfilePage() {
   const fetchDoctor = useCallback(async (): Promise<DoctorProfile | null> => {
     try {
       const res = await fetch(`/api/admin/doctors/${id}`);
-      if (res.ok) return res.json() as Promise<DoctorProfile>;
+      if (res.ok) return (await res.json()) as DoctorProfile;
     } catch { /* fallthrough */ }
-    return null;
+    return seedProfile(id);
   }, [id]);
 
   const { data: doctor, loading } = useSupabaseRealtime<DoctorProfile | null>(
-    'doctors', fetchDoctor, null, `id=eq.${id}`,
+    'doctors', fetchDoctor, seedProfile(id), `id=eq.${id}`,
   );
 
   if (loading) return <Skeleton />;
@@ -133,7 +147,7 @@ export default function DoctorProfilePage() {
                 <Image src={doctor.image_url} alt={fullName} width={208} height={240}
                   className="w-full h-full object-cover" />
               ) : (
-                <div className="w-full h-full flex items-center justify-center text-6xl opacity-30">👤</div>
+                <div className="w-full h-full flex items-center justify-center text-6xl font-bold text-white/70">{initials(doctor.name)}</div>
               )}
             </div>
 
@@ -155,15 +169,15 @@ export default function DoctorProfilePage() {
               )}
 
               {/* Rating */}
-              <div className="flex items-center gap-2 justify-center sm:justify-start mb-4">
+              {revCount > 0 && <div className="flex items-center gap-2 justify-center sm:justify-start mb-4">
                 <div className="flex gap-0.5">
                   {[1, 2, 3, 4, 5].map(i => (
                     <Star key={i} className={`w-4 h-4 ${i <= Math.round(rating) ? 'text-[#D4A017] fill-[#D4A017]' : 'text-white/30'}`} />
                   ))}
                 </div>
                 <span className="text-white/80 text-sm font-semibold">{rating.toFixed(1)}</span>
-                {revCount > 0 && <span className="text-white/50 text-sm">· {revCount} reviews</span>}
-              </div>
+                <span className="text-white/50 text-sm">· {revCount} reviews</span>
+              </div>}
 
               {/* Languages */}
               {langs.length > 0 && (
@@ -189,7 +203,7 @@ export default function DoctorProfilePage() {
 
               {/* CTA buttons */}
               <div className="flex flex-wrap gap-3 justify-center sm:justify-start">
-                <Link href="/contact"
+                <Link href={`/booking?doctor=${encodeURIComponent(doctor.id)}`}
                   className="flex items-center gap-2 bg-[#D4A017] text-[#0F2340] px-6 py-2.5 rounded-xl font-bold hover:bg-[#F5C842] transition-colors">
                   Book Appointment <ArrowRight className="w-4 h-4" />
                 </Link>
@@ -405,7 +419,7 @@ export default function DoctorProfilePage() {
           <p className="text-white/70 mb-7">
             Book an appointment today and take the first step toward better health.
           </p>
-          <Link href="/contact"
+          <Link href={`/booking?doctor=${encodeURIComponent(doctor.id)}`}
             className="inline-flex items-center gap-2 bg-[#D4A017] text-[#0F2340] px-8 py-3.5 rounded-xl font-bold hover:bg-[#F5C842] transition-colors text-lg">
             Book Appointment <ArrowRight className="w-5 h-5" />
           </Link>

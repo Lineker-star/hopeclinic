@@ -1,10 +1,12 @@
 'use client';
 import { useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import Image from '@/components/ui/SafeImage';
 import { blogPosts as SEED } from '@/data/blog-posts';
 import { Clock, Tag, ArrowRight, Search } from 'lucide-react';
 import { useSupabaseRealtime } from '@/hooks/useSupabaseRealtime';
+import NewsletterForm from '@/components/common/NewsletterForm';
+import { formatDate } from '@/lib/utils';
 
 const categories = ['All', 'Events & Campaigns', 'Health Awareness', 'Clinic News', 'Medical Achievements', 'Partnerships'];
 
@@ -21,7 +23,7 @@ async function fetchPosts(): Promise<Post[]> {
       if (published.length > 0) return published;
     }
   } catch (e) {
-    console.error('[fetchPosts] API error:', e);
+    console.warn('[fetchPosts] falling back to built-in posts', e);
   }
   return seedPosts;
 }
@@ -42,7 +44,7 @@ export default function BlogPage() {
     <div className="bg-[#F8FAFF]">
       {/* Hero */}
       <div className="relative py-20 bg-cover bg-center"
-        style={{ backgroundImage: "url('https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=1400&auto=format&fit=crop')" }}>
+        style={{ backgroundImage: "url('/images/site/page-blog.webp')" }}>
         <div className="absolute inset-0 bg-[#1B3A6B]/82" />
         <div className="relative z-10 text-center text-white max-w-3xl mx-auto px-4">
           <span className="text-[#D4A017] font-semibold text-sm uppercase tracking-widest">Stay Informed</span>
@@ -101,7 +103,7 @@ export default function BlogPage() {
               <div className="flex items-center gap-3 mt-3 text-white/50 text-xs">
                 <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{(posts[0]?.reading_time_minutes ?? posts[0]?.readingTime ?? 5)} min read</span>
                 <span>•</span>
-                <span>{new Date((posts[0]?.published_at ?? posts[0]?.publishedAt ?? "")).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                <span>{formatDate(posts[0]?.published_at ?? posts[0]?.publishedAt)}</span>
               </div>
             </div>
           </div>
@@ -157,7 +159,7 @@ export default function BlogPage() {
                   <div className="flex items-center gap-2 text-[#8896B3] text-xs mb-2">
                     <Clock className="w-3 h-3" />{(post.reading_time_minutes ?? post.readingTime ?? 5)} min read
                     <span>•</span>
-                    {new Date((post.published_at ?? post.publishedAt ?? "")).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                    {formatDate(post.published_at ?? post.publishedAt)}
                   </div>
                   <h3 className="font-bold text-[#1A1A2E] text-base mb-2 line-clamp-2 group-hover:text-[#1B3A6B] transition-colors"
                     style={{ fontFamily: 'Cormorant Garamond, serif' }}>
@@ -191,15 +193,7 @@ export default function BlogPage() {
             Stay Updated
           </h2>
           <p className="text-white/65 text-sm mb-6">Subscribe to receive health tips and news from Hope Clinic Koumé</p>
-          <form className="flex gap-2">
-            <input type="email" placeholder="Your email address"
-              className="flex-1 bg-white/10 border border-white/20 rounded-lg px-4 py-2.5 text-sm text-white placeholder-white/40 focus:outline-none focus:border-[#D4A017]"
-            />
-            <button type="submit"
-              className="bg-[#D4A017] text-[#1B3A6B] px-5 py-2.5 rounded-lg font-bold text-sm hover:bg-[#F5C842] transition-colors flex-shrink-0">
-              Subscribe
-            </button>
-          </form>
+          <NewsletterForm source="blog" />
         </div>
       </section>
     </div>

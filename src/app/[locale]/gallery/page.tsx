@@ -1,202 +1,212 @@
 'use client';
-import { useState, useEffect } from 'react';
-import Image from 'next/image';
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import Image from '@/components/ui/SafeImage';
 import Link from 'next/link';
-import { X, ZoomIn, Play } from 'lucide-react';
+import { X, ZoomIn, Play, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useSupabaseRealtime } from '@/hooks/useSupabaseRealtime';
+import { fetchList } from '@/lib/public-api';
+import { galleryItems as SEED } from '@/data/gallery';
 
 const categories = [
-  { id: 'all',          label: 'All Photos',        labelFr: 'Toutes les Photos' },
-  { id: 'facility',     label: 'Our Facilities',    labelFr: 'Nos Installations' },
-  { id: 'medical-team', label: 'Medical Team',      labelFr: 'Équipe Médicale' },
-  { id: 'campaigns',    label: 'Health Campaigns',  labelFr: 'Campagnes de Santé' },
-  { id: 'equipment',    label: 'Medical Equipment', labelFr: 'Équipements Médicaux' },
-  { id: 'construction', label: 'Growth & Buildings',labelFr: 'Croissance & Bâtiments' },
+  { id: 'all',          label: 'All' },
+  { id: 'facility',     label: 'Our Facilities' },
+  { id: 'medical-team', label: 'Medical Team' },
+  { id: 'campaigns',    label: 'Health Campaigns' },
+  { id: 'equipment',    label: 'Medical Equipment' },
+  { id: 'construction', label: 'Growth & Buildings' },
+  { id: 'community',    label: 'Community' },
 ];
 
-interface GalleryImage { id: string; url: string; category: string; caption: string }
+interface GalleryEntry { id: string; type: 'image' | 'video'; url: string; thumbnail?: string; category: string; caption: string }
 
+const SEED_ENTRIES: GalleryEntry[] = SEED.map(g => ({ id: g.id, type: 'image', url: g.url, category: g.category, caption: g.caption }));
 
-const videos = [
-  { id: 'v1', thumbnail: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=600&auto=format&fit=crop', title: 'Hope Clinic Koumé — 10 Years Overview' },
-  { id: 'v2', thumbnail: 'https://images.unsplash.com/photo-1576091160550-2173dba999ef?w=600&auto=format&fit=crop', title: 'Community Health Campaign 2024' },
-  { id: 'v3', thumbnail: 'https://images.unsplash.com/photo-1589519160732-57fc498494f8?w=600&auto=format&fit=crop', title: 'Hope Mobile Clinic — East Region' },
-];
-
-const heights = ['h-52', 'h-64', 'h-48', 'h-72', 'h-56', 'h-60', 'h-44', 'h-68', 'h-52', 'h-56', 'h-64', 'h-48', 'h-60', 'h-52', 'h-56', 'h-64'];
-
-async function fetchGallery(): Promise<GalleryImage[]> {
-  try {
-    const res = await fetch('/api/admin/gallery');
-    if (res.ok) {
-      return (await res.json() as Record<string, unknown>[])
-        .filter(r => r.is_active !== false)
-        .map(r => ({
-          id:       String(r.id),
-          url:      String(r.url ?? r.image_url ?? ''),
-          category: String(r.category ?? 'facility'),
-          caption:  String(r.caption ?? r.alt ?? ''),
-        }));
-    }
-  } catch (e) {
-    console.error('[fetchGallery] API error:', e);
-  }
-  return [];
+/** YouTube/Vimeo URL → embeddable URL (or null for direct video files). */
+function embedUrl(url: string): string | null {
+  const yt = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/);
+  if (yt) return `https://www.youtube-nocookie.com/embed/${yt[1]}?autoplay=1&rel=0`;
+  const vm = url.match(/vimeo\.com\/(\d+)/);
+  if (vm) return `https://player.vimeo.com/video/${vm[1]}?autoplay=1`;
+  return null;
 }
+function videoThumb(e: GalleryEntry): string {
+  if (e.thumbnail) return e.thumbnail;
+  const yt = e.url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/);
+  return yt ? `https://img.youtube.com/vi/${yt[1]}/hqdefault.jpg` : '/images/site/page-gallery.webp';
+}
+
+async function fetchGallery(): Promise<GalleryEntry[]> {
+  const rows = await fetchList<Record<string, unknown>>('gallery_items');
+  const live = (rows ?? [])
+    .filter(r => r.is_active !== false && (r.url || r.image_url))
+    .map(r => ({
+      id: String(r.id),
+      type: (String(r.type ?? 'image').toLowerCase() === 'video' ? 'video' : 'image') as GalleryEntry['type'],
+      url: String(r.url ?? r.image_url ?? ''),
+      thumbnail: (r.thumbnail_url as string) || undefined,
+      category: String(r.category ?? 'facility'),
+      caption: String(r.caption ?? r.description ?? ''),
+    }));
+  return live.length ? live : SEED_ENTRIES;
+}
+
+const heights = ['h-52', 'h-64', 'h-48', 'h-72', 'h-56', 'h-60', 'h-44', 'h-68'];
 
 export default function GalleryPage() {
   const [activeCategory, setActiveCategory] = useState('all');
-  const [lightboxIdx, setLightboxIdx]       = useState<number | null>(null);
-  const [activeTab, setActiveTab]           = useState<'photos' | 'videos'>('photos');
+  const [activeTab, setActiveTab] = useState<'photos' | 'videos'>('photos');
+  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+  const [playing, setPlaying] = useState<GalleryEntry | null>(null);
 
-  const { data: galleryImages } = useSupabaseRealtime<GalleryImage[]>(
-    'gallery_items',
-    fetchGallery,
-    [],
-  );
+  const { data: entries, loading } = useSupabaseRealtime<GalleryEntry[]>('gallery_items', fetchGallery, SEED_ENTRIES);
 
-  const filtered = activeCategory === 'all'
-    ? galleryImages
-    : galleryImages.filter(img => img.category === activeCategory);
+  const photos = useMemo(() => entries.filter(e => e.type === 'image'), [entries]);
+  const videos = useMemo(() => entries.filter(e => e.type === 'video'), [entries]);
+  const filtered = activeCategory === 'all' ? photos : photos.filter(p => p.category === activeCategory);
+  const usedCategories = categories.filter(c => c.id === 'all' || photos.some(p => p.category === c.id));
+
+  const step = useCallback((d: number) => {
+    setLightboxIdx(i => (i === null || filtered.length === 0 ? null : (i + d + filtered.length) % filtered.length));
+  }, [filtered.length]);
 
   useEffect(() => {
-    if (lightboxIdx === null) return;
-    const len = filtered.length;
+    if (lightboxIdx === null && !playing) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape')      setLightboxIdx(null);
-      if (e.key === 'ArrowLeft')   setLightboxIdx(i => i !== null ? (i - 1 + len) % len : null);
-      if (e.key === 'ArrowRight')  setLightboxIdx(i => i !== null ? (i + 1) % len : null);
+      if (e.key === 'Escape') { setLightboxIdx(null); setPlaying(null); }
+      if (lightboxIdx !== null && e.key === 'ArrowLeft') step(-1);
+      if (lightboxIdx !== null && e.key === 'ArrowRight') step(1);
     };
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [lightboxIdx, filtered.length]);
+    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
+  }, [lightboxIdx, playing, step]);
+
+  const current = lightboxIdx !== null ? filtered[lightboxIdx] : null;
 
   return (
-    <div className="bg-[#F8FAFF]">
-      {/* Hero */}
-      <div className="relative py-20 bg-cover bg-center"
-        style={{ backgroundImage: "url('https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=1400&auto=format&fit=crop')" }}>
-        <div className="absolute inset-0 bg-[#1B3A6B]/82" />
+    <div className="bg-[#F8FAFF] min-h-screen">
+      <div className="relative py-20 bg-cover bg-center" style={{ backgroundImage: "url('/images/site/page-gallery.webp')" }}>
+        <div className="absolute inset-0 bg-[#0F2340]/80" />
         <div className="relative z-10 text-center text-white max-w-3xl mx-auto px-4">
           <span className="text-[#D4A017] font-semibold text-sm uppercase tracking-widest">10 Years in Pictures</span>
-          <h1 className="text-4xl sm:text-5xl font-bold mt-2 mb-3"
-            style={{ fontFamily: 'Cormorant Garamond, serif' }}>
-            Gallery &amp; Media
-          </h1>
-          <p className="text-white/80">Moments from our healing ministry</p>
-          <nav className="flex items-center justify-center gap-2 mt-4 text-sm text-white/50">
-            <Link href="/" className="hover:text-[#D4A017]">Home</Link>
-            <span>/</span>
-            <span className="text-[#D4A017]">Gallery</span>
+          <h1 className="text-4xl sm:text-5xl font-bold mt-2 mb-3" style={{ fontFamily: 'Cormorant Garamond, serif' }}>Gallery &amp; Media</h1>
+          <p className="text-white/80">Moments from our healing ministry in Koumé-Bertoua</p>
+          <nav className="flex items-center justify-center gap-2 mt-4 text-sm text-white/50" aria-label="Breadcrumb">
+            <Link href="/" className="hover:text-[#D4A017]">Home</Link><span>/</span><span className="text-[#D4A017]">Gallery</span>
           </nav>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        {/* Tabs */}
-        <div className="flex gap-2 mb-6">
-          {(['photos', 'videos'] as const).map((tab) => (
-            <button key={tab} onClick={() => setActiveTab(tab)}
-              className={`px-6 py-2.5 rounded-full text-sm font-semibold capitalize transition-all ${
-                activeTab === tab
-                  ? 'bg-[#1B3A6B] text-white'
-                  : 'bg-white text-[#4A5568] border border-[#D1DCF5] hover:border-[#1B3A6B] hover:text-[#1B3A6B]'
-              }`}>
-              {tab === 'photos' ? `📷 ${filtered.length} Photos` : `🎬 Videos`}
-            </button>
-          ))}
-        </div>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        {videos.length > 0 && (
+          <div className="flex justify-center gap-3 mb-8">
+            {(['photos', 'videos'] as const).map(tab => (
+              <button key={tab} onClick={() => setActiveTab(tab)}
+                className={`px-6 py-2.5 rounded-full text-sm font-semibold transition-all ${
+                  activeTab === tab ? 'bg-[#1B3A6B] text-white' : 'bg-white text-[#4A5568] border border-[#D1DCF5] hover:border-[#1B3A6B] hover:text-[#1B3A6B]'
+                }`}>
+                {tab === 'photos' ? `📷 ${photos.length} Photos` : `🎬 ${videos.length} Videos`}
+              </button>
+            ))}
+          </div>
+        )}
 
         {activeTab === 'photos' && (
           <>
-            {/* Category filters */}
-            <div className="flex flex-wrap gap-2 mb-8">
-              {categories.map((cat) => (
-                <button key={cat.id} onClick={() => setActiveCategory(cat.id)}
-                  className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
-                    activeCategory === cat.id
-                      ? 'bg-[#1B3A6B] text-white'
-                      : 'bg-white text-[#4A5568] border border-[#D1DCF5] hover:border-[#1B3A6B] hover:text-[#1B3A6B]'
-                  }`}>
-                  {cat.label}
-                </button>
-              ))}
+            <div className="flex flex-wrap justify-center gap-2 mb-8">
+              {usedCategories.map(cat => {
+                const count = cat.id === 'all' ? photos.length : photos.filter(p => p.category === cat.id).length;
+                return (
+                  <button key={cat.id} onClick={() => setActiveCategory(cat.id)}
+                    className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                      activeCategory === cat.id ? 'bg-[#1B3A6B] text-white' : 'bg-white text-[#4A5568] border border-[#D1DCF5] hover:border-[#1B3A6B] hover:text-[#1B3A6B]'
+                    }`}>
+                    {cat.label} <span className="opacity-60">({count})</span>
+                  </button>
+                );
+              })}
             </div>
 
-            {/* Masonry */}
-            <div className="columns-1 sm:columns-2 lg:columns-3 xl:columns-4 gap-4 space-y-4">
-              {filtered.map((img, i) => (
-                <div key={img.id}
-                  className="break-inside-avoid group relative cursor-pointer rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-all"
-                  onClick={() => setLightboxIdx(filtered.indexOf(img))}>
-                  <div className={`relative w-full ${heights[i % heights.length]}`}>
-                    <Image src={img.url} alt={img.caption}
-                      fill className="object-cover group-hover:scale-105 transition-transform duration-500"
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                    />
-                    <div className="absolute inset-0 bg-black/0 group-hover:bg-[#1B3A6B]/40 transition-colors flex items-center justify-center">
-                      <ZoomIn className="w-8 h-8 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
+            {loading && photos.length === 0 ? (
+              <p className="text-center text-[#8896B3] py-16">Loading…</p>
+            ) : filtered.length === 0 ? (
+              <p className="text-center text-[#8896B3] py-16">No photos in this category yet.</p>
+            ) : (
+              <div className="columns-1 sm:columns-2 lg:columns-3 xl:columns-4 gap-4">
+                {filtered.map((img, i) => (
+                  <button key={img.id} type="button" onClick={() => setLightboxIdx(i)}
+                    className="group relative mb-4 block w-full break-inside-avoid overflow-hidden rounded-xl shadow-sm hover:shadow-xl transition-shadow focus:outline-none focus:ring-2 focus:ring-[#D4A017]"
+                    aria-label={`Open photo: ${img.caption || 'Hope Clinic'}`}>
+                    <div className={`relative w-full ${heights[i % heights.length]}`}>
+                      <Image src={img.url} alt={img.caption} fill className="object-cover group-hover:scale-105 transition-transform duration-500"
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw" />
                     </div>
-                    <div className="absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-[#1B3A6B]/70 to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
-                      <p className="text-white text-xs font-medium">{img.caption}</p>
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0F2340]/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-3">
+                      <p className="text-white text-sm text-left font-medium">{img.caption}</p>
                     </div>
-                  </div>
-                </div>
-              ))}
-            </div>
+                    <span className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                      <ZoomIn className="w-4 h-4 text-[#0F2340]" />
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
           </>
         )}
 
         {activeTab === 'videos' && (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {videos.map((video) => (
-              <div key={video.id}
-                className="group bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all cursor-pointer border border-[#D1DCF5]">
-                <div className="relative h-44 overflow-hidden">
-                  <Image src={video.thumbnail} alt={video.title}
-                    fill className="object-cover" sizes="33vw"
-                  />
-                  <div className="absolute inset-0 bg-[#1B3A6B]/50 flex items-center justify-center group-hover:bg-[#1B3A6B]/70 transition-colors">
-                    <div className="w-14 h-14 rounded-full bg-[#D4A017] flex items-center justify-center shadow-lg">
-                      <Play className="w-6 h-6 text-[#1B3A6B] ml-1" />
-                    </div>
+            {videos.map(v => (
+              <button key={v.id} type="button" onClick={() => setPlaying(v)}
+                className="group bg-white rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition-shadow text-left">
+                <div className="relative h-52">
+                  <Image src={videoThumb(v)} alt={v.caption} fill className="object-cover" sizes="(max-width: 640px) 100vw, 33vw" />
+                  <div className="absolute inset-0 bg-black/30 group-hover:bg-black/45 transition-colors flex items-center justify-center">
+                    <span className="w-16 h-16 rounded-full bg-[#C8102E] flex items-center justify-center shadow-xl group-hover:scale-110 transition-transform">
+                      <Play className="w-7 h-7 text-white ml-1" />
+                    </span>
                   </div>
                 </div>
-                <div className="p-4">
-                  <p className="font-semibold text-[#1A1A2E] text-sm">{video.title}</p>
-                </div>
-              </div>
+                <p className="p-4 font-semibold text-[#0F2340]">{v.caption || 'Video'}</p>
+              </button>
             ))}
           </div>
         )}
       </div>
 
-      {/* Lightbox */}
-      {lightboxIdx !== null && (
-        <div className="fixed inset-0 bg-[#0F2347]/95 z-[100] flex items-center justify-center p-4"
-          onClick={() => setLightboxIdx(null)}>
-          <button
-            className="absolute top-4 right-4 text-white w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors"
-            onClick={() => setLightboxIdx(null)}>
-            <X className="w-5 h-5" />
+      {current && (
+        <div className="fixed inset-0 z-[90] bg-black/95 flex items-center justify-center p-4" onClick={() => setLightboxIdx(null)} role="dialog" aria-modal="true" aria-label="Photo viewer">
+          <button className="absolute top-4 right-4 w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center" onClick={() => setLightboxIdx(null)} aria-label="Close">
+            <X className="w-6 h-6" />
           </button>
-          <button
-            className="absolute left-4 top-1/2 -translate-y-1/2 text-white w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors"
-            onClick={(e) => { e.stopPropagation(); setLightboxIdx((lightboxIdx - 1 + filtered.length) % filtered.length); }}>
-            ‹
+          <button className="absolute left-2 sm:left-6 w-12 h-12 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center" onClick={e => { e.stopPropagation(); step(-1); }} aria-label="Previous photo">
+            <ChevronLeft className="w-7 h-7" />
           </button>
-          <div className="relative max-w-5xl w-full" style={{ maxHeight: '85vh' }}>
-            <Image src={filtered[lightboxIdx].url} alt={filtered[lightboxIdx].caption}
-              width={1200} height={800}
-              className="object-contain rounded-xl max-h-[80vh] w-auto mx-auto"
-            />
-            <p className="text-white/70 text-center mt-3 text-sm">{filtered[lightboxIdx].caption}</p>
+          <figure className="max-w-5xl w-full" onClick={e => e.stopPropagation()}>
+            <div className="relative w-full h-[75vh]">
+              <Image src={current.url} alt={current.caption} fill className="object-contain" sizes="100vw" />
+            </div>
+            <figcaption className="text-white/80 text-center mt-3 text-sm">
+              {current.caption} <span className="text-white/40 ml-2">{(lightboxIdx ?? 0) + 1} / {filtered.length}</span>
+            </figcaption>
+          </figure>
+          <button className="absolute right-2 sm:right-6 w-12 h-12 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center" onClick={e => { e.stopPropagation(); step(1); }} aria-label="Next photo">
+            <ChevronRight className="w-7 h-7" />
+          </button>
+        </div>
+      )}
+
+      {playing && (
+        <div className="fixed inset-0 z-[90] bg-black/95 flex items-center justify-center p-4" onClick={() => setPlaying(null)} role="dialog" aria-modal="true" aria-label="Video player">
+          <button className="absolute top-4 right-4 w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center" onClick={() => setPlaying(null)} aria-label="Close">
+            <X className="w-6 h-6" />
+          </button>
+          <div className="w-full max-w-4xl aspect-video" onClick={e => e.stopPropagation()}>
+            {embedUrl(playing.url)
+              ? <iframe src={embedUrl(playing.url)!} title={playing.caption || 'Video'} className="w-full h-full rounded-xl" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />
+              : <video src={playing.url} controls autoPlay className="w-full h-full rounded-xl bg-black" />}
           </div>
-          <button
-            className="absolute right-4 top-1/2 -translate-y-1/2 text-white w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors"
-            onClick={(e) => { e.stopPropagation(); setLightboxIdx((lightboxIdx + 1) % filtered.length); }}>
-            ›
-          </button>
         </div>
       )}
     </div>

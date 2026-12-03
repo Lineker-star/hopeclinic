@@ -1,11 +1,12 @@
 'use client';
 import Link from 'next/link';
-import Image from 'next/image';
+import Image from '@/components/ui/SafeImage';
 import { ArrowRight, Star } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { fadeInUp, staggerContainer, viewportOnce } from '@/lib/animations';
 import { featuredDoctors } from '@/data/doctors';
 import { useSupabaseData } from '@/hooks/useSupabaseData';
+import { initials } from '@/lib/utils';
 
 interface DoctorRow {
   id: string; name: string; title_prefix?: string; titlePrefix?: string;
@@ -26,13 +27,14 @@ const seedFallback: DoctorRow[] = featuredDoctors.map(d => ({
 
 export default function FeaturedDoctors() {
   const { data: rawDoctors } = useSupabaseData<DoctorRow>('doctors', {
-    filter: { is_featured: true, is_active: true },
+    filter: { is_active: true },
     orderBy: 'order_index',
     fallback: seedFallback,
     realtimeTable: 'doctors',
   });
 
-  const doctors = rawDoctors.slice(0, 3);
+  const featured = rawDoctors.filter(d => d.is_featured);
+  const doctors = (featured.length ? featured : rawDoctors).slice(0, 3);
 
   return (
     <section className="py-20 bg-[#F0F4FF]">
@@ -64,11 +66,13 @@ export default function FeaturedDoctors() {
               <motion.div key={doctor.id} variants={fadeInUp}
                 className="bg-white rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 group border-b-4 border-[#0F2340]">
                 <div className="relative h-64 overflow-hidden bg-[#EBF0FB]">
-                  {imgUrl && (
+                  {imgUrl ? (
                     <Image src={imgUrl} alt={`${prefix} ${doctor.name}`}
                       fill className="object-cover group-hover:scale-105 transition-transform duration-500"
                       sizes="(max-width: 768px) 100vw, 33vw"
                     />
+                  ) : (
+                    <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#1B3A6B] to-[#0F2340] text-white text-5xl font-bold" style={{ fontFamily: 'Cormorant Garamond, serif' }}>{initials(doctor.name)}</div>
                   )}
                   <div className="absolute inset-0 bg-gradient-to-t from-[#0F2340]/70 to-transparent" />
                   <div className="absolute top-3 right-3 flex gap-0.5">

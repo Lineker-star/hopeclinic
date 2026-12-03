@@ -1,5 +1,6 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useSupabaseRealtime } from '@/hooks/useSupabaseRealtime';
+import { fetchClinics, SEED_CLINICS, type ClinicLocation } from '@/lib/network-data';
 import Link from 'next/link';
 import NetworkMapWrapper from '@/components/map/NetworkMapWrapper';
 import HopeClinicsListClient from './HopeClinicsListClient';
@@ -13,25 +14,17 @@ const statusConfig = {
 } as const;
 
 export default function HopeClinicsNetworkPage() {
-  const [activeCt, setActiveCt]   = useState(0);
-  const [plannedCt, setPlannedCt] = useState(0);
-
-  useEffect(() => {
-    fetch('/api/admin/network')
-      .then(r => r.ok ? r.json() : [])
-      .then((locs: { status: string }[]) => {
-        setActiveCt(locs.filter(l => l.status === 'ACTIVE').length);
-        setPlannedCt(locs.filter(l => l.status === 'PLANNED' || l.status === 'IN_CONSTRUCTION').length);
-      })
-      .catch(() => {});
-  }, []);
+  const { data: clinics } = useSupabaseRealtime<ClinicLocation[]>('hope_clinic_locations', fetchClinics, SEED_CLINICS);
+  const activeCt = clinics.filter(l => l.status === 'ACTIVE').length;
+  const plannedCt = clinics.filter(l => l.status === 'PLANNED' || l.status === 'IN_CONSTRUCTION').length;
+  const countries = new Set(clinics.map(l => l.country)).size;
 
   return (
     <div className="bg-[#F8FAFF]">
 
       {/* Hero */}
       <div className="relative py-24 bg-cover bg-center"
-        style={{ backgroundImage: "url('https://images.unsplash.com/photo-1589519160732-57fc498494f8?w=1400&auto=format&fit=crop')" }}>
+        style={{ backgroundImage: "url('/images/site/page-network.webp')" }}>
         <div className="absolute inset-0 bg-[#1B3A6B]/85" />
         <div className="relative z-10 text-center text-white max-w-4xl mx-auto px-4">
           <span className="text-[#D4A017] font-semibold text-sm uppercase tracking-widest">Global Healing Ministry</span>
@@ -44,10 +37,10 @@ export default function HopeClinicsNetworkPage() {
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-3xl mx-auto">
             {[
-              { n: activeCt > 0 ? activeCt.toString() : '…',       label: 'Active Clinics' },
+              { n: String(activeCt),                                  label: 'Active Clinics' },
               { n: '30,726+',                                        label: 'Patients (Latest Yr)' },
-              { n: '10+',                                            label: 'Countries' },
-              { n: plannedCt > 0 ? `${plannedCt}+` : '…',           label: 'Clinics Planned' },
+              { n: `${countries}`,                                    label: 'Countries' },
+              { n: String(plannedCt),                                 label: 'Planned / Building' },
             ].map(({ n, label }) => (
               <div key={label} className="bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/20">
                 <div className="text-3xl font-bold text-[#D4A017]"

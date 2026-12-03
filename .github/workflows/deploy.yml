@@ -1,8 +1,9 @@
-name: Deploy to Hostinger
+name: Deploy to Hostinger (legacy, manual)
 
+# The live site (hopeclinic.koume.org) is deployed by Vercel on every push to main.
+# This legacy Hostinger FTP deploy now only runs when started by hand.
 on:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 jobs:
   deploy:

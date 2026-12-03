@@ -3,8 +3,14 @@
  * Run: node scripts/seed-db.mjs
  */
 
-const SUPABASE_URL = 'https://ealvnhuxzqsdyzdnjmsw.supabase.co';
-const SERVICE_KEY  = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVhbHZuaHV4enFzZHl6ZG5qbXN3Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4MDQzNTc2MywiZXhwIjoyMDk2MDExNzYzfQ.N4BbK1FGv7GFcVCvQG7iDzr6WNwqFV2ky2cMCBqvj4M';
+// Credentials come from the environment — never commit keys to the repository.
+//   NEXT_PUBLIC_SUPABASE_URL=https://xxxx.supabase.co SUPABASE_SERVICE_ROLE_KEY=... node scripts/seed-db.mjs
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const SERVICE_KEY  = process.env.SUPABASE_SERVICE_ROLE_KEY;
+if (!SUPABASE_URL || !SERVICE_KEY) {
+  console.error('Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY before running this script.');
+  process.exit(1);
+}
 
 const headers = {
   'apikey': SERVICE_KEY,

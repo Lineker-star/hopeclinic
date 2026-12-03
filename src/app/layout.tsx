@@ -1,11 +1,18 @@
 // Root layout — provides the required <html> and <body> wrapper for Next.js.
-// Public pages get their lang/font/styling from [locale]/layout.tsx (nested).
+// Public pages get their font/styling from [locale]/layout.tsx (nested).
 // Admin pages get their styling from admin-hck-2025/layout.tsx (nested).
+import type { Viewport } from 'next';
 import './globals.css';
+
+export const viewport: Viewport = {
+  themeColor: '#0F2340',
+  width: 'device-width',
+  initialScale: 1,
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html>
+    <html lang="en" suppressHydrationWarning>
       <body>{children}</body>
     </html>
   );

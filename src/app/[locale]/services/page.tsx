@@ -1,9 +1,11 @@
 'use client';
-import Image from 'next/image';
+import Image from '@/components/ui/SafeImage';
 import Link from 'next/link';
 import { ArrowRight, Clock } from 'lucide-react';
 import { useSupabaseRealtime } from '@/hooks/useSupabaseRealtime';
 import { departments as SEED_DEPTS } from '@/data/departments';
+import { useSiteInfo } from '@/hooks/useSiteSettings';
+import { telHref } from '@/lib/site-settings';
 
 interface DbDept {
   id: string; slug: string; name: string; description?: string;
@@ -38,19 +40,14 @@ async function fetchDepartments(): Promise<DbDept[]> {
   return SEED_MAPPED;
 }
 
-const schedule = [
-  { days: 'Monday – Wednesday', hours: '08:00 AM – 04:00 PM' },
-  { days: 'Thursday – Friday',  hours: '08:00 AM – 03:00 PM' },
-  { days: 'Saturday',           hours: '08:00 AM – 01:00 PM' },
-  { days: 'Sunday',             hours: 'Closed' },
-  { days: 'Emergency (24/7)',   hours: '+237 650 441 422', emg: true },
-];
 
 export default function ServicesPage() {
+  const info = useSiteInfo();
+  const schedule = info.hours.map(h => ({ days: h.days, hours: h.emergency ? `${h.hours} · ${info.emergency_phone}` : h.hours, emg: !!h.emergency }));
   const { data: depts, loading } = useSupabaseRealtime<DbDept[]>(
     'departments',
     fetchDepartments,
-    [],
+    SEED_MAPPED,
   );
 
   return (
@@ -58,7 +55,7 @@ export default function ServicesPage() {
 
       {/* Hero */}
       <div className="relative py-20 bg-cover bg-center"
-        style={{ backgroundImage: "url('https://images.unsplash.com/photo-1551190822-a9333d879b1f?w=1400&auto=format&fit=crop')" }}>
+        style={{ backgroundImage: "url('/images/site/page-services.webp')" }}>
         <div className="absolute inset-0 bg-[#1B3A6B]/82" />
         <div className="relative z-10 text-center text-white max-w-3xl mx-auto px-4">
           <span className="text-[#D4A017] font-semibold text-sm uppercase tracking-widest">Comprehensive Healthcare</span>
@@ -136,7 +133,7 @@ export default function ServicesPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {depts.map((dept) => {
               const icon = ICON_MAP[dept.slug] || '🏥';
-              const img = dept.image_url || 'https://images.unsplash.com/photo-1551190822-a9333d879b1f?w=600&auto=format&fit=crop';
+              const img = dept.image_url || '/images/site/page-services.webp';
               const features = dept.features && dept.features.length > 0 ? dept.features : [];
               return (
                 <div key={dept.id} id={dept.slug}
@@ -170,7 +167,7 @@ export default function ServicesPage() {
                         ))}
                       </ul>
                     )}
-                    <Link href="/booking"
+                    <Link href={`/booking?department=${encodeURIComponent(dept.slug || dept.id)}`}
                       className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-semibold transition-colors text-white bg-[#0F2340] hover:bg-[#1B3A6B]">
                       Book This Service <ArrowRight className="w-4 h-4" />
                     </Link>
@@ -243,9 +240,9 @@ export default function ServicesPage() {
             className="bg-[#1B3A6B] text-white px-8 py-3 rounded-xl font-bold hover:bg-[#0F2347] transition-colors">
             Book Appointment
           </Link>
-          <a href="tel:+237650441422"
+          <a href={telHref(info.emergency_phone)}
             className="border-2 border-[#1B3A6B] text-[#1B3A6B] px-8 py-3 rounded-xl font-bold hover:bg-[#1B3A6B]/10 transition-colors">
-            Call +237 650 441 422
+            Call {info.emergency_phone}
           </a>
         </div>
       </section>

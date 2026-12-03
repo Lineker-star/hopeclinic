@@ -1,7 +1,8 @@
 'use client';
-import Image from 'next/image';
+import Image from '@/components/ui/SafeImage';
 import Link from 'next/link';
 import { ExternalLink, Quote, CheckCircle } from 'lucide-react';
+import { useAboutContent, useSettingsMap } from '@/hooks/useSiteSettings';
 
 /* ─── Data ─── */
 const stats10yr = [
@@ -114,12 +115,18 @@ const timeline = [
 ];
 
 export default function AboutPage() {
+  // Story, mission, vision, values and headline stats are editable in Admin → About Page.
+  const about = useAboutContent();
+  const { map } = useSettingsMap();
+  const saved = map.home_about_page as { stats?: unknown[] } | undefined;
+  const stats = saved?.stats?.length ? about.stats : stats10yr;
+  const storyParas = about.our_story.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
   return (
     <div className="bg-[#F8FAFF]">
 
       {/* ── Hero ── */}
       <div className="relative py-24 bg-cover bg-center"
-        style={{ backgroundImage: "url('https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=1400&auto=format&fit=crop')" }}>
+        style={{ backgroundImage: "url('/images/site/page-about.webp')" }}>
         <div className="absolute inset-0 bg-[#1B3A6B]/82" />
         <div className="relative z-10 text-center text-white max-w-3xl mx-auto px-4">
           <span className="text-[#D4A017] font-semibold text-sm uppercase tracking-widest">CMFI Mercy Works</span>
@@ -151,17 +158,11 @@ export default function AboutPage() {
               From our modern facilities to our expert medical staff, we strive to offer our patients the highest
               quality of care and a comfortable healing environment.
             </p>
-            <p className="text-[#4A5568] leading-relaxed mb-4">
-              Hope Clinic Koumé was established in 2015 in Koumé-Bonis, Bertoua, under the Mercy Works Department
-              of CMFI (Christian Missionary Fellowship International / CMCI — Communauté Missionnaire Chrétienne
-              Internationale) and the vision of the Zacharias Tanee Fomum Foundation.
-            </p>
-            <p className="text-[#4A5568] leading-relaxed">
-              Over 10 years, Hope Clinic has grown from a 7-day campaign with ~100 patients into a 4-pavilion
-              modern medical facility staffed by 87 dedicated healthcare professionals, serving 800+ patients monthly.
-            </p>
+            {storyParas.map((p, i) => (
+              <p key={i} className={`text-[#4A5568] leading-relaxed ${i < storyParas.length - 1 ? 'mb-4' : ''}`}>{p}</p>
+            ))}
             <div className="flex flex-wrap gap-3 mt-6">
-              {['Emergency Care', 'Surgeries', 'Diagnostics & Therapies'].map((s) => (
+              {about.core_values.map((s) => (
                 <span key={s} className="flex items-center gap-1.5 bg-[#EBF0FB] text-[#1B3A6B] text-sm font-semibold px-3 py-1.5 rounded-full">
                   <CheckCircle className="w-3.5 h-3.5" />{s}
                 </span>
@@ -170,7 +171,7 @@ export default function AboutPage() {
           </div>
           <div className="relative h-80 lg:h-[480px] rounded-2xl overflow-hidden shadow-2xl">
             <Image
-              src="https://images.unsplash.com/photo-1584982751601-97dcc096659c?w=800&auto=format&fit=crop"
+              src="/images/site/about-story.webp"
               alt="Hope Clinic Koumé" fill className="object-cover"
               sizes="(max-width: 1024px) 100vw, 50vw"
             />
@@ -188,14 +189,14 @@ export default function AboutPage() {
           <Quote className="w-12 h-12 text-[#D4A017]/30 mx-auto mb-6" />
           <blockquote className="text-xl sm:text-2xl italic text-white/90 leading-relaxed mb-8"
             style={{ fontFamily: 'Cormorant Garamond, serif' }}>
-            "We thank the Lord for allowing us to show His compassion to many who come to Mercy Works
+            &ldquo;We thank the Lord for allowing us to show His compassion to many who come to Mercy Works
             to solve one problem or another during Phase 2 of our work. By His grace we have committed
-            ourselves to do more in Phase 3 of our work. Help us Lord Jesus Christ, Amen."
+            ourselves to do more in Phase 3 of our work. Help us Lord Jesus Christ, Amen.&rdquo;
           </blockquote>
           <div className="w-16 h-0.5 bg-[#D4A017] mx-auto mb-6" />
           <div className="flex items-center justify-center gap-4">
             <div className="relative w-16 h-16 rounded-full overflow-hidden border-2 border-[#D4A017]">
-              <Image src="/images/Dr. Victor Andoseh.jpeg" alt="Dr. Victor ANDOSEH"
+              <Image src="/images/doctors/victor-andoseh.webp" alt="Dr. Victor ANDOSEH"
                 fill className="object-cover" sizes="64px" />
             </div>
             <div className="text-left">
@@ -219,7 +220,7 @@ export default function AboutPage() {
             </h2>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-5 text-center">
-            {stats10yr.map(({ value, label }) => (
+            {stats.map(({ value, label }) => (
               <div key={label} className="bg-white/5 border border-white/10 rounded-xl p-5 hover:bg-white/10 transition-all">
                 <div className="text-3xl sm:text-4xl font-bold text-[#D4A017] mb-1"
                   style={{ fontFamily: 'Cormorant Garamond, serif' }}>
@@ -241,6 +242,7 @@ export default function AboutPage() {
               style={{ fontFamily: 'Cormorant Garamond, serif' }}>
               Our Vision
             </h2>
+            <p className="max-w-3xl mx-auto mt-5 text-lg text-[#2952A3] font-medium leading-relaxed">{about.vision}</p>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
             {visionCards.map(({ icon, title, desc }) => (
@@ -253,10 +255,10 @@ export default function AboutPage() {
           </div>
           <div className="max-w-3xl mx-auto text-center bg-[#EBF0FB] rounded-2xl p-8 border border-[#D1DCF5]">
             <p className="text-[#2952A3] leading-relaxed italic">
-              "Over the years, Hope Clinic has touched the lives of countless individuals and families,
+              &ldquo;Over the years, Hope Clinic has touched the lives of countless individuals and families,
               providing life-saving medical care, innovative treatments, and compassionate support. From
               remote villages to bustling cities, our reach extends far and wide, bringing hope and healing
-              to communities across Africa."
+              to communities across Africa.&rdquo;
             </p>
           </div>
         </div>
@@ -271,6 +273,7 @@ export default function AboutPage() {
               style={{ fontFamily: 'Cormorant Garamond, serif' }}>
               Our Mission
             </h2>
+            <p className="max-w-3xl mx-auto mt-5 text-lg text-[#1B3A6B] font-medium leading-relaxed">{about.mission}</p>
           </div>
           <div className="grid md:grid-cols-3 gap-8 mb-10">
             {missionCards.map(({ icon, title, desc }) => (
@@ -283,9 +286,9 @@ export default function AboutPage() {
           </div>
           <div className="max-w-2xl mx-auto text-center">
             <p className="text-[#4A5568] italic leading-relaxed">
-              "At Hope Clinic, our commitment to excellence is at the heart of everything we do.
+              &ldquo;At Hope Clinic, our commitment to excellence is at the heart of everything we do.
               We believe every life is precious and deserving of the highest quality of care,
-              regardless of background or circumstance."
+              regardless of background or circumstance.&rdquo;
             </p>
             <p className="text-[#1B3A6B] font-semibold text-sm mt-3">— Dr. Ginette Bekolo, Director</p>
           </div>

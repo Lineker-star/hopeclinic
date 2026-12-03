@@ -1,9 +1,6 @@
-'use client';
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { redirect } from 'next/navigation';
 
-export default function VerifyOTP() {
-  const router = useRouter();
-  useEffect(() => { router.replace('/admin-hck-2025'); }, [router]);
-  return null;
+/** Two-step OTP sign-in was never wired up; old links go to the sign-in page. */
+export default function VerifyOtpPage() {
+  redirect('/admin-hck-2025');
 }

@@ -10,6 +10,8 @@ const SUBJECTS = [
 export default function ContactForm() {
   const [form, setForm] = useState({ name: '', email: '', phone: '', subject: SUBJECTS[0], message: '' });
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  const [errorMsg, setErrorMsg] = useState('');
+  const [website, setWebsite] = useState(''); // honeypot
 
   const set = (k: keyof typeof form, v: string) => setForm(f => ({ ...f, [k]: v }));
 
@@ -20,10 +22,16 @@ export default function ContactForm() {
       const res = await fetch('/api/contact', {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({ ...form, language: 'en' }),
+        body:    JSON.stringify({ ...form, website, language: document.documentElement.lang || 'en' }),
       });
-      setStatus(res.ok ? 'sent' : 'error');
+      if (res.ok) { setStatus('sent'); return; }
+      const data = await res.json().catch(() => ({}));
+      setErrorMsg(res.status === 503
+        ? 'Our messaging system is temporarily unavailable. Please call or WhatsApp us directly.'
+        : (data.error || 'Failed to send. Please try again or call us directly.'));
+      setStatus('error');
     } catch {
+      setErrorMsg('Network error. Please check your connection and try again.');
       setStatus('error');
     }
   };
@@ -50,10 +58,13 @@ export default function ContactForm() {
   const inputCls = 'w-full border border-[#D1DCF5] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2340]/20 focus:border-[#0F2340] transition-all';
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-4" noValidate={false}>
+      <div aria-hidden className="absolute -left-[9999px] w-px h-px overflow-hidden">
+        <label>Website <input tabIndex={-1} autoComplete="off" value={website} onChange={e => setWebsite(e.target.value)} /></label>
+      </div>
       {status === 'error' && (
         <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 text-sm">
-          Failed to send. Please try again or call us directly.
+          {errorMsg}
         </div>
       )}
       <div className="grid sm:grid-cols-2 gap-4">

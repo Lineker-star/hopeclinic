@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState, useCallback } from 'react';
-import Image from 'next/image';
+import Image from '@/components/ui/SafeImage';
 import { Plus, Trash2, Eye, EyeOff, RefreshCw, CheckCircle, X, Save, Upload, AlertCircle } from 'lucide-react';
 
 interface Partner {
