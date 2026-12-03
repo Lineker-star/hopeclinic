@@ -67,7 +67,7 @@ Special attention is given to our elders with dedicated **geriatric consultation
 - Email **hopeclinic2065@gmail.com**
 
 *Come with your family and neighbours — every life is precious in the eyes of God.*
-    ', '/images/campaign/campagne-sante-dec-2026.webp', 'Events & Campaigns',
+    ', '/images/campaign/campagne-sante-dec-2026.jpg', 'Events & Campaigns',
   ARRAY['campaign', 'campagne de santé', 'geriatrics', 'Bertoua', 'December 2026']::text[], 'Hope Clinic Koumé', true, true, '2026-11-20'::timestamptz, 3
 WHERE NOT EXISTS (SELECT 1 FROM blog_posts WHERE slug = 'campagne-de-sante-1-10-decembre-2026-koume-bertoua');
 
