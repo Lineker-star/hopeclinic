@@ -57,3 +57,6 @@ next-env.d.ts
 /public/images/surgeons-doctors-ready-for-surgery-0625211.webp
 /public/images/IMG_2024*.jpg
 !.env.example
+
+# Supabase CLI local state
+supabase/.temp/

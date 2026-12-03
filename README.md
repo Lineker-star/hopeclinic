@@ -57,7 +57,7 @@ Content is written in English. The language switcher (`/fr/...`, `/es/...`, and 
 
 ## Security notes
 
-- Server code uses the new Supabase  key; the browser uses the  key. Turn off the legacy JWT-based keys in Supabase (Project Settings → API Keys): an old legacy service key is visible in this repository's git history.
-- Only the secret key can write. API routes validate input and check the admin session before every write. The anon/publishable key can read only published content (see ).
-- Admin sessions are signed with , or a key derived from  when it is not set.
--  holds one-off content updates (e.g. the December 2026 image and campaign refresh).
+- The server uses the new Supabase `sb_secret_…` key and the browser uses the `sb_publishable_…` key. Turn off the legacy JWT-based keys in Supabase (Project Settings → API Keys), because an old legacy service key is visible in this repository's git history.
+- Only the secret key can write. API routes validate input and check the admin session before every write. The publishable key can read only published content (see `supabase/migrations`).
+- Admin sessions are signed with `ADMIN_JWT_SECRET`, or with a key derived from `SUPABASE_SERVICE_ROLE_KEY` when that isn't set.
+- `supabase/content/` holds one-off content updates, such as the December 2026 image and campaign refresh.
