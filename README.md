@@ -54,12 +54,12 @@ To preview the campaign pop-up at any time, open `/?campaign_preview=1`.
 
 ## Daily job, reminders and backups
 
-Vercel Cron calls `/api/cron/daily` every day at 17:00 Bertoua time (`vercel.json`). It:
+A GitHub Actions schedule (`.github/workflows/daily-job.yml`) calls `/api/cron/daily` every day at 17:00 Bertoua time. It:
 
 1. sends a reminder email (and SMS, if configured) for every active appointment tomorrow, once per appointment;
 2. saves a JSON backup of all tables (without password hashes or 2FA secrets) to the private Supabase bucket `hope-clinic-backups`, keeping 30 days.
 
-Set `CRON_SECRET` in Vercel to lock the endpoint to Vercel Cron. An admin can also run either step from Admin → Security.
+To lock the endpoint, set the same `CRON_SECRET` in Vercel (environment variable) and in GitHub (repository secret). An admin can also run either step from Admin → Security.
 
 When an appointment is marked **Seen** (Completed), the patient gets a feedback email. Ratings of 4–5 with a comment, where the patient agrees, arrive as hidden testimonials ready to approve.
 

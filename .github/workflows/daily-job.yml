@@ -1,0 +1,28 @@
+name: Daily job (reminders + backup)
+
+# 16:00 UTC = 17:00 in Bertoua. Sends tomorrow's appointment reminders and saves the
+# daily database backup. Each step runs at most once per day, so a retry is harmless.
+# Optional: add a repository secret CRON_SECRET with the same value as in Vercel.
+on:
+  schedule:
+    - cron: '0 16 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call the daily job
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          auth=()
+          if [ -n "$CRON_SECRET" ]; then auth=(-H "Authorization: Bearer $CRON_SECRET"); fi
+          code=$(curl -s -o /tmp/out -w '%{http_code}' --max-time 120 --retry 2 --retry-delay 30 \
+            -A 'vercel-cron/1.0 (github-actions)' "${auth[@]}" https://hopeclinic.koume.org/api/cron/daily)
+          cat /tmp/out; echo
+          echo "HTTP $code"
+          [ "$code" = "200" ]

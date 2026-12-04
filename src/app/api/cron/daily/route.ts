@@ -14,8 +14,9 @@ import { smsPatient } from '@/lib/sms';
  *  1. reminders for tomorrow's appointments (email + SMS when configured), once each
  *  2. JSON backup of the database into the private "hope-clinic-backups" bucket (30 days kept)
  *
- * Auth: with CRON_SECRET set, Vercel sends "Authorization: Bearer <CRON_SECRET>".
- * Without it, only Vercel's cron user agent is accepted; every step is idempotent.
+ * Scheduled by .github/workflows/daily-job.yml (16:00 UTC).
+ * Auth: with CRON_SECRET set, callers must send "Authorization: Bearer <CRON_SECRET>".
+ * Without it, the cron user agent is accepted; every step is idempotent.
  */
 async function authorised(req: NextRequest) {
   const secret = process.env.CRON_SECRET;
