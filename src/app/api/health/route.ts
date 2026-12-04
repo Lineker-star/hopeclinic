@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { supabaseAdmin, isAdminDbConfigured } from '@/lib/supabase';
 import { getAdminSession } from '@/lib/admin/auth';
 import { isJwtSecretConfigured } from '@/lib/admin/secret';
+import { emailStatus } from '@/lib/email';
 
 /** Health check used by the admin dashboard banner and uptime monitors. */
 export async function GET() {
@@ -23,6 +24,7 @@ export async function GET() {
   return NextResponse.json({
     status: database === 'ok' ? 'ok' : 'degraded',
     database,
+    email: emailStatus(),
     ...(admin ? {
       detail,
       jwtSecretConfigured: isJwtSecretConfigured(),

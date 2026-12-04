@@ -6,7 +6,7 @@
  *
  * Environment:
  *   RESEND_API_KEY        required to send anything
- *   BOOKING_NOTIFY_EMAIL  clinic inbox(es), comma-separated (default: hopeclinic2065@gmail.com)
+ *   BOOKING_NOTIFY_EMAIL  clinic inbox(es), comma-separated (default: hopeclinicbertoua@gmail.com)
  *   RESEND_FROM           sender, e.g. "Hope Clinic Koumé <bookings@hopeclinic.koume.org>"
  *                         (default: Resend's test sender onboarding@resend.dev)
  *
@@ -25,34 +25,56 @@ const sender = () => process.env.RESEND_FROM?.trim() || TEST_SENDER;
 /** Patient-facing email needs a verified domain (the test sender only reaches the account owner). */
 export const canEmailPatients = () => isEmailConfigured() && !/resend\.dev/i.test(sender());
 const clinicInboxes = () =>
-  (process.env.BOOKING_NOTIFY_EMAIL || 'hopeclinic2065@gmail.com').split(',').map(s => s.trim()).filter(Boolean);
+  (process.env.BOOKING_NOTIFY_EMAIL || 'hopeclinicbertoua@gmail.com').split(',').map(s => s.trim()).filter(Boolean);
 
 interface SendArgs { to: string[]; subject: string; html: string; text: string; replyTo?: string; tag?: string }
 
 export async function sendEmail({ to, subject, html, text, replyTo, tag }: SendArgs): Promise<boolean> {
   const key = process.env.RESEND_API_KEY;
   if (!key || to.length === 0) return false;
+  const from = sender();
   try {
     const res = await fetch(RESEND_URL, {
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        from: sender(), to, subject, html, text,
+        from, to, subject, html, text,
         ...(replyTo ? { reply_to: replyTo } : {}),
         ...(tag ? { tags: [{ name: 'type', value: tag }] } : {}),
       }),
       signal: AbortSignal.timeout(10_000),
     });
+    const raw = await res.text();
     if (!res.ok) {
-      console.error(`[email] Resend rejected "${subject}": ${res.status} ${(await res.text()).slice(0, 300)}`);
+      console.error(`[email] Resend rejected "${subject}": ${res.status} ${raw.slice(0, 300)}`);
+      await logEmail({ kind: tag, subject, to, from, ok: false, status: res.status, error: raw.slice(0, 500) });
       return false;
     }
+    let id: string | undefined;
+    try { id = (JSON.parse(raw) as { id?: string }).id; } catch { /* ignore */ }
+    await logEmail({ kind: tag, subject, to, from, ok: true, status: res.status, id });
     return true;
   } catch (e) {
-    console.error('[email] send failed:', e instanceof Error ? e.message : e);
+    const msg = e instanceof Error ? e.message : String(e);
+    console.error('[email] send failed:', msg);
+    await logEmail({ kind: tag, subject, to, from, ok: false, error: msg.slice(0, 500) });
     return false;
   }
 }
+
+/** Records the outcome in the email_log table (best effort; never throws). */
+async function logEmail(l: { kind?: string; subject: string; to: string[]; from: string; ok: boolean; status?: number; id?: string; error?: string }) {
+  try {
+    const { supabaseAdmin } = await import('./supabase');
+    await supabaseAdmin.from('email_log').insert({
+      kind: l.kind ?? null, subject: l.subject.slice(0, 300), recipients: l.to.join(', '), sender: l.from,
+      ok: l.ok, status: l.status ?? null, provider_id: l.id ?? null, error: l.error ?? null,
+    });
+  } catch { /* logging must never break sending */ }
+}
+
+/** Non-secret summary for /api/health. */
+export const emailStatus = () => ({ configured: isEmailConfigured(), patientEmails: canEmailPatients() });
 
 /* ───────────────────────── templates ───────────────────────── */
 

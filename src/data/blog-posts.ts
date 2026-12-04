@@ -41,7 +41,7 @@ Special attention is given to our elders with dedicated **geriatric consultation
 
 - Book online from the **Book Appointment** page (choose “Campagne de Santé”)
 - Call **+237 679 42 41 30**, **+237 694 86 66 54** or **+237 673 18 45 59**
-- Email **hopeclinic2065@gmail.com**
+- Email **hopeclinicbertoua@gmail.com**
 
 *Come with your family and neighbours — every life is precious in the eyes of God.*
     `,
