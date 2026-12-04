@@ -6,6 +6,7 @@ import { str } from '@/lib/validation';
 import { clinicNow } from '@/lib/booking';
 import { clientIp, tooManyRequests } from '@/lib/rate-limit';
 import { notifyClinicOfCancellation, sendStatusUpdate } from '@/lib/email';
+import { emailDoctor } from '@/lib/doctor-notify';
 
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 
@@ -21,7 +22,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const { data: appt, error } = await supabaseAdmin.from('appointments')
-      .select('id, reference_number, patient_name, patient_email, patient_phone, appointment_date, appointment_time, status, admin_notes, language')
+      .select('id, reference_number, patient_name, patient_email, patient_phone, appointment_date, appointment_time, status, admin_notes, language, doctor_id, reason, notes')
       .eq('reference_number', ref).maybeSingle();
     if (error) return dbError(error);
     if (!appt || String(appt.patient_email).toLowerCase() !== email) return json({ error: 'No appointment matches this reference and email' }, 404);
@@ -44,7 +45,9 @@ export async function POST(req: NextRequest) {
       reference_number: String(appt.reference_number), patient_name: String(appt.patient_name), patient_email: String(appt.patient_email),
       patient_phone: appt.patient_phone as string | null, appointment_date: String(appt.appointment_date), appointment_time: String(appt.appointment_time).slice(0, 5), lang: appt.language as string | null,
     };
-    after(async () => { await Promise.all([notifyClinicOfCancellation({ ...info, cancel_reason: reason || null }), sendStatusUpdate({ ...info, status: 'CANCELLED' })]); });
+    after(async () => { await Promise.all([notifyClinicOfCancellation({ ...info, cancel_reason: reason || null }), sendStatusUpdate({ ...info, status: 'CANCELLED' }),
+      emailDoctor(appt.doctor_id as string | null, 'cancelled_by_patient', { ...info, reason: appt.reason as string | null, campaign: /Campaign:s*(S+)/i.exec(String(appt.notes ?? ''))?.[1] ?? null, cancel_reason: reason || null }),
+    ]); });
     return json({ success: true, status: 'CANCELLED' });
   } catch (e) {
     return dbError(e);

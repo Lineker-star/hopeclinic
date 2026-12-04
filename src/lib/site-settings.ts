@@ -154,6 +154,14 @@ export function waHref(number: string, text?: string) {
 }
 
 /* ── Mobile money payments (Admin → Payments) ── */
+
+/**
+ * Master switch. While false the payment feature is dormant: patients are never asked
+ * to pay, the payment API is closed and payment tools are hidden from reception.
+ * Set to true (and turn it on in Admin → Payments) to start taking mobile money.
+ */
+export const PAYMENTS_LIVE = false;
+
 export interface PaymentsConfig {
   enabled: boolean;
   consultation_fee: number;          // XAF, 0 = not shown

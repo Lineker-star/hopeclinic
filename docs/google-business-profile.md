@@ -38,11 +38,11 @@ This page has everything you need to claim the clinic on Google Maps and Search,
 
 **French (recommended):**
 
-> Hope Clinic Koumé est un centre médical chrétien de CMFI Mercy Works, à Koumé-Bonis, Bertoua. Nous accueillons tous les patients avec compétence et compassion : médecine générale et interne, chirurgie, gynécologie-obstétrique et maternité, pédiatrie, soins dentaires, cardiologie, laboratoire d'analyses, radiologie et échographie, pharmacie et soins intensifs. Les urgences sont assurées 24h/24 et 7j/7. Prenez rendez-vous en ligne et suivez votre demande sur notre site. Paiement en espèces, MTN Mobile Money ou Orange Money. Guérir le corps, l'âme et l'esprit : des soins de qualité pour tous.
+> Hope Clinic Koumé est un centre médical chrétien de CMFI Mercy Works, à Koumé-Bonis, Bertoua. Nous accueillons tous les patients avec compétence et compassion : médecine générale et interne, chirurgie, gynécologie-obstétrique et maternité, pédiatrie, soins dentaires, cardiologie, laboratoire d'analyses, radiologie et échographie, pharmacie et soins intensifs. Les urgences sont assurées 24h/24 et 7j/7. Prenez rendez-vous en ligne et suivez votre demande sur notre site. Guérir le corps, l'âme et l'esprit : des soins de qualité pour tous.
 
 **English:**
 
-> Hope Clinic Koumé is a Christian medical centre of CMFI Mercy Works in Koumé-Bonis, Bertoua. We welcome every patient with skill and compassion: general and internal medicine, surgery, gynaecology, obstetrics and maternity, paediatrics, dental care, cardiology, laboratory tests, radiology and ultrasound, pharmacy and intensive care. Emergencies are received 24 hours a day, 7 days a week. Book an appointment online and track your request on our website. Pay in cash, by MTN Mobile Money or by Orange Money. Healing body, mind and spirit: quality healthcare for everyone.
+> Hope Clinic Koumé is a Christian medical centre of CMFI Mercy Works in Koumé-Bonis, Bertoua. We welcome every patient with skill and compassion: general and internal medicine, surgery, gynaecology, obstetrics and maternity, paediatrics, dental care, cardiology, laboratory tests, radiology and ultrasound, pharmacy and intensive care. Emergencies are received 24 hours a day, 7 days a week. Book an appointment online and track your request on our website. Healing body, mind and spirit: quality healthcare for everyone.
 
 ## 5. Hours
 
@@ -72,7 +72,7 @@ Then, under **More hours**, add **Emergency: Open 24 hours** for every day. When
 | Clinique mobile / Hope Mobile Clinic | Campagnes de santé dans les villages / Health outreach in villages |
 | Clinique holistique et spirituelle / Holistic and spiritual care | Accompagnement de la personne entière / Care for the whole person |
 
-Under **Attributes**, turn on: Wheelchair-accessible entrance (only if true), Appointment required: No, Online appointments: Yes, Onsite services, and Mobile payments (MTN MoMo / Orange Money).
+Under **Attributes**, turn on: Wheelchair-accessible entrance (only if true), Appointment required: No, Online appointments: Yes and Onsite services.
 
 ## 7. Photos (add at least 10; real photos only)
 
@@ -97,7 +97,6 @@ Do not use photos of identifiable patients without written consent. Add new phot
 |---|---|
 | Êtes-vous ouverts la nuit ? | Oui. Les urgences sont reçues 24h/24, 7j/7. Appelez le +237 650 441 422. |
 | Comment prendre rendez-vous ? | En ligne sur hopeclinic.koume.org/fr/booking, ou par téléphone au +237 694 86 66 54. Vous recevez une référence pour suivre votre demande. |
-| Acceptez-vous Mobile Money ? | Oui, MTN Mobile Money et Orange Money, ainsi que les espèces. |
 | Do you speak English? | Yes. Our team speaks French and English. |
 | Faut-il un rendez-vous ? | Ce n'est pas obligatoire, mais un rendez-vous réduit l'attente. |
 | Where exactly are you? | Koumé-Bonis, Bertoua, opposite the Technical Inspection centre. Use "Directions" on this listing. |

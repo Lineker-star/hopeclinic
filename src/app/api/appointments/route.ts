@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse, after } from 'next/server';
 import { notifyClinicOfBooking, sendBookingReceipt, type BookingInfo } from '@/lib/email';
 import { smsPatient } from '@/lib/sms';
+import { emailDoctor } from '@/lib/doctor-notify';
 import { supabaseAdmin } from '@/lib/supabase';
 import { dbError, isUuid } from '@/lib/admin/crud';
 import { generateReference } from '@/lib/utils';
@@ -108,7 +109,10 @@ export async function POST(req: NextRequest) {
       campaign: campaign || null,
       lang: String(base.language),
     };
-    after(async () => { await Promise.all([notifyClinicOfBooking(info), sendBookingReceipt(info), smsPatient('received', info)]); });
+    const bookedDoctor = (base.doctor_id as string | null) ?? null;
+    after(async () => {
+      await Promise.all([notifyClinicOfBooking(info), sendBookingReceipt(info), smsPatient('received', info), emailDoctor(bookedDoctor, 'new', info)]);
+    });
     return json({ success: true, ...data }, 201);
   } catch (e) {
     return dbError(e);

@@ -31,8 +31,6 @@ export default function ClinicJsonLd() {
     ],
     availableService: { '@type': 'MedicalProcedure', name: 'Emergency care 24/7' },
     isAcceptingNewPatients: true,
-    currenciesAccepted: 'XAF',
-    paymentAccepted: 'Cash, MTN Mobile Money, Orange Money',
     sameAs: [i.facebook_url, i.instagram_url].filter(Boolean),
     potentialAction: { '@type': 'ReserveAction', target: `${SITE}/booking`, name: 'Book an appointment' },
   };

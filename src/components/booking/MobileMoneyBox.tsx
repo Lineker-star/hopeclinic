@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { Smartphone, Copy, Loader2, CheckCircle } from 'lucide-react';
 import { usePayments } from '@/hooks/useSiteSettings';
+import { PAYMENTS_LIVE } from '@/lib/site-settings';
 import { localizeMessage, type PatientLang } from '@/lib/i18n-booking';
 
 const T = {
@@ -60,7 +61,7 @@ export default function MobileMoneyBox({ lang, reference, email, campaign, payme
 
   const fee = campaign ? p.campaign_fee : p.consultation_fee;
   const hasNumber = Boolean(p.mtn_number || p.orange_number);
-  if (!p.enabled || !hasNumber || (campaign && !p.campaign_fee)) return null;
+  if (!PAYMENTS_LIVE || !p.enabled || !hasNumber || (campaign && !p.campaign_fee)) return null;
   if (paymentStatus === 'PAID' || paymentStatus === 'WAIVED') {
     return <p className="flex items-center gap-2 text-sm text-green-700 bg-green-50 border border-green-200 rounded-xl p-3"><CheckCircle className="w-4 h-4" />{t.paid}</p>;
   }

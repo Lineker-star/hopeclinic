@@ -74,6 +74,16 @@ function clean(body: Record<string, unknown>, isInsert: boolean) {
  * GET: list rows. Admin sessions see everything; public visitors only see
  * rows matching `publicFilter` (e.g. is_active / is_published).
  */
+/** Columns only admins may read (stripped from public responses). */
+const PRIVATE_COLUMNS: Partial<Record<string, string[]>> = { doctors: ['notify_email'] };
+const publicView = (table: string, row: unknown) => {
+  const hide = PRIVATE_COLUMNS[table];
+  if (!hide || !row || typeof row !== 'object') return row;
+  const copy = { ...(row as Record<string, unknown>) };
+  for (const k of hide) delete copy[k];
+  return copy;
+};
+
 export async function listRows(
   table: Table,
   options: {
@@ -92,7 +102,8 @@ export async function listRows(
     q = q.order(order, { ascending, nullsFirst: false });
     const { data, error } = await q;
     if (error) return dbError(error);
-    return NextResponse.json(data ?? [], {
+    const rows = admin ? (data ?? []) : (data ?? []).map((r: unknown) => publicView(table, r));
+    return NextResponse.json(rows, {
       headers: admin ? { 'Cache-Control': 'no-store' } : { 'Cache-Control': 'public, s-maxage=15, stale-while-revalidate=60' },
     });
   } catch (e) {
@@ -157,7 +168,7 @@ export async function getRow(table: Table, id: string, publicFilter?: Record<str
     const { data, error } = await q.maybeSingle();
     if (error) return dbError(error);
     if (!data) return NextResponse.json({ error: 'Not found' }, { status: 404 });
-    return NextResponse.json(data);
+    return NextResponse.json(admin ? data : publicView(table, data));
   } catch (e) {
     return dbError(e);
   }

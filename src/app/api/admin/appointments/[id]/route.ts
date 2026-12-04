@@ -4,6 +4,8 @@ import { updateRow, deleteRow, parseId } from '@/lib/admin/crud';
 import { supabaseAdmin } from '@/lib/supabase';
 import { sendFeedbackRequest, sendStatusUpdate } from '@/lib/email';
 import { smsPatient } from '@/lib/sms';
+import { emailDoctor } from '@/lib/doctor-notify';
+import type { DoctorNotice } from '@/lib/email';
 
 type Params = Promise<{ id: string }>;
 type Row = Record<string, unknown>;
@@ -21,9 +23,9 @@ export async function PUT(req: NextRequest, { params }: { params: Params }) {
 
   // Remember the old status/date so patients are notified only on real changes
   let before: Row | null = null;
-  if (typeof body.status === 'string' || 'appointment_date' in body || 'appointment_time' in body) {
+  if (typeof body.status === 'string' || 'appointment_date' in body || 'appointment_time' in body || 'doctor_id' in body) {
     const { data } = await supabaseAdmin.from('appointments')
-      .select('status, appointment_date, appointment_time, feedback_sent_at, feedback_token').eq('id', id).maybeSingle();
+      .select('status, appointment_date, appointment_time, feedback_sent_at, feedback_token, doctor_id').eq('id', id).maybeSingle();
     before = data;
   }
 
@@ -50,10 +52,22 @@ export async function PUT(req: NextRequest, { params }: { params: Params }) {
     appointment_date: String(row.appointment_date ?? ''),
     appointment_time: String(row.appointment_time ?? '').slice(0, 5),
     lang: (row.language as string | null) ?? 'en',
+    reason: (row.reason as string | null) ?? null,
+    campaign: /Campaign:s*(S+)/i.exec(String(row.notes ?? ''))?.[1] ?? null,
   };
+  const doctorNow = (row.doctor_id as string | null) ?? null;
+  const doctorBefore = (before.doctor_id as string | null) ?? null;
   const statusChanged = before.status !== row.status || Boolean(moved);
 
   after(async () => {
+    // The booked doctor hears about new assignments, confirmations, cancellations and moves
+    const active = ['PENDING', 'CONFIRMED', 'RESCHEDULED'].includes(info.status);
+    if (doctorNow !== doctorBefore) {
+      if (doctorNow && active) await emailDoctor(doctorNow, 'assigned', info);
+      if (doctorBefore && ['PENDING', 'CONFIRMED', 'RESCHEDULED'].includes(String(before.status))) await emailDoctor(doctorBefore, 'cancelled', info);
+    } else if (doctorNow && statusChanged && ['CONFIRMED', 'CANCELLED', 'RESCHEDULED'].includes(info.status)) {
+      await emailDoctor(doctorNow, info.status.toLowerCase() as DoctorNotice, info);
+    }
     if (statusChanged && ['CONFIRMED', 'CANCELLED', 'RESCHEDULED'].includes(info.status)) {
       await Promise.all([sendStatusUpdate(info), smsPatient(info.status as 'CONFIRMED', info)]);
     }

@@ -46,7 +46,7 @@ Sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD`, then create named accounts unde
 | Reception Calendar | Day and week view of bookings with one-click Confirm, Seen, No-show and Paid, plus a printable daily list (`/admin-hck-2025/print/day?date=YYYY-MM-DD`) |
 | Schedule | What patients can book: opening days, time slots, patients per slot, daily and per-service limits, closed days (holidays), doctor leave, booking window and minimum notice. A preview shows a day's availability |
 | Statistics | Bookings per day, by status and by service; no-show and cancellation rates; campaign, French-language and reminder counts; average patient rating; payments received |
-| Payments | Mobile money numbers (MTN MoMo, Orange Money) and fees shown to patients after booking, and payments patients report (confirm them in your MoMo account, then **Mark paid**). The website never takes money itself |
+| Payments (dormant) | **Off for now: online consultations are free.** While `PAYMENTS_LIVE` in `src/lib/site-settings.ts` is false, patients never see a payment box, the payment API is closed, and this page is hidden from the menu (`/admin-hck-2025/dashboard/payments`). When switched on: mobile money numbers (MTN MoMo, Orange Money) and fees shown to patients after booking, and payments patients report (confirm them in your MoMo account, then **Mark paid**). The website never takes money itself |
 | Security | Two-step sign-in (authenticator app), run the daily job by hand, download backups, activity log of every admin change |
 | Messages | Contact form messages and newsletter subscribers |
 
@@ -81,6 +81,7 @@ Email goes through [Resend](https://resend.com) (`src/lib/email.ts`). It is sent
 | Event | Recipient | Needs a verified domain |
 | --- | --- | --- |
 | New booking (campaign bookings are labelled) | Clinic (`BOOKING_NOTIFY_EMAIL`); replying goes to the patient | No |
+| New booking with a named doctor; the doctor is assigned, or the booking is confirmed, cancelled (by the clinic or the patient) or moved | That doctor, at the private **Booking notification email** on their profile in Admin → Doctors (or their public email if that is empty). Replying goes to the clinic. Patient contact details are not included | Yes |
 | New contact message | Clinic; replying goes to the sender | No |
 | Booking receipt with tracking link | Patient | Yes |
 | Admin sets an appointment to Confirmed, Cancelled or Rescheduled | Patient | Yes |

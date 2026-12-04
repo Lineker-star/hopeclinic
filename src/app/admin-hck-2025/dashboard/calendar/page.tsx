@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { CalendarDays, ChevronLeft, ChevronRight, Printer, Phone, MessageCircle, Loader2, CheckCircle, XCircle, UserCheck, Banknote, RefreshCw } from 'lucide-react';
 import { addDaysISO, clinicNow, dayOfWeek } from '@/lib/booking';
+import { PAYMENTS_LIVE } from '@/lib/site-settings';
 
 interface Appt {
   id: string; reference_number: string; patient_name: string; patient_phone?: string | null; patient_email: string;
@@ -133,7 +134,7 @@ export default function CalendarPage() {
                                   <button type="button" onClick={() => update(a, { status: 'COMPLETED' })} className="flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded bg-[#0F2340] text-white" title="Patient seen"><UserCheck className="w-3.5 h-3.5" /> Seen</button>
                                   <button type="button" onClick={() => update(a, { status: 'NO_SHOW' })} className="flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded border border-red-200 text-red-700" title="Did not come"><XCircle className="w-3.5 h-3.5" /> No-show</button>
                                 </>}
-                                {a.payment_status !== 'PAID' && a.status !== 'CANCELLED' && (
+                                {PAYMENTS_LIVE && a.payment_status !== 'PAID' && a.status !== 'CANCELLED' && (
                                   <button type="button" onClick={() => {
                                     const amount = window.prompt('Amount paid (XAF)', '');
                                     if (amount === null) return;

@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { Wallet, Smartphone } from 'lucide-react';
-import { DEFAULT_PAYMENTS, type PaymentsConfig } from '@/lib/site-settings';
+import { DEFAULT_PAYMENTS, PAYMENTS_LIVE, type PaymentsConfig } from '@/lib/site-settings';
 import { Card, Field, SaveButton, StatusMessage, Toggle, inputCls, useSetting } from '@/components/admin/ui';
 
 interface PayRow {
@@ -52,6 +52,12 @@ export default function PaymentsManager() {
         <SaveButton saving={saving} onClick={() => save()} />
       </div>
       <StatusMessage status={status} />
+      {!PAYMENTS_LIVE && (
+        <p className="bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-4 text-sm">
+          <strong>Payments are dormant.</strong> Patients are not asked to pay and the payment form is closed, whatever is saved here.
+          You can prepare the numbers now; a developer switches the feature on (PAYMENTS_LIVE in src/lib/site-settings.ts) when the clinic is ready.
+        </p>
+      )}
 
       <Card title="Show payment options">
         <Toggle checked={p.enabled} onChange={v => set('enabled', v)} label="Show “Pay by Mobile Money” to patients" />

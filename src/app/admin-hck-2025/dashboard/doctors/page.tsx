@@ -26,6 +26,7 @@ interface Doctor {
   is_active: boolean;
   order_index: number;
   email?: string;
+  notify_email?: string;
   phone?: string;
   consultation_fee?: number;
   rating?: number;
@@ -280,13 +281,18 @@ function Modal({ doc, onClose, onSave }: {
                 onChange={e => set('experience_years', e.target.value ? +e.target.value : undefined)} className={cls} />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#0F2340] mb-1">Email</label>
+              <label className="block text-xs font-semibold text-[#0F2340] mb-1">Public email (shown on profile)</label>
               <input type="email" value={form.email ?? ''} onChange={e => set('email', e.target.value)} className={cls} />
             </div>
             <div>
               <label className="block text-xs font-semibold text-[#0F2340] mb-1">Phone</label>
               <input type="tel" value={form.phone ?? ''} onChange={e => set('phone', e.target.value)} className={cls} />
             </div>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-[#0F2340] mb-1">Booking notification email (private)</label>
+            <input type="email" value={form.notify_email ?? ''} onChange={e => set('notify_email', e.target.value)} placeholder="doctor@example.com" className={cls} />
+            <p className="text-[11px] text-[#8896B3] mt-1">Receives an email when a patient books this doctor, and when the booking is confirmed, cancelled or moved. Never shown on the website. If empty, the public email is used.</p>
           </div>
 
           <div className="grid sm:grid-cols-2 gap-3">

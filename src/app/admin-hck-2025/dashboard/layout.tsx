@@ -1,4 +1,5 @@
 'use client';
+import { PAYMENTS_LIVE } from '@/lib/site-settings';
 import { useState, useEffect } from 'react';
 import { AdminContext, useAdmin, type AdminMe } from '@/components/admin/AdminContext';
 import Link from 'next/link';
@@ -53,7 +54,7 @@ const NAV: NavItem[] = [
       { label: 'Appointments', href: `${BASE}/appointments`, icon: Calendar },
       { label: 'Schedule',     href: `${BASE}/schedule`,     icon: CalendarClock },
       { label: 'Statistics',   href: `${BASE}/stats`,        icon: BarChart3 },
-      { label: 'Payments',     href: `${BASE}/payments`,     icon: Wallet },
+      ...(PAYMENTS_LIVE ? [{ label: 'Payments', href: `${BASE}/payments`, icon: Wallet }] : []),
       { label: 'Messages',     href: `${BASE}/contact`,      icon: Mail },
       { label: 'Network',      href: `${BASE}/network`,      icon: MapPin },
     ],

@@ -357,3 +357,41 @@ export async function notifyClinicOfPayment(p: { reference_number: string; patie
     text: `Payment reported — check it in your ${p.method} account\n\n${textRows(pairs)}`,
   });
 }
+
+export type DoctorNotice = 'new' | 'assigned' | 'confirmed' | 'cancelled' | 'cancelled_by_patient' | 'rescheduled';
+
+/**
+ * Doctor: a booking with them was made, assigned, confirmed, cancelled or moved.
+ * Sent to the doctor's private notification email (Admin → Doctors). Patient contact
+ * details are left out; the clinic team handles contact.
+ */
+export async function notifyDoctor(to: string, doctorName: string, kind: DoctorNotice, b: BookingInfo & { cancel_reason?: string | null }) {
+  if (!canEmailPatients() || !to) return;
+  const head: Record<DoctorNotice, [string, string]> = {
+    new: ['New appointment request', 'A patient booked an appointment with you on the website. The clinic will confirm it with the patient.'],
+    assigned: ['Appointment assigned to you', 'The clinic assigned this appointment to you.'],
+    confirmed: ['Appointment confirmed', 'The clinic confirmed this appointment with the patient.'],
+    cancelled: ['Appointment cancelled', 'The clinic cancelled this appointment. The time is free again.'],
+    cancelled_by_patient: ['Appointment cancelled by the patient', 'The patient cancelled this appointment. The time is free again.'],
+    rescheduled: ['Appointment moved', 'The clinic moved this appointment to a new date or time.'],
+  };
+  const [title, intro] = head[kind];
+  const pairs: [string, unknown][] = [
+    ['Reference', b.reference_number],
+    ['Patient', b.patient_name],
+    ['Date', prettyDate(b.appointment_date)],
+    ['Time', b.appointment_time],
+    ['Reason for visit', b.reason],
+    ['Campaign', b.campaign],
+    ['Cancellation reason', b.cancel_reason],
+    ['Patient language', langOf(b) === 'fr' ? 'French' : 'English'],
+  ];
+  await sendEmail({
+    to: [to],
+    replyTo: clinicInboxes()[0],
+    tag: `doctor_${kind}`,
+    subject: `${title}: ${b.appointment_date} ${b.appointment_time} — ${b.patient_name} (${b.reference_number})`,
+    html: layout(title, `<p>Dear ${e(doctorName)},</p><p>${e(intro)}</p>${rows(pairs)}<p style="color:#8896B3;font-size:13px">Questions about this appointment? Reply to this email to reach the clinic.</p>`),
+    text: `Dear ${doctorName},\n\n${intro}\n\n${textRows(pairs)}`,
+  });
+}

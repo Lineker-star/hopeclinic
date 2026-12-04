@@ -4,6 +4,7 @@ import { supabaseAdmin } from '@/lib/supabase';
 import { dbError } from '@/lib/admin/crud';
 import { clientIp, tooManyRequests } from '@/lib/rate-limit';
 import { notifyClinicOfPayment } from '@/lib/email';
+import { PAYMENTS_LIVE } from '@/lib/site-settings';
 
 const METHODS: Record<string, string> = { mtn: 'MTN Mobile Money', orange: 'Orange Money' };
 
@@ -12,6 +13,7 @@ const METHODS: Record<string, string> = { mtn: 'MTN Mobile Money', orange: 'Oran
  * No money moves through the website; the clinic checks the transaction and marks it paid.
  */
 export async function POST(req: NextRequest) {
+  if (!PAYMENTS_LIVE) return NextResponse.json({ error: 'Online payment is not available. Consultations booked online are free of charge for now.' }, { status: 403 });
   if (tooManyRequests(`payment:${clientIp(req)}`, 10, 10 * 60_000)) {
     return NextResponse.json({ error: 'Too many attempts. Please wait a few minutes and try again.' }, { status: 429 });
   }
