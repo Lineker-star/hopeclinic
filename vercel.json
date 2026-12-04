@@ -1,0 +1,4 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "ignoreCommand": "if echo \"$VERCEL_URL\" | grep -q 'ztf-tech-s-projects'; then echo 'Duplicate project (ztf-tech-s-projects): skipping build'; exit 0; fi; exit 1"
+}
