@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const { data, error } = await supabaseAdmin.from('appointments')
-      .select('reference_number, patient_name, patient_email, appointment_date, appointment_time, status, reason, notes, created_at, campaign, payment_status')
+      .select('reference_number, patient_name, patient_email, appointment_date, appointment_time, status, reason, notes, created_at, payment_status')
       .eq('reference_number', ref)
       .maybeSingle();
     if (error) return dbError(error);
@@ -28,7 +28,9 @@ export async function POST(req: NextRequest) {
     }
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { patient_email, ...safe } = data;
-    return NextResponse.json(safe, { headers: { 'Cache-Control': 'no-store' } });
+    // Campaign bookings carry "Campaign: <id>" in their notes
+    const campaign = /Campaign:\s*(\S+)/i.exec(String(data.notes ?? ''))?.[1] ?? null;
+    return NextResponse.json({ ...safe, campaign }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (e) {
     return dbError(e);
   }
