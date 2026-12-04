@@ -10,8 +10,12 @@ import { campaignStatus, telHref, waHref } from '@/lib/site-settings';
 import { initials } from '@/lib/utils';
 import {
   CheckCircle, ArrowRight, ArrowLeft, Calendar, Clock, User, ClipboardList, Heart,
-  Copy, MessageCircle, Phone, AlertTriangle, Sparkles, Loader2,
+  Copy, MessageCircle, Phone, AlertTriangle, Sparkles, Loader2, CalendarPlus, Download,
 } from 'lucide-react';
+import {
+  TIME_SLOTS, MAX_DAYS_AHEAD, CLINIC_LOCATION, addDaysISO, clinicNow, dateProblem, isSlotPast,
+  downloadIcs, googleCalendarUrl, type CalendarEvent,
+} from '@/lib/booking';
 
 const steps = [
   { n: 1, label: 'Service', icon: Heart },
@@ -21,7 +25,8 @@ const steps = [
   { n: 5, label: 'Confirm', icon: CheckCircle },
 ];
 
-const timeSlots = ['08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '13:00', '13:30', '14:00', '14:30', '15:00', '15:30', '16:00', '16:30'];
+type SlotState = { time: string; available: boolean; reason?: 'past' | 'full' | 'doctor_busy'; left?: number };
+const DRAFT_KEY = 'hc-booking-draft';
 
 interface DeptOption { id: string; slug: string; name: string; description: string; color: string; isCampaign?: boolean }
 interface DoctorOption { id: string; name: string; titlePrefix: string; specialization: string; imageUrl: string; experience: number; departmentId?: string; departmentSlug?: string; availableDays: string[] }
@@ -35,10 +40,7 @@ const SEED_DOCTOR_OPTIONS: DoctorOption[] = SEED_DOCTORS.filter(d => d.isActive)
 const EMPTY = { department: '', doctor: '', date: '', time: '', reason: '', name: '', email: '', phone: '' };
 const ANY_DOCTOR = 'any';
 
-function todayISO() {
-  const d = new Date();
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-}
+const prettyDate = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
 export default function BookingPage() {
   const { campaign } = useCampaign();
@@ -55,6 +57,32 @@ export default function BookingPage() {
   const [offline, setOffline] = useState(false);
   const [reference, setReference] = useState('');
   const [copied, setCopied] = useState(false);
+  const [slots, setSlots] = useState<SlotState[] | null>(null);
+  const [slotsLoading, setSlotsLoading] = useState(false);
+  const [slotsRefresh, setSlotsRefresh] = useState(0);
+  const [duplicate, setDuplicate] = useState(false);
+  const [draftReady, setDraftReady] = useState(false);
+
+  // Restore an unfinished booking after a refresh (same tab only)
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem(DRAFT_KEY);
+      const hasLinkPrefill = /[?&](doctor|department|campaign)=/.test(window.location.search);
+      if (raw && !hasLinkPrefill) {
+        const d = JSON.parse(raw) as { selected?: typeof EMPTY; step?: number };
+        if (d.selected) setSelected({ ...EMPTY, ...d.selected });
+        if (d.step && d.step >= 1 && d.step <= 5) setStep(d.step);
+      }
+    } catch { /* ignore */ }
+    setDraftReady(true);
+  }, []);
+  useEffect(() => {
+    if (!draftReady) return;
+    try {
+      if (reference) sessionStorage.removeItem(DRAFT_KEY);
+      else sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ selected, step }));
+    } catch { /* ignore */ }
+  }, [selected, step, reference, draftReady]);
 
   // Live departments/doctors from the CMS (fallback: built-in lists)
   useEffect(() => {
@@ -107,17 +135,55 @@ export default function BookingPage() {
   }, [doctors, selectedDept]);
   const selectedDoctor = doctors.find(d => d.id === selected.doctor);
 
-  const dateDay = selected.date ? new Date(`${selected.date}T12:00:00`).getDay() : -1;
-  const isSunday = dateDay === 0;
+  const today = clinicNow().date;
+  // Campaign bookings are limited to the campaign days
+  const minDate = selectedDept?.isCampaign && campaign.start_date > today ? campaign.start_date : today;
+  const maxDate = selectedDept?.isCampaign ? campaign.end_date : addDaysISO(today, MAX_DAYS_AHEAD);
+  const dateErr = selected.date
+    ? (dateProblem(selected.date) ?? (selected.date < minDate || selected.date > maxDate
+        ? `Campaign consultations take place from ${prettyDate(campaign.start_date)} to ${prettyDate(campaign.end_date)}.`
+        : null))
+    : null;
+  const isSunday = selected.date ? new Date(`${selected.date}T12:00:00`).getDay() === 0 : false;
   const dayName = selected.date ? new Date(`${selected.date}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long' }) : '';
   const doctorUnavailable = Boolean(selectedDoctor && selected.date && selectedDoctor.availableDays.length && !selectedDoctor.availableDays.includes(dayName));
   const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(selected.email.trim());
+  const phoneOk = !selected.phone.trim() || selected.phone.replace(/\D/g, '').length >= 6;
+
+  // Live slot availability for the chosen date (and doctor)
+  const doctorParam = selectedDoctor ? selectedDoctor.id : '';
+  useEffect(() => {
+    if (!selected.date || dateErr) { setSlots(null); return; }
+    const ctrl = new AbortController();
+    setSlotsLoading(true);
+    const q = new URLSearchParams({ date: selected.date, ...(doctorParam ? { doctor: doctorParam } : {}) });
+    fetch(`/api/appointments/availability?${q}`, { signal: ctrl.signal, cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => setSlots(Array.isArray(d?.slots) && d.slots.length ? d.slots : null))
+      .catch(() => { if (!ctrl.signal.aborted) setSlots(null); })
+      .finally(() => { if (!ctrl.signal.aborted) setSlotsLoading(false); });
+    return () => ctrl.abort();
+  }, [selected.date, doctorParam, dateErr, slotsRefresh]);
+
+  // Fallback when availability can't be loaded: hide only past slots
+  const slotList: SlotState[] = slots ?? TIME_SLOTS.map(time => (
+    selected.date && isSlotPast(selected.date, time) ? { time, available: false, reason: 'past' } : { time, available: true }
+  ));
+  const timeOk = !!selected.time && slotList.some(sl => sl.time === selected.time && sl.available);
+  const openSlots = slotList.filter(sl => sl.available).length;
+
+  // Drop a chosen time that has become unavailable
+  useEffect(() => {
+    if (selected.time && slots && !slots.some(sl => sl.time === selected.time && sl.available)) {
+      setSelected(s => ({ ...s, time: '' }));
+    }
+  }, [slots, selected.time]);
 
   const canNext =
     (step === 1 && !!selected.department) ||
     (step === 2 && !!selected.doctor) ||
-    (step === 3 && !!selected.date && !!selected.time && !isSunday) ||
-    (step === 4 && selected.name.trim().length >= 2 && emailOk && selected.reason.trim().length >= 3);
+    (step === 3 && !!selected.date && !dateErr && timeOk) ||
+    (step === 4 && selected.name.trim().length >= 2 && emailOk && phoneOk && selected.reason.trim().length >= 3);
 
   const doctorLabel = selectedDoctor ? `${selectedDoctor.titlePrefix} ${selectedDoctor.name}` : 'Any available doctor';
 
@@ -150,8 +216,14 @@ export default function BookingPage() {
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (res.ok && data.reference_number) { setReference(data.reference_number); return; }
+      if (res.ok && data.reference_number) { setDuplicate(Boolean(data.duplicate)); setReference(data.reference_number); return; }
       if (res.status >= 500) { setOffline(true); return; }
+      if (data.field === 'time' || data.field === 'date') {
+        // Slot taken meanwhile (or campaign date): send the patient back to pick again
+        setSelected(s => ({ ...s, time: '' }));
+        setSlotsRefresh(n => n + 1);
+        setStep(3);
+      }
       setError(data.error || 'Could not book the appointment. Please check your details.');
     } catch {
       setOffline(true);
@@ -160,7 +232,14 @@ export default function BookingPage() {
     }
   };
 
-  const reset = () => { setStep(1); setReference(''); setSelected(EMPTY); setOffline(false); setError(''); };
+  const reset = () => { setStep(1); setReference(''); setSelected(EMPTY); setOffline(false); setError(''); setDuplicate(false); };
+
+  const calEvent: CalendarEvent = {
+    reference, date: selected.date, time: selected.time,
+    title: 'Hope Clinic Koumé appointment',
+    details: `Booking reference: ${reference}\nService: ${selectedDept?.name ?? ''}\nDoctor: ${doctorLabel}\nPending confirmation by the clinic. Track it: https://hopeclinic.koume.org/dashboard?ref=${reference}`,
+    location: CLINIC_LOCATION,
+  };
 
   /* ── Success ── */
   if (reference) {
@@ -172,6 +251,9 @@ export default function BookingPage() {
           </div>
           <h1 className="text-3xl font-bold text-[#0F2340] mb-2" style={{ fontFamily: 'Cormorant Garamond, serif' }}>Request received!</h1>
           <p className="text-[#4A5568] mb-5 text-sm">
+            {duplicate
+              ? <>You had already booked this slot, so we kept your existing request. </>
+              : null}
             Our team will confirm your appointment by phone or email (<strong>{selected.email}</strong>). Keep your reference to track it.
           </p>
           <div className="bg-[#0F2340] text-white rounded-xl p-4 mb-5">
@@ -188,7 +270,22 @@ export default function BookingPage() {
           <div className="bg-[#F8FAFF] rounded-xl p-4 text-left space-y-1.5 mb-6 text-sm">
             {selectedDept && <p><span className="text-[#8896B3]">Service:</span> <strong>{selectedDept.name}</strong></p>}
             <p><span className="text-[#8896B3]">Doctor:</span> <strong>{doctorLabel}</strong></p>
-            <p><span className="text-[#8896B3]">Date:</span> <strong>{new Date(`${selected.date}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · {selected.time}</strong></p>
+            <p><span className="text-[#8896B3]">Date:</span> <strong>{prettyDate(selected.date)} · {selected.time}</strong></p>
+          </div>
+          <div className="flex flex-wrap justify-center gap-2 mb-4">
+            <a href={googleCalendarUrl(calEvent)} target="_blank" rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 border border-[#D1DCF5] px-3 py-2 rounded-lg text-xs font-semibold text-[#0F2340] hover:border-[#0F2340]">
+              <CalendarPlus className="w-4 h-4" /> Google Calendar
+            </a>
+            <button onClick={() => downloadIcs(calEvent)}
+              className="inline-flex items-center gap-1.5 border border-[#D1DCF5] px-3 py-2 rounded-lg text-xs font-semibold text-[#0F2340] hover:border-[#0F2340]">
+              <Download className="w-4 h-4" /> Apple / Outlook
+            </button>
+            <a href={waHref(info.whatsapp, `Hello Hope Clinic, I just booked an appointment online. Reference: ${reference} (${selected.date} at ${selected.time}).`)}
+              target="_blank" rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 bg-[#25D366] text-white px-3 py-2 rounded-lg text-xs font-semibold hover:bg-[#1eb957]">
+              <MessageCircle className="w-4 h-4" /> WhatsApp us
+            </a>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <Link href={`/dashboard?ref=${encodeURIComponent(reference)}`} className="border-2 border-[#0F2340] text-[#0F2340] py-2.5 rounded-xl text-sm font-semibold hover:bg-[#EBF0FB] transition-colors text-center">
@@ -294,29 +391,53 @@ export default function BookingPage() {
               <h2 className="text-xl font-bold text-[#0F2340] mb-4" style={{ fontFamily: 'Cormorant Garamond, serif' }}>Select date &amp; time</h2>
               <div className="mb-6">
                 <label htmlFor="bk-date" className="block text-sm font-medium text-[#2D2D2D] mb-2">Date *</label>
-                <input id="bk-date" type="date" min={todayISO()} value={selected.date}
-                  onChange={e => setSelected(s => ({ ...s, date: e.target.value }))}
+                <input id="bk-date" type="date" min={minDate} max={maxDate} value={selected.date}
+                  onChange={e => { setError(''); setSelected(s => ({ ...s, date: e.target.value })); }}
                   className="w-full sm:w-64 border border-[#D1DCF5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2340]/20 focus:border-[#0F2340] bg-white" />
-                {isSunday && (
-                  <p className="mt-2 text-sm text-[#C8102E] flex items-center gap-1.5"><AlertTriangle className="w-4 h-4" /> We are closed on Sundays for consultations. For emergencies call {info.emergency_phone}.</p>
+                {selectedDept?.isCampaign && (
+                  <p className="mt-2 text-xs text-[#1027C9] flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5" /> Campaign days: {prettyDate(campaign.start_date)} – {prettyDate(campaign.end_date)}</p>
                 )}
-                {doctorUnavailable && !isSunday && (
+                {dateErr && (
+                  <p className="mt-2 text-sm text-[#C8102E] flex items-center gap-1.5"><AlertTriangle className="w-4 h-4" /> {dateErr}{isSunday ? ` For emergencies call ${info.emergency_phone}.` : ''}</p>
+                )}
+                {doctorUnavailable && !dateErr && (
                   <p className="mt-2 text-sm text-amber-700 flex items-center gap-1.5"><AlertTriangle className="w-4 h-4" /> {doctorLabel} usually consults on {selectedDoctor?.availableDays.join(', ')}. We will propose the closest slot.</p>
                 )}
               </div>
-              <div>
-                <p className="block text-sm font-medium text-[#2D2D2D] mb-3">Time slot *</p>
-                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                  {timeSlots.map(slot => (
-                    <button key={slot} onClick={() => setSelected(s => ({ ...s, time: slot }))} aria-pressed={selected.time === slot}
-                      className={`flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg border text-sm font-medium transition-all ${
-                        selected.time === slot ? 'bg-[#0F2340] border-[#0F2340] text-white' : 'bg-white border-[#D1DCF5] text-[#2D2D2D] hover:border-[#0F2340] hover:text-[#0F2340]'
-                      }`}>
-                      <Clock className="w-3.5 h-3.5" />{slot}
-                    </button>
-                  ))}
+              {selected.date && !dateErr && (
+                <div>
+                  <div className="flex items-center justify-between mb-3 gap-2">
+                    <p className="text-sm font-medium text-[#2D2D2D]">Time slot *</p>
+                    <span className="text-xs text-[#8896B3] flex items-center gap-1.5">
+                      {slotsLoading ? <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Checking availability…</> : `${openSlots} slot${openSlots === 1 ? '' : 's'} available`}
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#8896B3] mb-3">Morning 08:00–12:00 · Afternoon 13:00–17:00</p>
+                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                    {slotList.map(sl => {
+                      const active = selected.time === sl.time;
+                      const label = sl.reason === 'past' ? 'Passed' : sl.reason === 'doctor_busy' ? 'Doctor busy' : sl.reason === 'full' ? 'Full' : sl.left === 1 ? 'Last spot' : '';
+                      return (
+                        <button key={sl.time} type="button" disabled={!sl.available}
+                          onClick={() => { setError(''); setSelected(s => ({ ...s, time: sl.time })); }} aria-pressed={active}
+                          title={!sl.available ? label : undefined}
+                          className={`flex flex-col items-center justify-center px-3 py-2 rounded-lg border text-sm font-medium transition-all ${
+                            !sl.available ? 'bg-gray-50 border-gray-200 text-gray-400 cursor-not-allowed line-through decoration-gray-300'
+                              : active ? 'bg-[#0F2340] border-[#0F2340] text-white'
+                                : 'bg-white border-[#D1DCF5] text-[#2D2D2D] hover:border-[#0F2340] hover:text-[#0F2340]'
+                          }`}>
+                          <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" />{sl.time}</span>
+                          {label && <span className={`text-[10px] leading-tight no-underline ${active ? 'text-[#D4A017]' : sl.available ? 'text-amber-600' : 'text-gray-400'}`}>{label}</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {!slotsLoading && openSlots === 0 && (
+                    <p className="mt-3 text-sm text-amber-700 flex items-center gap-1.5"><AlertTriangle className="w-4 h-4" /> No slots left on this day. Please choose another date.</p>
+                  )}
                 </div>
-              </div>
+              )}
+              {!selected.date && <p className="text-sm text-[#8896B3]">Choose a date to see the available times.</p>}
             </div>
           )}
 
@@ -342,8 +463,11 @@ export default function BookingPage() {
                 </div>
                 <div>
                   <label htmlFor="bk-phone" className="block text-sm font-medium text-[#2D2D2D] mb-1.5">Phone / WhatsApp</label>
-                  <input id="bk-phone" type="tel" autoComplete="tel" value={selected.phone} onChange={e => setSelected(s => ({ ...s, phone: e.target.value }))} placeholder="+237 ..."
-                    className="w-full border border-[#D1DCF5] rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2340]/20 focus:border-[#0F2340]" />
+                  <input id="bk-phone" type="tel" autoComplete="tel" value={selected.phone} onChange={e => setSelected(s => ({ ...s, phone: e.target.value }))} placeholder="+237 6XX XX XX XX"
+                    className={`w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2340]/20 focus:border-[#0F2340] ${phoneOk ? 'border-[#D1DCF5]' : 'border-[#C8102E]'}`} />
+                  {phoneOk
+                    ? <p className="text-xs text-[#8896B3] mt-1">Recommended: we confirm most appointments by phone or WhatsApp.</p>
+                    : <p className="text-xs text-[#C8102E] mt-1">Please enter a valid phone number, or leave it empty</p>}
                 </div>
                 <div>
                   <label htmlFor="bk-reason" className="block text-sm font-medium text-[#2D2D2D] mb-1.5">Reason for visit *</label>
@@ -375,8 +499,6 @@ export default function BookingPage() {
                 ))}
               </dl>
 
-              {error && <div role="alert" className="mb-4 bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 text-sm">{error}</div>}
-
               {offline && (
                 <div role="alert" className="mb-4 bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm">
                   <p className="font-semibold text-amber-800 flex items-center gap-2"><AlertTriangle className="w-4 h-4" /> Online booking is temporarily unavailable.</p>
@@ -397,6 +519,12 @@ export default function BookingPage() {
               <p className="text-[#8896B3] text-xs">
                 Your request will be confirmed by our team. For cancellations, please let us know at least 24 hours in advance.
               </p>
+            </div>
+          )}
+
+          {error && (step === 5 || step === 3) && (
+            <div role="alert" className="mt-6 bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 text-sm flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" /> {error}
             </div>
           )}
 

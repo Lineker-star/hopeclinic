@@ -173,6 +173,23 @@ export async function sendStatusUpdate(b: BookingInfo & { status: string }) {
   });
 }
 
+/** Patient cancelled online → clinic inbox, so the slot can be offered to someone else. */
+export async function notifyClinicOfCancellation(b: BookingInfo & { cancel_reason?: string | null }) {
+  if (!isEmailConfigured()) return;
+  const pairs: [string, unknown][] = [
+    ['Reference', b.reference_number], ['Patient', b.patient_name], ['Email', b.patient_email], ['Phone', b.patient_phone],
+    ['Date', prettyDate(b.appointment_date)], ['Time', b.appointment_time], ['Reason given', b.cancel_reason],
+  ];
+  await sendEmail({
+    to: clinicInboxes(),
+    replyTo: b.patient_email,
+    tag: 'booking_cancelled_by_patient',
+    subject: `Cancelled by patient: ${b.reference_number} — ${b.patient_name}, ${b.appointment_date} ${b.appointment_time}`,
+    html: layout('Appointment cancelled by the patient', `<p>The patient cancelled this appointment from the website. The slot is free again.</p>${rows(pairs)}<p>${button(`${SITE}/admin-hck-2025/dashboard/appointments`, 'Open in admin')}</p>`),
+    text: `Appointment cancelled by the patient\n\n${textRows(pairs)}`,
+  });
+}
+
 /** New contact-form message → clinic inbox (reply goes to the sender). */
 export async function notifyClinicOfMessage(m: { name: string; email: string; phone?: string | null; subject?: string | null; message: string }) {
   if (!isEmailConfigured()) return;

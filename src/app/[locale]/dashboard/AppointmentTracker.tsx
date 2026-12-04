@@ -1,7 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Search, Calendar, Clock, CheckCircle, AlertCircle, XCircle, Loader2, Phone, MessageCircle } from 'lucide-react';
+import { Search, Calendar, Clock, CheckCircle, AlertCircle, XCircle, Loader2, Phone, MessageCircle, CalendarPlus, Download } from 'lucide-react';
+import { CLINIC_LOCATION, clinicNow, downloadIcs, googleCalendarUrl, type CalendarEvent } from '@/lib/booking';
 import { useSiteInfo } from '@/hooks/useSiteSettings';
 import { telHref, waHref } from '@/lib/site-settings';
 
@@ -21,6 +22,7 @@ const STATUS: Record<string, { label: string; color: string; bg: string; icon: t
   CONFIRMED: { label: 'Confirmed', color: '#15803D', bg: '#DCFCE7', icon: CheckCircle, text: 'Your appointment is confirmed. Please arrive 15 minutes early with any previous medical records.' },
   COMPLETED: { label: 'Completed', color: '#4B5563', bg: '#F3F4F6', icon: CheckCircle, text: 'This appointment has taken place. Thank you for trusting Hope Clinic.' },
   CANCELLED: { label: 'Cancelled', color: '#B91C1C', bg: '#FEE2E2', icon: XCircle, text: 'This appointment was cancelled. You can book a new one at any time.' },
+  RESCHEDULED: { label: 'Rescheduled', color: '#1D4ED8', bg: '#DBEAFE', icon: Calendar, text: 'Your appointment was moved to the date and time below. Contact us if it does not suit you.' },
   NO_SHOW: { label: 'Missed', color: '#B91C1C', bg: '#FEE2E2', icon: XCircle, text: 'This appointment was missed. Please book again if you still need care.' },
 };
 
@@ -31,6 +33,28 @@ export default function AppointmentTracker() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<Result | null>(null);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelReason, setCancelReason] = useState('');
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState('');
+
+  const cancel = async () => {
+    if (!result) return;
+    setCancelling(true); setCancelError('');
+    try {
+      const res = await fetch('/api/appointments/cancel', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reference: result.reference_number, email, reason: cancelReason }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) { setResult({ ...result, status: 'CANCELLED' }); setCancelOpen(false); }
+      else setCancelError(data.error || 'Could not cancel. Please call or WhatsApp us.');
+    } catch {
+      setCancelError('Network error. Please try again, or call or WhatsApp us.');
+    } finally {
+      setCancelling(false);
+    }
+  };
 
   useEffect(() => {
     const ref = new URLSearchParams(window.location.search).get('ref');
@@ -39,7 +63,7 @@ export default function AppointmentTracker() {
 
   const lookup = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true); setError(''); setResult(null);
+    setLoading(true); setError(''); setResult(null); setCancelOpen(false); setCancelError('');
     try {
       const res = await fetch('/api/appointments/lookup', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -57,6 +81,13 @@ export default function AppointmentTracker() {
   };
 
   const s = result ? STATUS[result.status] ?? STATUS.PENDING : null;
+  const upcoming = Boolean(result && ['PENDING', 'CONFIRMED', 'RESCHEDULED'].includes(result.status) && result.appointment_date >= clinicNow().date);
+  const calEvent: CalendarEvent | null = result ? {
+    reference: result.reference_number, date: result.appointment_date, time: String(result.appointment_time).slice(0, 5),
+    title: 'Hope Clinic Koumé appointment',
+    details: `Booking reference: ${result.reference_number}\nPlease arrive 15 minutes early. Emergency 24/7: ${info.emergency_phone}`,
+    location: CLINIC_LOCATION,
+  } : null;
 
   return (
     <div className="bg-[#F8FAFF] min-h-screen">
@@ -107,11 +138,55 @@ export default function AppointmentTracker() {
               <div className="flex items-center gap-2 bg-[#F8FAFF] rounded-xl p-3"><Clock className="w-4 h-4 text-[#0F2340]" /> {String(result.appointment_time).slice(0, 5)}</div>
             </div>
             {result.notes && <p className="mt-3 text-xs text-[#8896B3]">{result.notes}</p>}
+            {upcoming && calEvent && (
+              <div className="mt-5 pt-5 border-t border-[#D1DCF5] space-y-3">
+                <div className="flex flex-wrap gap-2">
+                  <a href={googleCalendarUrl(calEvent)} target="_blank" rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 border border-[#D1DCF5] px-3 py-2 rounded-lg text-sm font-semibold text-[#0F2340] hover:border-[#0F2340]">
+                    <CalendarPlus className="w-4 h-4" /> Google Calendar
+                  </a>
+                  <button type="button" onClick={() => downloadIcs(calEvent)}
+                    className="inline-flex items-center gap-2 border border-[#D1DCF5] px-3 py-2 rounded-lg text-sm font-semibold text-[#0F2340] hover:border-[#0F2340]">
+                    <Download className="w-4 h-4" /> Apple / Outlook (.ics)
+                  </button>
+                  {!cancelOpen && (
+                    <button type="button" onClick={() => setCancelOpen(true)}
+                      className="inline-flex items-center gap-2 border border-red-200 px-3 py-2 rounded-lg text-sm font-semibold text-[#C8102E] hover:bg-red-50 sm:ml-auto">
+                      <XCircle className="w-4 h-4" /> Cancel appointment
+                    </button>
+                  )}
+                </div>
+                {cancelOpen && (
+                  <div className="bg-red-50 border border-red-200 rounded-xl p-4 space-y-3">
+                    <p className="text-sm font-semibold text-[#C8102E]">Cancel this appointment?</p>
+                    <label htmlFor="tr-cancel-reason" className="block text-xs text-[#4A5568]">Reason (optional), so we can help you better</label>
+                    <input id="tr-cancel-reason" value={cancelReason} maxLength={500} onChange={e => setCancelReason(e.target.value)}
+                      placeholder="e.g. I can't come on that day"
+                      className="w-full border border-red-200 bg-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-200" />
+                    {cancelError && <p role="alert" className="text-sm text-[#C8102E]">{cancelError}</p>}
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" onClick={cancel} disabled={cancelling}
+                        className="inline-flex items-center gap-2 bg-[#C8102E] text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-[#a50d26] disabled:opacity-60">
+                        {cancelling && <Loader2 className="w-4 h-4 animate-spin" />} Yes, cancel it
+                      </button>
+                      <button type="button" onClick={() => setCancelOpen(false)} className="px-4 py-2 rounded-lg text-sm font-semibold text-[#4A5568] hover:bg-white">
+                        Keep my appointment
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+            {result.status === 'CANCELLED' && (
+              <Link href="/booking" className="mt-5 inline-flex items-center gap-2 bg-[#0F2340] text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-[#1B3A6B]">
+                <Calendar className="w-4 h-4" /> Book a new appointment
+              </Link>
+            )}
           </div>
         )}
 
         <div className="mt-8 text-center text-sm text-[#4A5568] space-y-3">
-          <p>Need to change or cancel? Contact us with your reference:</p>
+          <p>Need to change your appointment? Contact us with your reference:</p>
           <div className="flex flex-wrap justify-center gap-2">
             <a href={telHref(info.phones[1]?.number ?? info.emergency_phone)} className="inline-flex items-center gap-2 border border-[#D1DCF5] bg-white px-4 py-2 rounded-lg font-semibold text-[#0F2340] hover:border-[#0F2340]">
               <Phone className="w-4 h-4" /> {info.phones[1]?.number ?? info.emergency_phone}

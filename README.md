@@ -50,7 +50,9 @@ To preview the campaign pop-up at any time, open `/?campaign_preview=1`.
 ## Patients
 
 - **Booking** (`/booking`): no account needed. The patient gets a reference such as `HC-261203-AB12`. Prefill links work: `/booking?doctor=<id>`, `/booking?department=<slug>`, `/booking?campaign=<campaign_id>`.
-- **Tracking** (`/dashboard`): the patient enters the reference and email to see the booking status.
+- **Availability:** the time picker shows live availability. Each 30-minute slot takes up to 3 bookings (`SLOT_CAPACITY` in `src/lib/booking.ts`), and a named doctor can't be double-booked. Slots in the past, or starting within the next 30 minutes, are hidden; all times are clinic time (Africa/Douala). Sundays are closed, bookings open up to 90 days ahead, and campaign bookings are limited to the campaign days. The server re-checks all of this, so two people can't take the last spot at once, and a double-clicked or resubmitted booking returns the existing reference.
+- **Tracking** (`/dashboard`): the patient enters the reference and email to see the booking status. From there they can add the appointment to Google, Apple or Outlook calendar, or cancel it. A cancellation frees the slot, is noted in the admin notes, and emails the clinic.
+- **Abuse protection:** a hidden honeypot field, plus per-IP rate limits on booking, tracking and cancelling.
 
 ## Email notifications
 

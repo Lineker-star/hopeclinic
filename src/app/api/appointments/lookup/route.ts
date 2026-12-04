@@ -2,9 +2,13 @@ export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
 import { dbError } from '@/lib/admin/crud';
+import { clientIp, tooManyRequests } from '@/lib/rate-limit';
 
 /** Patients check their booking status with reference + email (both required). */
 export async function POST(req: NextRequest) {
+  if (tooManyRequests(`lookup:${clientIp(req)}`, 20, 10 * 60_000)) {
+    return NextResponse.json({ error: 'Too many attempts. Please wait a few minutes and try again.' }, { status: 429 });
+  }
   let ref = '', email = '';
   try {
     const b = await req.json();
