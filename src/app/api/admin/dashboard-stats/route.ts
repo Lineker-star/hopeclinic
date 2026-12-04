@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin, isAdminDbConfigured } from '@/lib/supabase';
 import { requireAdmin } from '@/lib/admin/crud';
+import { clinicNow } from '@/lib/booking';
 
 const EMPTY = {
   appointments: 0, appointmentsThisMonth: 0, appointmentsToday: 0, pendingAppointments: 0,
@@ -16,7 +17,7 @@ export async function GET() {
   try {
     const now = new Date();
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
-    const today = now.toISOString().slice(0, 10);
+    const today = clinicNow(now).date; // clinic time, not UTC
     const c = (t: string) => supabaseAdmin.from(t).select('id', { count: 'exact', head: true });
     const r = await Promise.all([
       c('appointments'),

@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const { data: appt, error } = await supabaseAdmin.from('appointments')
-      .select('id, reference_number, patient_name, patient_email, patient_phone, appointment_date, appointment_time, status, admin_notes')
+      .select('id, reference_number, patient_name, patient_email, patient_phone, appointment_date, appointment_time, status, admin_notes, language')
       .eq('reference_number', ref).maybeSingle();
     if (error) return dbError(error);
     if (!appt || String(appt.patient_email).toLowerCase() !== email) return json({ error: 'No appointment matches this reference and email' }, 404);
@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
 
     const info = {
       reference_number: String(appt.reference_number), patient_name: String(appt.patient_name), patient_email: String(appt.patient_email),
-      patient_phone: appt.patient_phone as string | null, appointment_date: String(appt.appointment_date), appointment_time: String(appt.appointment_time).slice(0, 5),
+      patient_phone: appt.patient_phone as string | null, appointment_date: String(appt.appointment_date), appointment_time: String(appt.appointment_time).slice(0, 5), lang: appt.language as string | null,
     };
     after(async () => { await Promise.all([notifyClinicOfCancellation({ ...info, cancel_reason: reason || null }), sendStatusUpdate({ ...info, status: 'CANCELLED' })]); });
     return json({ success: true, status: 'CANCELLED' });

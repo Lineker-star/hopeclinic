@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const { data, error } = await supabaseAdmin.from('appointments')
-      .select('reference_number, patient_name, patient_email, appointment_date, appointment_time, status, reason, notes, created_at')
+      .select('reference_number, patient_name, patient_email, appointment_date, appointment_time, status, reason, notes, created_at, campaign, payment_status')
       .eq('reference_number', ref)
       .maybeSingle();
     if (error) return dbError(error);

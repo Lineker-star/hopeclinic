@@ -8,7 +8,7 @@ import {
   LayoutDashboard, Home, Rss, Info, Building2, Stethoscope,
   UserCheck, Users, FileText, Image as ImageIcon, Star,
   Calendar, Mail, MapPin, Handshake, Settings, Shield,
-  LogOut, Menu, Bell, ChevronDown, ChevronRight, Megaphone, AlertTriangle, ExternalLink,
+  LogOut, Menu, Bell, ChevronDown, ChevronRight, Megaphone, AlertTriangle, ExternalLink, CalendarClock, CalendarDays, BarChart3, History, KeyRound, Wallet,
 } from 'lucide-react';
 
 /* ─── Nav definition ─── */
@@ -49,7 +49,11 @@ const NAV: NavItem[] = [
   {
     label: 'Operations', icon: Calendar,
     children: [
+      { label: 'Reception Calendar', href: `${BASE}/calendar`, icon: CalendarDays },
       { label: 'Appointments', href: `${BASE}/appointments`, icon: Calendar },
+      { label: 'Schedule',     href: `${BASE}/schedule`,     icon: CalendarClock },
+      { label: 'Statistics',   href: `${BASE}/stats`,        icon: BarChart3 },
+      { label: 'Payments',     href: `${BASE}/payments`,     icon: Wallet },
       { label: 'Messages',     href: `${BASE}/contact`,      icon: Mail },
       { label: 'Network',      href: `${BASE}/network`,      icon: MapPin },
     ],
@@ -60,6 +64,7 @@ const NAV: NavItem[] = [
       { label: 'Partners',    href: `${BASE}/partners`,  icon: Handshake },
       { label: 'Settings',    href: `${BASE}/settings`,  icon: Settings },
       { label: 'Admin Users', href: `${BASE}/admins`,    icon: Shield, superAdminOnly: true },
+      { label: 'Security',    href: `${BASE}/security`,  icon: KeyRound },
     ],
   },
 ];

@@ -8,26 +8,40 @@ export default function AdminLoginPage() {
   const [password, setPassword] = useState('');
   const [error,    setError]    = useState('');
   const [loading,  setLoading]  = useState(false);
+  const [step,     setStep]     = useState<'password' | 'code'>('password');
+  const [code,     setCode]     = useState('');
+
+  const goToDashboard = () => {
+    // Return to the page that required sign-in (same-site admin paths only)
+    const next = new URLSearchParams(window.location.search).get('next') ?? '';
+    router.replace(next.startsWith('/admin-hck-2025/dashboard') ? next : '/admin-hck-2025/dashboard');
+    router.refresh();
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError('');
     try {
-      const res  = await fetch('/api/admin/auth/login', {
-        method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({ email, password }),
-      });
+      const res = step === 'password'
+        ? await fetch('/api/admin/auth/login', {
+            method:  'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body:    JSON.stringify({ email, password }),
+          })
+        : await fetch('/api/admin/auth/verify-2fa', {
+            method:  'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body:    JSON.stringify({ code }),
+          });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(data.error || 'Invalid credentials');
+        if (data.restart) { setStep('password'); setCode(''); }
         return;
       }
-      // Return to the page that required sign-in (same-site admin paths only)
-      const next = new URLSearchParams(window.location.search).get('next') ?? '';
-      router.replace(next.startsWith('/admin-hck-2025/dashboard') ? next : '/admin-hck-2025/dashboard');
-      router.refresh();
+      if (data.requires2fa) { setStep('code'); setPassword(''); return; }
+      goToDashboard();
     } catch {
       setError('Connection error. Please try again.');
     } finally {
@@ -58,6 +72,23 @@ export default function AdminLoginPage() {
           </div>
         )}
 
+        {step === 'code' ? (
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label htmlFor="admin-code" className="block text-sm font-medium text-gray-700 mb-1">Authenticator code</label>
+              <p className="text-xs text-gray-500 mb-2">Open your authenticator app (Google Authenticator, Microsoft Authenticator…) and enter the 6-digit code for Hope Clinic.</p>
+              <input id="admin-code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]*" maxLength={7} autoFocus
+                value={code} onChange={e => setCode(e.target.value.replace(/[^\d]/g, '').slice(0, 6))} required
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg text-2xl tracking-[0.5em] text-center focus:outline-none focus:ring-2 focus:ring-[#0F2340]"
+                placeholder="000000" />
+            </div>
+            <button type="submit" disabled={loading || code.length !== 6}
+              className="w-full py-3 bg-[#0F2340] text-white rounded-lg font-semibold text-base hover:bg-[#1B3A6B] transition-colors disabled:opacity-50">
+              {loading ? 'Checking…' : 'Verify'}
+            </button>
+            <button type="button" onClick={() => { setStep('password'); setCode(''); setError(''); }} className="w-full text-sm text-gray-500 hover:underline">Back</button>
+          </form>
+        ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
@@ -82,6 +113,7 @@ export default function AdminLoginPage() {
             {loading ? 'Signing in...' : 'Sign In'}
           </button>
         </form>
+        )}
 
         <p className="text-center mt-6 text-xs text-gray-400">
           Hope Clinic Koumé — Admin Portal

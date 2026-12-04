@@ -5,7 +5,7 @@ import { requireSuperAdmin, dbError } from '@/lib/admin/crud';
 import { hashPassword } from '@/lib/admin/auth';
 import { isValidEmail } from '@/lib/utils';
 
-const SAFE_COLUMNS = 'id, email, name, role, permissions, is_active, last_login, created_at';
+const SAFE_COLUMNS = 'id, email, name, role, permissions, is_active, last_login, created_at, totp_enabled';
 
 export async function GET() {
   const { error: authErr } = await requireSuperAdmin();

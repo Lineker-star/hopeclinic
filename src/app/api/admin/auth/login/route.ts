@@ -4,7 +4,9 @@ import { supabaseAdmin, isAdminDbConfigured } from '@/lib/supabase';
 import {
   signAdminToken, sessionCookieOptions, SESSION_COOKIE, verifyPassword, safeEqual,
   getBootstrapAdmin, isRateLimited, recordFailedAttempt, clearAttempts, type AdminSession,
+  signPendingTwoFactor, pendingCookieOptions, TWO_FACTOR_COOKIE,
 } from '@/lib/admin/auth';
+import { audit } from '@/lib/admin/audit';
 
 const INVALID = () => NextResponse.json({ error: 'Invalid email or password' }, { status: 401 });
 
@@ -31,7 +33,7 @@ export async function POST(req: NextRequest) {
     try {
       const { data: admin } = await supabaseAdmin
         .from('admin_users')
-        .select('id, name, email, role, permissions, password_hash, is_active')
+        .select('id, name, email, role, permissions, password_hash, is_active, totp_enabled, totp_secret')
         .ilike('email', email)
         .maybeSingle();
       if (admin && admin.is_active !== false) {
@@ -39,6 +41,13 @@ export async function POST(req: NextRequest) {
         if (!ok) {
           const { data: rpcOk } = await supabaseAdmin.rpc('verify_admin_password', { input_email: admin.email, input_password: password });
           ok = rpcOk === true;
+        }
+        if (ok && admin.totp_enabled && admin.totp_secret) {
+          // Password OK: the authenticator code is still needed (see /api/admin/auth/verify-2fa)
+          clearAttempts(ip);
+          const res = NextResponse.json({ requires2fa: true });
+          res.cookies.set(TWO_FACTOR_COOKIE, await signPendingTwoFactor(admin.id), pendingCookieOptions());
+          return res;
         }
         if (ok) {
           session = {
@@ -64,8 +73,10 @@ export async function POST(req: NextRequest) {
 
   if (!session) {
     recordFailedAttempt(ip);
+    await audit('login_failed', 'auth', null, email, { adminId: '', email });
     return INVALID();
   }
+  await audit('login', 'auth', session.adminId, null, session);
 
   clearAttempts(ip);
   const token = await signAdminToken(session);

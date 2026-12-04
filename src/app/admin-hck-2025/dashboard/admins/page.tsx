@@ -5,7 +5,7 @@ import { Field, SaveButton, inputCls } from '@/components/admin/ui';
 import { useAdmin } from '@/components/admin/AdminContext';
 import { formatDate } from '@/lib/utils';
 
-interface AdminRow { id: string; email: string; name: string; role: 'admin' | 'super_admin'; is_active: boolean; last_login?: string | null; created_at: string }
+interface AdminRow { id: string; email: string; name: string; role: 'admin' | 'super_admin'; is_active: boolean; last_login?: string | null; created_at: string; totp_enabled?: boolean | null }
 
 export default function AdminsManager() {
   const me = useAdmin();
@@ -87,7 +87,7 @@ export default function AdminsManager() {
               const self = a.id === me?.adminId;
               return (
                 <tr key={a.id}>
-                  <td className="px-4 py-3"><p className="font-semibold text-[#1A1A2E]">{a.name}{self && <span className="ml-1 text-xs text-[#8896B3]">(you)</span>}</p><p className="text-xs text-[#8896B3]">{a.email}</p></td>
+                  <td className="px-4 py-3"><p className="font-semibold text-[#1A1A2E]">{a.name}{self && <span className="ml-1 text-xs text-[#8896B3]">(you)</span>}</p><p className="text-xs text-[#8896B3]">{a.email}</p>{a.totp_enabled ? <span className="inline-block mt-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">Two-step ON</span> : <span className="inline-block mt-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">Two-step off</span>}</td>
                   <td className="px-4 py-3">
                     <select value={a.role} disabled={self || busyId === a.id} onChange={e => update(a, { role: e.target.value })} className="border border-[#D1DCF5] rounded-md px-2 py-1 text-xs">
                       <option value="admin">Admin</option><option value="super_admin">Super admin</option>
@@ -103,6 +103,7 @@ export default function AdminsManager() {
                   <td className="px-4 py-3 text-right whitespace-nowrap">
                     {busyId === a.id && <Loader2 className="inline w-4 h-4 animate-spin text-[#8896B3] mr-2" />}
                     <button onClick={() => { setPwFor(a); setNewPw(''); }} className="p-1.5 text-[#8896B3] hover:text-[#0F2340]" title="Reset password"><KeyRound className="w-4 h-4" /></button>
+                    {a.totp_enabled && !self && <button onClick={async () => { if (!confirm('Turn off two-step sign-in for ' + a.email + '? Use this only if they lost their phone.')) return; await fetch('/api/admin/auth/2fa', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'reset', adminId: a.id }) }); setRows(rs => rs.map(r => r.id === a.id ? { ...r, totp_enabled: false } : r)); }} className="p-1.5 text-xs text-[#8896B3] hover:text-[#C8102E]" title="Reset two-step sign-in">Reset 2FA</button>}
                     {!self && <button onClick={() => remove(a)} className="p-1.5 text-[#8896B3] hover:text-[#C8102E]" title="Delete"><Trash2 className="w-4 h-4" /></button>}
                   </td>
                 </tr>

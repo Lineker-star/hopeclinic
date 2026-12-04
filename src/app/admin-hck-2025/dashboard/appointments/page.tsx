@@ -11,6 +11,8 @@ interface Appointment {
   appointment_date: string; appointment_time: string;
   reason?: string; status: string; admin_notes?: string; notes?: string | null;
   created_at: string;
+  language?: string | null; reminder_sent_at?: string | null; feedback_rating?: number | null; feedback_comment?: string | null;
+  payment_status?: string | null; payment_amount?: number | null; payment_method?: string | null; payment_reference?: string | null;
   doctor?: { name: string }; department?: { name: string };
 }
 
@@ -69,7 +71,7 @@ export default function AppointmentsManager() {
   };
 
   const exportCsv = () => {
-    const cols = ['reference_number', 'patient_name', 'patient_email', 'patient_phone', 'appointment_date', 'appointment_time', 'status', 'reason', 'notes', 'admin_notes', 'created_at'] as const;
+    const cols = ['reference_number', 'patient_name', 'patient_email', 'patient_phone', 'appointment_date', 'appointment_time', 'status', 'reason', 'notes', 'admin_notes', 'language', 'payment_status', 'payment_amount', 'payment_method', 'payment_reference', 'feedback_rating', 'created_at'] as const;
     const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const csv = [cols.join(','), ...filtered.map(a => cols.map(c => esc((a as unknown as Record<string, unknown>)[c])).join(','))].join('\n');
     const url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
@@ -211,6 +213,10 @@ export default function AppointmentsManager() {
                   ['Time',      String(selected.appointment_time).slice(0, 5)],
                   ['Doctor / service', selected.doctor?.name ?? selected.department?.name ?? (selected.notes || '—')],
                   ['Reason',    selected.reason ?? '—'],
+                  ['Language',  selected.language === 'fr' ? 'Français' : 'English'],
+                  ['Payment',   [selected.payment_status ?? 'UNPAID', selected.payment_amount ? `${selected.payment_amount.toLocaleString('fr-FR')} XAF` : '', selected.payment_method ?? '', selected.payment_reference ? `#${selected.payment_reference}` : ''].filter(Boolean).join(' · ')],
+                  ['Reminder',  selected.reminder_sent_at ? formatDate(selected.reminder_sent_at, 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—'],
+                  ...(selected.feedback_rating ? [['Feedback', `${'★'.repeat(selected.feedback_rating)} ${selected.feedback_comment ?? ''}`]] : []),
                   ['Received',  formatDate(selected.created_at, 'en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })],
                 ].map(([label, value]) => (
                   <div key={label} className="flex justify-between gap-2 border-b border-[#F0F4FF] py-1.5 last:border-0">

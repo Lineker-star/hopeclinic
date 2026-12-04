@@ -134,3 +134,30 @@ export async function generateQrCodeDataUrl(uri: string): Promise<string> {
   const QRCode = await import('qrcode');
   return QRCode.default.toDataURL(uri, { width: 256, margin: 2 });
 }
+
+/* ── Two-step sign-in: short-lived "password OK, code pending" token ── */
+
+export const TWO_FACTOR_COOKIE = 'admin_2fa_pending';
+const TWO_FACTOR_MAX_AGE = 5 * 60;
+
+export async function signPendingTwoFactor(adminId: string): Promise<string> {
+  return new SignJWT({ adminId, purpose: '2fa' })
+    .setProtectedHeader({ alg: 'HS256' })
+    .setIssuedAt()
+    .setExpirationTime(`${TWO_FACTOR_MAX_AGE}s`)
+    .sign(getJwtSecret());
+}
+
+export async function verifyPendingTwoFactor(token: string | undefined): Promise<string | null> {
+  if (!token) return null;
+  try {
+    const { payload } = await jwtVerify(token, getJwtSecret());
+    return payload.purpose === '2fa' && typeof payload.adminId === 'string' ? payload.adminId : null;
+  } catch {
+    return null;
+  }
+}
+
+export function pendingCookieOptions() {
+  return { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'strict' as const, path: '/', maxAge: TWO_FACTOR_MAX_AGE };
+}

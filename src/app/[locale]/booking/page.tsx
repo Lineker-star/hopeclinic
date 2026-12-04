@@ -1,6 +1,8 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import MobileMoneyBox from '@/components/booking/MobileMoneyBox';
+import { useParams } from 'next/navigation';
 import Image from '@/components/ui/SafeImage';
 import { departments as SEED_DEPTS } from '@/data/departments';
 import { doctors as SEED_DOCTORS } from '@/data/doctors';
@@ -13,39 +15,42 @@ import {
   Copy, MessageCircle, Phone, AlertTriangle, Sparkles, Loader2, CalendarPlus, Download,
 } from 'lucide-react';
 import {
-  TIME_SLOTS, MAX_DAYS_AHEAD, CLINIC_LOCATION, addDaysISO, clinicNow, dateProblem, isSlotPast,
-  downloadIcs, googleCalendarUrl, type CalendarEvent,
+  DEFAULT_BOOKING_RULES, CLINIC_LOCATION, addDaysISO, clinicNow, dateProblem, isSlotPast, publicRules,
+  downloadIcs, googleCalendarUrl, type CalendarEvent, type PublicBookingRules,
 } from '@/lib/booking';
+import { BK, patientLang, localePrefix, dateLocale, localizeMessage } from '@/lib/i18n-booking';
+import { DEPARTMENTS_FR, specialtyFr } from '@/lib/fr-content';
 
-const steps = [
-  { n: 1, label: 'Service', icon: Heart },
-  { n: 2, label: 'Doctor', icon: User },
-  { n: 3, label: 'Date & Time', icon: Calendar },
-  { n: 4, label: 'Your Details', icon: ClipboardList },
-  { n: 5, label: 'Confirm', icon: CheckCircle },
-];
+const STEP_ICONS = [Heart, User, Calendar, ClipboardList, CheckCircle];
 
 type SlotState = { time: string; available: boolean; reason?: 'past' | 'full' | 'doctor_busy'; left?: number };
 const DRAFT_KEY = 'hc-booking-draft';
 
-interface DeptOption { id: string; slug: string; name: string; description: string; color: string; isCampaign?: boolean }
-interface DoctorOption { id: string; name: string; titlePrefix: string; specialization: string; imageUrl: string; experience: number; departmentId?: string; departmentSlug?: string; availableDays: string[] }
+interface DeptOption { id: string; slug: string; name: string; description: string; color: string; isCampaign?: boolean; nameFr?: string; descriptionFr?: string }
+interface DoctorOption { id: string; name: string; titlePrefix: string; specialization: string; specializationFr?: string; imageUrl: string; experience: number; departmentId?: string; departmentSlug?: string; availableDays: string[] }
 
-const SEED_DEPT_OPTIONS: DeptOption[] = SEED_DEPTS.filter(d => d.isActive).map(d => ({ id: d.id, slug: d.slug, name: d.name, description: d.description, color: d.color }));
+const SEED_DEPT_OPTIONS: DeptOption[] = SEED_DEPTS.filter(d => d.isActive).map(d => ({ id: d.id, slug: d.slug, name: d.name, description: d.description, color: d.color, nameFr: DEPARTMENTS_FR[d.slug]?.name, descriptionFr: DEPARTMENTS_FR[d.slug]?.description }));
 const SEED_DOCTOR_OPTIONS: DoctorOption[] = SEED_DOCTORS.filter(d => d.isActive).map(d => ({
-  id: d.id, name: d.name, titlePrefix: d.titlePrefix, specialization: d.specialization, imageUrl: d.imageUrl,
+  id: d.id, name: d.name, titlePrefix: d.titlePrefix, specialization: d.specialization, specializationFr: specialtyFr(d.specialization), imageUrl: d.imageUrl,
   experience: d.experience, departmentSlug: d.departmentSlug, availableDays: d.availableDays,
 }));
 
 const EMPTY = { department: '', doctor: '', date: '', time: '', reason: '', name: '', email: '', phone: '' };
 const ANY_DOCTOR = 'any';
 
-const prettyDate = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const fmtDate = (d: string, loc: string) => new Date(`${d}T12:00:00`).toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const trFr = (v: unknown) => (v && typeof v === 'object' ? (v as Record<string, unknown>).fr : undefined) as string | undefined;
 
 export default function BookingPage() {
   const { campaign } = useCampaign();
   const info = useSiteInfo();
   const campaignLive = campaignStatus(campaign).live;
+  const params = useParams<{ locale?: string }>();
+  const lang = patientLang(params?.locale);
+  const t = BK[lang];
+  const lp = localePrefix(lang);
+  const prettyDate = (d: string) => fmtDate(d, dateLocale(lang));
+  const steps = t.steps.map((label, i) => ({ n: i + 1, label, icon: STEP_ICONS[i] }));
 
   const [step, setStep] = useState(1);
   const [selected, setSelected] = useState(EMPTY);
@@ -62,6 +67,16 @@ export default function BookingPage() {
   const [slotsRefresh, setSlotsRefresh] = useState(0);
   const [duplicate, setDuplicate] = useState(false);
   const [draftReady, setDraftReady] = useState(false);
+  const [rules, setRules] = useState<PublicBookingRules>(() => publicRules(DEFAULT_BOOKING_RULES));
+  const [dayClosedMsg, setDayClosedMsg] = useState<string | null>(null);
+
+  // Opening days, closed dates and slots from Admin → Schedule
+  useEffect(() => {
+    fetch('/api/appointments/availability', { cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => { if (d?.rules?.slots?.length) setRules(d.rules); })
+      .catch(() => { /* defaults */ });
+  }, []);
 
   // Restore an unfinished booking after a refresh (same tab only)
   useEffect(() => {
@@ -90,11 +105,12 @@ export default function BookingPage() {
       const [d, doc] = await Promise.all([fetchList<Record<string, unknown>>('departments'), fetchList<Record<string, unknown>>('doctors')]);
       const liveDepts = (d ?? []).filter(r => r.is_active !== false).map(r => ({
         id: String(r.id), slug: String(r.slug ?? r.id), name: String(r.name ?? ''), description: String(r.description ?? ''), color: String(r.color ?? '#0F2340'),
+        nameFr: trFr(r.name_translations) ?? DEPARTMENTS_FR[String(r.slug)]?.name, descriptionFr: trFr(r.description_translations) ?? DEPARTMENTS_FR[String(r.slug)]?.description,
       }));
       if (liveDepts.length) setDepts(liveDepts);
       const liveDocs = (doc ?? []).filter(r => r.is_active !== false).map(r => ({
         id: String(r.id), name: String(r.name ?? ''), titlePrefix: String(r.title_prefix ?? 'Dr.'),
-        specialization: String(r.specialization ?? r.role ?? ''), imageUrl: String(r.image_url ?? ''),
+        specialization: String(r.specialization ?? r.role ?? ''), specializationFr: trFr(r.specialization_translations) ?? specialtyFr(String(r.specialization ?? r.role ?? '')), imageUrl: String(r.image_url ?? ''),
         experience: Number(r.experience_years ?? 0), departmentId: r.department_id ? String(r.department_id) : undefined,
         availableDays: Array.isArray(r.available_days) ? (r.available_days as string[]) : [],
       }));
@@ -122,10 +138,10 @@ export default function BookingPage() {
     ? [{
         id: `campaign:${campaign.campaign_id}`, slug: `campaign:${campaign.campaign_id}`,
         name: `${campaign.title} ${campaign.title_accent} (${campaign.subtitle.split('·').pop()?.trim()})`,
-        description: `${campaign.highlight} ${campaign.highlight_accent} · ${campaign.services.length} specialties`,
+        description: `${campaign.highlight} ${campaign.highlight_accent} · ${t.specialties(campaign.services.length)}`,
         color: '#1027C9', isCampaign: true,
       }, ...depts]
-    : depts, [campaignLive, campaign, depts]);
+    : depts, [campaignLive, campaign, depts, t]);
 
   const selectedDept = deptOptions.find(d => d.slug === selected.department || d.id === selected.department);
   const filteredDoctors = useMemo(() => {
@@ -134,16 +150,21 @@ export default function BookingPage() {
     return list.length ? list : doctors;
   }, [doctors, selectedDept]);
   const selectedDoctor = doctors.find(d => d.id === selected.doctor);
+  const deptName = (d?: DeptOption) => (d ? (lang === 'fr' && d.nameFr ? d.nameFr : d.name) : '');
+  const deptDesc = (d: DeptOption) => (lang === 'fr' && d.descriptionFr ? d.descriptionFr : d.description);
+  const docSpec = (d: DoctorOption) => (lang === 'fr' && d.specializationFr ? d.specializationFr : d.specialization);
 
   const today = clinicNow().date;
   // Campaign bookings are limited to the campaign days
   const minDate = selectedDept?.isCampaign && campaign.start_date > today ? campaign.start_date : today;
-  const maxDate = selectedDept?.isCampaign ? campaign.end_date : addDaysISO(today, MAX_DAYS_AHEAD);
-  const dateErr = selected.date
-    ? (dateProblem(selected.date) ?? (selected.date < minDate || selected.date > maxDate
-        ? `Campaign consultations take place from ${prettyDate(campaign.start_date)} to ${prettyDate(campaign.end_date)}.`
+  const maxDate = selectedDept?.isCampaign ? campaign.end_date : addDaysISO(today, rules.max_days_ahead);
+  const localDateErr = selected.date
+    ? (dateProblem(selected.date, new Date(), rules) ?? (selected.date < minDate || selected.date > maxDate
+        ? t.campaignOnly(prettyDate(campaign.start_date), prettyDate(campaign.end_date))
         : null))
     : null;
+  // The server may also close a day (doctor on leave, day or service fully booked)
+  const dateErr = (localDateErr ?? dayClosedMsg) ? localizeMessage(lang, String(localDateErr ?? dayClosedMsg)) : null;
   const isSunday = selected.date ? new Date(`${selected.date}T12:00:00`).getDay() === 0 : false;
   const dayName = selected.date ? new Date(`${selected.date}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long' }) : '';
   const doctorUnavailable = Boolean(selectedDoctor && selected.date && selectedDoctor.availableDays.length && !selectedDoctor.availableDays.includes(dayName));
@@ -152,22 +173,27 @@ export default function BookingPage() {
 
   // Live slot availability for the chosen date (and doctor)
   const doctorParam = selectedDoctor ? selectedDoctor.id : '';
+  const deptParam = selectedDept && !selectedDept.isCampaign ? selectedDept.id : '';
   useEffect(() => {
-    if (!selected.date || dateErr) { setSlots(null); return; }
+    setDayClosedMsg(null);
+    if (!selected.date || localDateErr) { setSlots(null); return; }
     const ctrl = new AbortController();
     setSlotsLoading(true);
-    const q = new URLSearchParams({ date: selected.date, ...(doctorParam ? { doctor: doctorParam } : {}) });
+    const q = new URLSearchParams({ date: selected.date, ...(doctorParam ? { doctor: doctorParam } : {}), ...(deptParam ? { department: deptParam } : {}) });
     fetch(`/api/appointments/availability?${q}`, { signal: ctrl.signal, cache: 'no-store' })
       .then(r => (r.ok ? r.json() : null))
-      .then(d => setSlots(Array.isArray(d?.slots) && d.slots.length ? d.slots : null))
+      .then(d => {
+        if (d?.closed) { setDayClosedMsg(String(d.message ?? 'This date is not available.')); setSlots(null); return; }
+        setSlots(Array.isArray(d?.slots) && d.slots.length ? d.slots : null);
+      })
       .catch(() => { if (!ctrl.signal.aborted) setSlots(null); })
       .finally(() => { if (!ctrl.signal.aborted) setSlotsLoading(false); });
     return () => ctrl.abort();
-  }, [selected.date, doctorParam, dateErr, slotsRefresh]);
+  }, [selected.date, doctorParam, deptParam, localDateErr, slotsRefresh]);
 
   // Fallback when availability can't be loaded: hide only past slots
-  const slotList: SlotState[] = slots ?? TIME_SLOTS.map(time => (
-    selected.date && isSlotPast(selected.date, time) ? { time, available: false, reason: 'past' } : { time, available: true }
+  const slotList: SlotState[] = slots ?? rules.slots.map(time => (
+    selected.date && isSlotPast(selected.date, time, new Date(), rules.min_lead_minutes) ? { time, available: false, reason: 'past' } : { time, available: true }
   ));
   const timeOk = !!selected.time && slotList.some(sl => sl.time === selected.time && sl.available);
   const openSlots = slotList.filter(sl => sl.available).length;
@@ -185,17 +211,17 @@ export default function BookingPage() {
     (step === 3 && !!selected.date && !dateErr && timeOk) ||
     (step === 4 && selected.name.trim().length >= 2 && emailOk && phoneOk && selected.reason.trim().length >= 3);
 
-  const doctorLabel = selectedDoctor ? `${selectedDoctor.titlePrefix} ${selectedDoctor.name}` : 'Any available doctor';
+  const doctorLabel = selectedDoctor ? `${selectedDoctor.titlePrefix} ${selectedDoctor.name}` : t.any;
 
   const summaryText = [
-    'Hope Clinic Koumé — appointment request',
-    selectedDept && `Service: ${selectedDept.name}`,
-    `Doctor: ${doctorLabel}`,
-    `Date: ${selected.date} at ${selected.time}`,
-    `Name: ${selected.name}`,
-    selected.phone && `Phone: ${selected.phone}`,
-    `Email: ${selected.email}`,
-    `Reason: ${selected.reason}`,
+    t.summaryTitle,
+    selectedDept && `${t.lService}: ${deptName(selectedDept)}`,
+    `${t.lDoctor}: ${doctorLabel}`,
+    `${t.lDate}: ${selected.date} ${t.at} ${selected.time}`,
+    `${t.lName}: ${selected.name}`,
+    selected.phone && `${t.lPhone}: ${selected.phone}`,
+    `${t.lEmail}: ${selected.email}`,
+    `${t.lReason}: ${selected.reason}`,
   ].filter(Boolean).join('\n');
 
   const submit = async () => {
@@ -212,7 +238,7 @@ export default function BookingPage() {
           doctor_id: selectedDoctor?.id, doctor_name: doctorLabel,
           department_id: selectedDept?.isCampaign ? undefined : selectedDept?.id, department_name: selectedDept?.name,
           campaign: selectedDept?.isCampaign ? campaign.campaign_id : undefined,
-          website,
+          website, language: lang,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -224,7 +250,7 @@ export default function BookingPage() {
         setSlotsRefresh(n => n + 1);
         setStep(3);
       }
-      setError(data.error || 'Could not book the appointment. Please check your details.');
+      setError(localizeMessage(lang, data.error || t.errGeneric));
     } catch {
       setOffline(true);
     } finally {
@@ -236,63 +262,64 @@ export default function BookingPage() {
 
   const calEvent: CalendarEvent = {
     reference, date: selected.date, time: selected.time,
-    title: 'Hope Clinic Koumé appointment',
-    details: `Booking reference: ${reference}\nService: ${selectedDept?.name ?? ''}\nDoctor: ${doctorLabel}\nPending confirmation by the clinic. Track it: https://hopeclinic.koume.org/dashboard?ref=${reference}`,
+    title: t.calTitle,
+    details: t.calDetails(reference, deptName(selectedDept), doctorLabel, `https://hopeclinic.koume.org${lp}/dashboard?ref=${reference}`),
     location: CLINIC_LOCATION,
   };
 
   /* ── Success ── */
   if (reference) {
     return (
-      <div className="min-h-screen bg-[#F8FAFF] flex items-center justify-center py-12 px-4">
+      <div className={`min-h-screen bg-[#F8FAFF] flex items-center justify-center py-12 px-4 ${lang === 'fr' ? 'notranslate' : ''}`} translate={lang === 'fr' ? 'no' : undefined}>
         <div className="bg-white rounded-2xl shadow-xl p-8 sm:p-10 max-w-md w-full text-center border border-[#D1DCF5]">
           <div className="w-20 h-20 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-5">
             <CheckCircle className="w-10 h-10 text-green-600" />
           </div>
-          <h1 className="text-3xl font-bold text-[#0F2340] mb-2" style={{ fontFamily: 'Cormorant Garamond, serif' }}>Request received!</h1>
+          <h1 className="text-3xl font-bold text-[#0F2340] mb-2" style={{ fontFamily: 'Cormorant Garamond, serif' }}>{t.received}</h1>
           <p className="text-[#4A5568] mb-5 text-sm">
             {duplicate
-              ? <>You had already booked this slot, so we kept your existing request. </>
+              ? <>{t.dup}</>
               : null}
-            Our team will confirm your appointment by phone or email (<strong>{selected.email}</strong>). Keep your reference to track it.
+            {t.confirmBy1}<strong>{selected.email}</strong>{t.confirmBy2}
           </p>
           <div className="bg-[#0F2340] text-white rounded-xl p-4 mb-5">
-            <p className="text-xs uppercase tracking-widest text-[#D4A017]">Booking reference</p>
+            <p className="text-xs uppercase tracking-widest text-[#D4A017]">{t.refLabel}</p>
             <div className="flex items-center justify-center gap-2 mt-1">
               <span className="text-2xl font-black tracking-wider tabular-nums">{reference}</span>
               <button onClick={() => { navigator.clipboard?.writeText(reference); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
-                className="p-1.5 rounded-md hover:bg-white/10" aria-label="Copy reference">
+                className="p-1.5 rounded-md hover:bg-white/10" aria-label={t.copy}>
                 <Copy className="w-4 h-4" />
               </button>
             </div>
-            {copied && <p className="text-xs text-[#D4A017] mt-1">Copied!</p>}
+            {copied && <p className="text-xs text-[#D4A017] mt-1">{t.copied}</p>}
           </div>
           <div className="bg-[#F8FAFF] rounded-xl p-4 text-left space-y-1.5 mb-6 text-sm">
-            {selectedDept && <p><span className="text-[#8896B3]">Service:</span> <strong>{selectedDept.name}</strong></p>}
-            <p><span className="text-[#8896B3]">Doctor:</span> <strong>{doctorLabel}</strong></p>
-            <p><span className="text-[#8896B3]">Date:</span> <strong>{prettyDate(selected.date)} · {selected.time}</strong></p>
+            {selectedDept && <p><span className="text-[#8896B3]">{t.lService} :</span> <strong>{deptName(selectedDept)}</strong></p>}
+            <p><span className="text-[#8896B3]">{t.lDoctor} :</span> <strong>{doctorLabel}</strong></p>
+            <p><span className="text-[#8896B3]">{t.lDate} :</span> <strong>{prettyDate(selected.date)} · {selected.time}</strong></p>
           </div>
+          <div className="mb-5"><MobileMoneyBox lang={lang} reference={reference} email={selected.email} campaign={Boolean(selectedDept?.isCampaign)} /></div>
           <div className="flex flex-wrap justify-center gap-2 mb-4">
             <a href={googleCalendarUrl(calEvent)} target="_blank" rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 border border-[#D1DCF5] px-3 py-2 rounded-lg text-xs font-semibold text-[#0F2340] hover:border-[#0F2340]">
-              <CalendarPlus className="w-4 h-4" /> Google Calendar
+              <CalendarPlus className="w-4 h-4" /> {lang === 'fr' ? 'Google Agenda' : 'Google Calendar'}
             </a>
             <button onClick={() => downloadIcs(calEvent)}
               className="inline-flex items-center gap-1.5 border border-[#D1DCF5] px-3 py-2 rounded-lg text-xs font-semibold text-[#0F2340] hover:border-[#0F2340]">
               <Download className="w-4 h-4" /> Apple / Outlook
             </button>
-            <a href={waHref(info.whatsapp, `Hello Hope Clinic, I just booked an appointment online. Reference: ${reference} (${selected.date} at ${selected.time}).`)}
+            <a href={waHref(info.whatsapp, t.waMsg(reference, selected.date, selected.time))}
               target="_blank" rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 bg-[#25D366] text-white px-3 py-2 rounded-lg text-xs font-semibold hover:bg-[#1eb957]">
-              <MessageCircle className="w-4 h-4" /> WhatsApp us
+              <MessageCircle className="w-4 h-4" /> {t.waUs}
             </a>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <Link href={`/dashboard?ref=${encodeURIComponent(reference)}`} className="border-2 border-[#0F2340] text-[#0F2340] py-2.5 rounded-xl text-sm font-semibold hover:bg-[#EBF0FB] transition-colors text-center">
-              Track status
+            <Link href={`${lp}/dashboard?ref=${encodeURIComponent(reference)}`} className="border-2 border-[#0F2340] text-[#0F2340] py-2.5 rounded-xl text-sm font-semibold hover:bg-[#EBF0FB] transition-colors text-center">
+              {t.track}
             </Link>
             <button onClick={reset} className="bg-[#0F2340] text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-[#1B3A6B] transition-colors">
-              Book another
+              {t.another}
             </button>
           </div>
         </div>
@@ -301,18 +328,18 @@ export default function BookingPage() {
   }
 
   return (
-    <div className="bg-[#F8FAFF] min-h-screen">
+    <div className={`bg-[#F8FAFF] min-h-screen ${lang === 'fr' ? 'notranslate' : ''}`} translate={lang === 'fr' ? 'no' : undefined}>
       <div className="relative py-14 bg-cover bg-center" style={{ backgroundImage: "url('/images/site/page-booking.webp')" }}>
         <div className="absolute inset-0 bg-[#0F2340]/85" />
         <div className="relative text-center text-white px-4">
-          <span className="text-[#D4A017] font-semibold text-sm uppercase tracking-widest">Online Booking</span>
-          <h1 className="text-3xl sm:text-4xl font-bold mt-1" style={{ fontFamily: 'Cormorant Garamond, serif' }}>Book an Appointment</h1>
-          <p className="text-white/75 text-sm mt-1">No account needed · You&apos;ll get a reference to track your booking</p>
+          <span className="text-[#D4A017] font-semibold text-sm uppercase tracking-widest">{t.kicker}</span>
+          <h1 className="text-3xl sm:text-4xl font-bold mt-1" style={{ fontFamily: 'Cormorant Garamond, serif' }}>{t.title}</h1>
+          <p className="text-white/75 text-sm mt-1">{t.sub}</p>
         </div>
       </div>
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <ol className="flex items-center justify-between mb-8 overflow-x-auto pb-2" aria-label="Booking steps">
+        <ol className="flex items-center justify-between mb-8 overflow-x-auto pb-2" aria-label={t.stepsAria}>
           {steps.map(({ n, label, icon: Icon }, i) => (
             <li key={n} className="flex items-center">
               <div className="flex flex-col items-center">
@@ -331,7 +358,7 @@ export default function BookingPage() {
         <div className="relative bg-white rounded-2xl shadow-md p-6 sm:p-8 border border-[#D1DCF5]">
           {step === 1 && (
             <div>
-              <h2 className="text-xl font-bold text-[#0F2340] mb-4" style={{ fontFamily: 'Cormorant Garamond, serif' }}>What do you need?</h2>
+              <h2 className="text-xl font-bold text-[#0F2340] mb-4" style={{ fontFamily: 'Cormorant Garamond, serif' }}>{t.need}</h2>
               <div className="grid sm:grid-cols-2 gap-3">
                 {deptOptions.map(dept => {
                   const active = selected.department === dept.slug || selected.department === dept.id;
@@ -344,8 +371,8 @@ export default function BookingPage() {
                         {dept.isCampaign ? <Sparkles className="w-5 h-5" /> : <Heart className="w-5 h-5" />}
                       </span>
                       <span className="min-w-0">
-                        <span className={`block font-semibold text-sm ${active ? 'text-[#0F2340]' : 'text-[#1A1A2E]'}`}>{dept.name}</span>
-                        <span className="block text-[#8896B3] text-xs line-clamp-1">{dept.description}</span>
+                        <span className={`block font-semibold text-sm ${active ? 'text-[#0F2340]' : 'text-[#1A1A2E]'}`}>{deptName(dept)}</span>
+                        <span className="block text-[#8896B3] text-xs line-clamp-1">{deptDesc(dept)}</span>
                       </span>
                       {active && <CheckCircle className="w-5 h-5 text-[#0F2340] ml-auto flex-shrink-0" />}
                     </button>
@@ -357,14 +384,14 @@ export default function BookingPage() {
 
           {step === 2 && (
             <div>
-              <h2 className="text-xl font-bold text-[#0F2340] mb-4" style={{ fontFamily: 'Cormorant Garamond, serif' }}>Choose a doctor</h2>
+              <h2 className="text-xl font-bold text-[#0F2340] mb-4" style={{ fontFamily: 'Cormorant Garamond, serif' }}>{t.chooseDoctor}</h2>
               <div className="grid sm:grid-cols-2 gap-4">
                 <button onClick={() => setSelected(s => ({ ...s, doctor: ANY_DOCTOR }))}
                   className={`flex items-center gap-3 p-4 rounded-xl border-2 text-left transition-all ${selected.doctor === ANY_DOCTOR ? 'border-[#0F2340] bg-[#0F2340]/5' : 'border-[#D1DCF5] hover:border-[#0F2340]/50'}`}>
                   <span className="w-14 h-14 rounded-full bg-[#EBF0FB] flex items-center justify-center flex-shrink-0"><User className="w-6 h-6 text-[#0F2340]" /></span>
                   <span>
-                    <span className="block font-semibold text-sm text-[#1A1A2E]">Any available doctor</span>
-                    <span className="block text-xs text-[#8896B3]">Fastest — we assign the right specialist</span>
+                    <span className="block font-semibold text-sm text-[#1A1A2E]">{t.any}</span>
+                    <span className="block text-xs text-[#8896B3]">{t.fastest}</span>
                   </span>
                   {selected.doctor === ANY_DOCTOR && <CheckCircle className="w-5 h-5 text-[#0F2340] ml-auto" />}
                 </button>
@@ -376,8 +403,8 @@ export default function BookingPage() {
                     </span>
                     <span className="flex-1 min-w-0">
                       <span className="block font-semibold text-sm text-[#1A1A2E]">{doctor.titlePrefix} {doctor.name}</span>
-                      <span className="block text-[#8896B3] text-xs truncate">{doctor.specialization}</span>
-                      {doctor.experience > 0 && <span className="block text-[#8896B3] text-xs">{doctor.experience}+ years experience</span>}
+                      <span className="block text-[#8896B3] text-xs truncate">{docSpec(doctor)}</span>
+                      {doctor.experience > 0 && <span className="block text-[#8896B3] text-xs">{t.yearsExp(doctor.experience)}</span>}
                     </span>
                     {selected.doctor === doctor.id && <CheckCircle className="w-5 h-5 text-[#0F2340] flex-shrink-0" />}
                   </button>
@@ -388,35 +415,34 @@ export default function BookingPage() {
 
           {step === 3 && (
             <div>
-              <h2 className="text-xl font-bold text-[#0F2340] mb-4" style={{ fontFamily: 'Cormorant Garamond, serif' }}>Select date &amp; time</h2>
+              <h2 className="text-xl font-bold text-[#0F2340] mb-4" style={{ fontFamily: 'Cormorant Garamond, serif' }}>{t.selectDT}</h2>
               <div className="mb-6">
-                <label htmlFor="bk-date" className="block text-sm font-medium text-[#2D2D2D] mb-2">Date *</label>
+                <label htmlFor="bk-date" className="block text-sm font-medium text-[#2D2D2D] mb-2">{t.dateLbl}</label>
                 <input id="bk-date" type="date" min={minDate} max={maxDate} value={selected.date}
                   onChange={e => { setError(''); setSelected(s => ({ ...s, date: e.target.value })); }}
                   className="w-full sm:w-64 border border-[#D1DCF5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2340]/20 focus:border-[#0F2340] bg-white" />
                 {selectedDept?.isCampaign && (
-                  <p className="mt-2 text-xs text-[#1027C9] flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5" /> Campaign days: {prettyDate(campaign.start_date)} – {prettyDate(campaign.end_date)}</p>
+                  <p className="mt-2 text-xs text-[#1027C9] flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5" /> {t.campaignDays(prettyDate(campaign.start_date), prettyDate(campaign.end_date))}</p>
                 )}
                 {dateErr && (
-                  <p className="mt-2 text-sm text-[#C8102E] flex items-center gap-1.5"><AlertTriangle className="w-4 h-4" /> {dateErr}{isSunday ? ` For emergencies call ${info.emergency_phone}.` : ''}</p>
+                  <p className="mt-2 text-sm text-[#C8102E] flex items-center gap-1.5"><AlertTriangle className="w-4 h-4" /> {dateErr}{isSunday ? t.emergCall(info.emergency_phone) : ''}</p>
                 )}
                 {doctorUnavailable && !dateErr && (
-                  <p className="mt-2 text-sm text-amber-700 flex items-center gap-1.5"><AlertTriangle className="w-4 h-4" /> {doctorLabel} usually consults on {selectedDoctor?.availableDays.join(', ')}. We will propose the closest slot.</p>
+                  <p className="mt-2 text-sm text-amber-700 flex items-center gap-1.5"><AlertTriangle className="w-4 h-4" /> {t.usuallyConsults(doctorLabel, selectedDoctor?.availableDays.join(', ') ?? '')}</p>
                 )}
               </div>
               {selected.date && !dateErr && (
                 <div>
                   <div className="flex items-center justify-between mb-3 gap-2">
-                    <p className="text-sm font-medium text-[#2D2D2D]">Time slot *</p>
+                    <p className="text-sm font-medium text-[#2D2D2D]">{t.timeSlot}</p>
                     <span className="text-xs text-[#8896B3] flex items-center gap-1.5">
-                      {slotsLoading ? <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Checking availability…</> : `${openSlots} slot${openSlots === 1 ? '' : 's'} available`}
+                      {slotsLoading ? <><Loader2 className="w-3.5 h-3.5 animate-spin" /> {t.checking}</> : t.slotsAvail(openSlots)}
                     </span>
                   </div>
-                  <p className="text-xs text-[#8896B3] mb-3">Morning 08:00–12:00 · Afternoon 13:00–17:00</p>
                   <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                     {slotList.map(sl => {
                       const active = selected.time === sl.time;
-                      const label = sl.reason === 'past' ? 'Passed' : sl.reason === 'doctor_busy' ? 'Doctor busy' : sl.reason === 'full' ? 'Full' : sl.left === 1 ? 'Last spot' : '';
+                      const label = sl.reason === 'past' ? t.passed : sl.reason === 'doctor_busy' ? t.busy : sl.reason === 'full' ? t.full : sl.left === 1 ? t.last : '';
                       return (
                         <button key={sl.time} type="button" disabled={!sl.available}
                           onClick={() => { setError(''); setSelected(s => ({ ...s, time: sl.time })); }} aria-pressed={active}
@@ -433,46 +459,46 @@ export default function BookingPage() {
                     })}
                   </div>
                   {!slotsLoading && openSlots === 0 && (
-                    <p className="mt-3 text-sm text-amber-700 flex items-center gap-1.5"><AlertTriangle className="w-4 h-4" /> No slots left on this day. Please choose another date.</p>
+                    <p className="mt-3 text-sm text-amber-700 flex items-center gap-1.5"><AlertTriangle className="w-4 h-4" /> {t.noSlots}</p>
                   )}
                 </div>
               )}
-              {!selected.date && <p className="text-sm text-[#8896B3]">Choose a date to see the available times.</p>}
+              {!selected.date && <p className="text-sm text-[#8896B3]">{t.chooseDate}</p>}
             </div>
           )}
 
           {step === 4 && (
             <div>
-              <h2 className="text-xl font-bold text-[#0F2340] mb-4" style={{ fontFamily: 'Cormorant Garamond, serif' }}>Your details</h2>
+              <h2 className="text-xl font-bold text-[#0F2340] mb-4" style={{ fontFamily: 'Cormorant Garamond, serif' }}>{t.details}</h2>
               <div className="space-y-4">
                 <div aria-hidden className="absolute -left-[9999px] w-px h-px overflow-hidden">
                   <label>Website <input tabIndex={-1} autoComplete="off" value={website} onChange={e => setWebsite(e.target.value)} /></label>
                 </div>
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
-                    <label htmlFor="bk-name" className="block text-sm font-medium text-[#2D2D2D] mb-1.5">Full name *</label>
-                    <input id="bk-name" type="text" autoComplete="name" value={selected.name} onChange={e => setSelected(s => ({ ...s, name: e.target.value }))} placeholder="Your full name"
+                    <label htmlFor="bk-name" className="block text-sm font-medium text-[#2D2D2D] mb-1.5">{t.fullName}</label>
+                    <input id="bk-name" type="text" autoComplete="name" value={selected.name} onChange={e => setSelected(s => ({ ...s, name: e.target.value }))} placeholder={t.fullNamePh}
                       className="w-full border border-[#D1DCF5] rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2340]/20 focus:border-[#0F2340]" />
                   </div>
                   <div>
-                    <label htmlFor="bk-email" className="block text-sm font-medium text-[#2D2D2D] mb-1.5">Email *</label>
-                    <input id="bk-email" type="email" autoComplete="email" value={selected.email} onChange={e => setSelected(s => ({ ...s, email: e.target.value }))} placeholder="your@email.com"
+                    <label htmlFor="bk-email" className="block text-sm font-medium text-[#2D2D2D] mb-1.5">{t.emailLbl}</label>
+                    <input id="bk-email" type="email" autoComplete="email" value={selected.email} onChange={e => setSelected(s => ({ ...s, email: e.target.value }))} placeholder={t.emailPh}
                       className={`w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2340]/20 focus:border-[#0F2340] ${selected.email && !emailOk ? 'border-[#C8102E]' : 'border-[#D1DCF5]'}`} />
-                    {selected.email && !emailOk && <p className="text-xs text-[#C8102E] mt-1">Please enter a valid email</p>}
+                    {selected.email && !emailOk && <p className="text-xs text-[#C8102E] mt-1">{t.emailBad}</p>}
                   </div>
                 </div>
                 <div>
-                  <label htmlFor="bk-phone" className="block text-sm font-medium text-[#2D2D2D] mb-1.5">Phone / WhatsApp</label>
+                  <label htmlFor="bk-phone" className="block text-sm font-medium text-[#2D2D2D] mb-1.5">{t.phoneLbl}</label>
                   <input id="bk-phone" type="tel" autoComplete="tel" value={selected.phone} onChange={e => setSelected(s => ({ ...s, phone: e.target.value }))} placeholder="+237 6XX XX XX XX"
                     className={`w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2340]/20 focus:border-[#0F2340] ${phoneOk ? 'border-[#D1DCF5]' : 'border-[#C8102E]'}`} />
                   {phoneOk
-                    ? <p className="text-xs text-[#8896B3] mt-1">Recommended: we confirm most appointments by phone or WhatsApp.</p>
-                    : <p className="text-xs text-[#C8102E] mt-1">Please enter a valid phone number, or leave it empty</p>}
+                    ? <p className="text-xs text-[#8896B3] mt-1">{t.phoneHint}</p>
+                    : <p className="text-xs text-[#C8102E] mt-1">{t.phoneBad}</p>}
                 </div>
                 <div>
-                  <label htmlFor="bk-reason" className="block text-sm font-medium text-[#2D2D2D] mb-1.5">Reason for visit *</label>
+                  <label htmlFor="bk-reason" className="block text-sm font-medium text-[#2D2D2D] mb-1.5">{t.reasonLbl}</label>
                   <textarea id="bk-reason" rows={4} value={selected.reason} onChange={e => setSelected(s => ({ ...s, reason: e.target.value }))}
-                    placeholder="Briefly describe your symptoms or reason for the appointment..."
+                    placeholder={t.reasonPh}
                     className="w-full border border-[#D1DCF5] rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2340]/20 focus:border-[#0F2340] resize-none" />
                 </div>
               </div>
@@ -481,16 +507,16 @@ export default function BookingPage() {
 
           {step === 5 && (
             <div>
-              <h2 className="text-xl font-bold text-[#0F2340] mb-4" style={{ fontFamily: 'Cormorant Garamond, serif' }}>Confirm your appointment</h2>
+              <h2 className="text-xl font-bold text-[#0F2340] mb-4" style={{ fontFamily: 'Cormorant Garamond, serif' }}>{t.confirmTitle}</h2>
               <dl className="bg-[#F8FAFF] rounded-xl p-6 space-y-3 text-sm mb-6">
                 {([
-                  ['Service', selectedDept?.name],
-                  ['Doctor', doctorLabel],
-                  ['Date', selected.date && new Date(`${selected.date}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })],
-                  ['Time', selected.time],
-                  ['Patient', selected.name],
-                  ['Contact', [selected.email, selected.phone].filter(Boolean).join(' · ')],
-                  ['Reason', selected.reason],
+                  [t.lService, deptName(selectedDept)],
+                  [t.lDoctor, doctorLabel],
+                  [t.lDate, selected.date && prettyDate(selected.date)],
+                  [t.lTime, selected.time],
+                  [t.lPatient, selected.name],
+                  [t.lContact, [selected.email, selected.phone].filter(Boolean).join(' · ')],
+                  [t.lReason, selected.reason],
                 ] as [string, string | undefined][]).filter(([, v]) => v).map(([k, v]) => (
                   <div key={k} className="flex justify-between gap-4 border-b border-[#D1DCF5] last:border-0 pb-3 last:pb-0">
                     <dt className="text-[#8896B3]">{k}</dt>
@@ -501,23 +527,23 @@ export default function BookingPage() {
 
               {offline && (
                 <div role="alert" className="mb-4 bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm">
-                  <p className="font-semibold text-amber-800 flex items-center gap-2"><AlertTriangle className="w-4 h-4" /> Online booking is temporarily unavailable.</p>
-                  <p className="text-amber-800/90 mt-1">Send your request in one tap — your details are already filled in:</p>
+                  <p className="font-semibold text-amber-800 flex items-center gap-2"><AlertTriangle className="w-4 h-4" /> {t.offline1}</p>
+                  <p className="text-amber-800/90 mt-1">{t.offline2}</p>
                   <div className="flex flex-wrap gap-2 mt-3">
                     <a href={waHref(info.whatsapp, summaryText)} target="_blank" rel="noopener noreferrer"
                       className="inline-flex items-center gap-2 bg-[#25D366] text-white px-4 py-2 rounded-lg font-semibold hover:bg-[#1eb957]">
-                      <MessageCircle className="w-4 h-4" /> Send via WhatsApp
+                      <MessageCircle className="w-4 h-4" /> {t.sendWa}
                     </a>
                     <a href={telHref(info.phones[1]?.number ?? info.emergency_phone)}
                       className="inline-flex items-center gap-2 bg-[#0F2340] text-white px-4 py-2 rounded-lg font-semibold hover:bg-[#1B3A6B]">
-                      <Phone className="w-4 h-4" /> Call {info.phones[1]?.number ?? info.emergency_phone}
+                      <Phone className="w-4 h-4" /> {t.call} {info.phones[1]?.number ?? info.emergency_phone}
                     </a>
                   </div>
                 </div>
               )}
 
               <p className="text-[#8896B3] text-xs">
-                Your request will be confirmed by our team. For cancellations, please let us know at least 24 hours in advance.
+                {t.policy}
               </p>
             </div>
           )}
@@ -531,29 +557,29 @@ export default function BookingPage() {
           <div className="flex justify-between mt-8 pt-6 border-t border-[#D1DCF5]">
             {step > 1 ? (
               <button onClick={() => setStep(s => s - 1)} className="flex items-center gap-2 text-[#4A5568] border border-[#D1DCF5] px-5 py-2.5 rounded-xl text-sm font-semibold hover:border-[#0F2340] hover:text-[#0F2340] transition-all">
-                <ArrowLeft className="w-4 h-4" /> Back
+                <ArrowLeft className="w-4 h-4" /> {t.back}
               </button>
             ) : <div />}
 
             {step < 5 ? (
               <button onClick={() => setStep(s => s + 1)} disabled={!canNext}
                 className="flex items-center gap-2 bg-[#0F2340] text-white px-6 py-2.5 rounded-xl text-sm font-semibold hover:bg-[#1B3A6B] transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
-                Next <ArrowRight className="w-4 h-4" />
+                {t.next} <ArrowRight className="w-4 h-4" />
               </button>
             ) : (
               <button onClick={submit} disabled={submitting}
                 className="flex items-center gap-2 bg-green-600 text-white px-6 py-2.5 rounded-xl text-sm font-semibold hover:bg-green-700 transition-colors disabled:opacity-60">
                 {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
-                {submitting ? 'Sending…' : 'Confirm appointment'}
+                {submitting ? t.sending : t.confirmBtn}
               </button>
             )}
           </div>
         </div>
 
         <p className="mt-4 text-center text-sm text-[#8896B3]">
-          Already booked?{' '}
-          <Link href="/dashboard" className="text-[#0F2340] font-semibold hover:underline">Track your appointment</Link>
-          {' '}· Emergency 24/7: <a href={telHref(info.emergency_phone)} className="text-[#C8102E] font-semibold">{info.emergency_phone}</a>
+          {t.already}{' '}
+          <Link href={`${lp}/dashboard`} className="text-[#0F2340] font-semibold hover:underline">{t.trackLink}</Link>
+          {' '}· {t.emergency} <a href={telHref(info.emergency_phone)} className="text-[#C8102E] font-semibold">{info.emergency_phone}</a>
         </p>
       </div>
     </div>

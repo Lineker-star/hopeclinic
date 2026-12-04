@@ -127,7 +127,7 @@ export const DEFAULT_ABOUT: AboutContent = {
 
 /** Keys anyone may read through the public settings endpoint. */
 export const PUBLIC_SETTING_KEYS = [
-  'site_info', 'campaign_popup', 'home_hero', 'home_hero_images', 'home_stats', 'home_about_page',
+  'site_info', 'campaign_popup', 'home_hero', 'home_hero_images', 'home_stats', 'home_about_page', 'payments',
 ] as const;
 export type PublicSettingKey = (typeof PUBLIC_SETTING_KEYS)[number];
 
@@ -152,3 +152,22 @@ export function waHref(number: string, text?: string) {
   const digits = number.replace(/\D/g, '');
   return `https://wa.me/${digits}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
 }
+
+/* ── Mobile money payments (Admin → Payments) ── */
+export interface PaymentsConfig {
+  enabled: boolean;
+  consultation_fee: number;          // XAF, 0 = not shown
+  campaign_fee: number;              // XAF for campaign bookings, 0 = free
+  mtn_number: string;                // MTN Mobile Money number or merchant code
+  mtn_name: string;                  // account name patients will see
+  orange_number: string;             // Orange Money number or merchant code
+  orange_name: string;
+  note_en: string;
+  note_fr: string;
+}
+export const DEFAULT_PAYMENTS: PaymentsConfig = {
+  enabled: false, consultation_fee: 0, campaign_fee: 0,
+  mtn_number: '', mtn_name: 'Hope Clinic Koumé', orange_number: '', orange_name: 'Hope Clinic Koumé',
+  note_en: 'Paying in advance is optional. You can also pay at the clinic.',
+  note_fr: 'Le paiement à l’avance est facultatif. Vous pouvez aussi payer à la clinique.',
+};

@@ -6,6 +6,7 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin, DatabaseNotConfiguredError } from '@/lib/supabase';
 import { getAdminSession, type AdminSession } from './auth';
+import { audit, describeChange } from './audit';
 
 export type Table =
   | 'news_bar'
@@ -106,6 +107,7 @@ export async function insertRow(table: Table, body: Record<string, unknown>) {
   try {
     const { data, error } = await supabaseAdmin.from(table).insert(clean(body, true)).select().single();
     if (error) return dbError(error);
+    await audit('create', table, String((data as { id?: unknown })?.id ?? ''), labelOf(data));
     return NextResponse.json(data, { status: 201 });
   } catch (e) {
     return dbError(e);
@@ -123,6 +125,7 @@ export async function updateRow(table: Table, id: string, body: Record<string, u
       res = await supabaseAdmin.from(table).update(payload).eq('id', id).select().single();
     }
     if (res.error) return dbError(res.error);
+    await audit('update', table, id, [labelOf(res.data), describeChange(body)].filter(Boolean).join(' · '));
     return NextResponse.json(res.data);
   } catch (e) {
     return dbError(e);
@@ -134,8 +137,10 @@ export async function deleteRow(table: Table, id: string) {
   const auth = await requireAdmin();
   if (auth) return auth;
   try {
+    const { data: before } = await supabaseAdmin.from(table).select('*').eq('id', id).maybeSingle();
     const { error } = await supabaseAdmin.from(table).delete().eq('id', id);
     if (error) return dbError(error);
+    await audit('delete', table, id, labelOf(before));
     return NextResponse.json({ success: true });
   } catch (e) {
     return dbError(e);
@@ -165,3 +170,10 @@ export async function parseId(params: Promise<{ id: string }>): Promise<string> 
 }
 
 export const isUuid = (v: unknown) => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+
+/** A readable label for a row in the activity log. */
+function labelOf(row: unknown): string | null {
+  const r = (row ?? {}) as Record<string, unknown>;
+  const v = r.reference_number ?? r.title ?? r.name ?? r.patient_name ?? r.email ?? r.key ?? r.text ?? r.slug;
+  return v ? String(v).slice(0, 120) : null;
+}

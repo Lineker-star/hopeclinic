@@ -2,8 +2,8 @@
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import {
-  DEFAULT_SITE_INFO, DEFAULT_CAMPAIGN, DEFAULT_ABOUT,
-  type SiteInfo, type CampaignConfig, type AboutContent, type PublicSettingKey,
+  DEFAULT_SITE_INFO, DEFAULT_CAMPAIGN, DEFAULT_ABOUT, DEFAULT_PAYMENTS,
+  type SiteInfo, type CampaignConfig, type AboutContent, type PublicSettingKey, type PaymentsConfig,
 } from '@/lib/site-settings';
 
 type SettingsMap = Partial<Record<PublicSettingKey, unknown>>;
@@ -11,7 +11,7 @@ type SettingsMap = Partial<Record<PublicSettingKey, unknown>>;
 // One shared request per page load, however many components ask.
 let cache: Promise<SettingsMap> | null = null;
 const listeners = new Set<(m: SettingsMap) => void>();
-const ALL_KEYS = 'site_info,campaign_popup,home_hero,home_hero_images,home_stats,home_about_page';
+const ALL_KEYS = 'site_info,campaign_popup,home_hero,home_hero_images,home_stats,home_about_page,payments';
 
 function load(force = false): Promise<SettingsMap> {
   if (!cache || force) {
@@ -73,4 +73,9 @@ export function useCampaign(): { campaign: CampaignConfig; ready: boolean } {
 export function useAboutContent(): AboutContent {
   const { map } = useSettingsMap();
   return merge(DEFAULT_ABOUT, map.home_about_page);
+}
+
+export function usePayments(): PaymentsConfig {
+  const { map } = useSettingsMap();
+  return merge(DEFAULT_PAYMENTS, map.payments);
 }

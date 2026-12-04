@@ -1,11 +1,13 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse, after } from 'next/server';
 import { notifyClinicOfBooking, sendBookingReceipt, type BookingInfo } from '@/lib/email';
+import { smsPatient } from '@/lib/sms';
 import { supabaseAdmin } from '@/lib/supabase';
 import { dbError, isUuid } from '@/lib/admin/crud';
 import { generateReference } from '@/lib/utils';
 import { validateAppointment, isHoneypotTripped, str } from '@/lib/validation';
-import { ACTIVE_STATUSES, SLOT_CAPACITY } from '@/lib/booking';
+import { ACTIVE_STATUSES } from '@/lib/booking';
+import { getDayAvailability } from '@/lib/booking-server';
 import { getCampaignServer } from '@/lib/server-content';
 import { clientIp, tooManyRequests } from '@/lib/rate-limit';
 
@@ -56,16 +58,22 @@ export async function POST(req: NextRequest) {
     const mine = sameSlot?.find(r => String(r.patient_email).toLowerCase() === value.patient_email);
     if (mine) return json({ success: true, duplicate: true, reference_number: mine.reference_number, appointment_date: mine.appointment_date, appointment_time: mine.appointment_time }, 200);
 
-    if (doctorId && sameSlot?.some(r => r.doctor_id === doctorId)) {
-      return json({ error: `${doctorLabel || 'This doctor'} is already booked at ${value.appointment_time}. Please choose another time.`, field: 'time' }, 409);
-    }
-    if ((sameSlot?.length ?? 0) >= SLOT_CAPACITY) {
-      return json({ error: `The ${value.appointment_time} slot just filled up. Please choose another time.`, field: 'time' }, 409);
+    // Opening days, closed dates, doctor leave, daily limits, capacity (Admin → Schedule)
+    const day = await getDayAvailability(value.appointment_date, { doctorId, departmentId: isUuid(body.department_id) ? String(body.department_id) : null });
+    if (day.closed) return json({ error: day.message ?? 'This date is not available. Please choose another date.', field: 'date' }, 409);
+    const slot = day.slots.find(s => s.time === value.appointment_time);
+    if (!slot) return json({ error: 'Please choose one of the available time slots.', field: 'time' }, 400);
+    if (!slot.available) {
+      const msg = slot.reason === 'past' ? 'This time has already passed. Please choose a later slot.'
+        : slot.reason === 'doctor_busy' ? `${doctorLabel || 'This doctor'} is already booked at ${value.appointment_time}. Please choose another time.`
+          : `The ${value.appointment_time} slot just filled up. Please choose another time.`;
+      return json({ error: msg, field: 'time' }, 409);
     }
 
     const base: Record<string, unknown> = {
       ...value,
       status: 'PENDING',
+      language: body.language === 'fr' ? 'fr' : 'en',
       notes: notes || null,
       doctor_id: doctorId,
       department_id: isUuid(body.department_id) ? body.department_id : null,
@@ -98,8 +106,9 @@ export async function POST(req: NextRequest) {
       reason: value.reason,
       notes: notes || null,
       campaign: campaign || null,
+      lang: String(base.language),
     };
-    after(async () => { await Promise.all([notifyClinicOfBooking(info), sendBookingReceipt(info)]); });
+    after(async () => { await Promise.all([notifyClinicOfBooking(info), sendBookingReceipt(info), smsPatient('received', info)]); });
     return json({ success: true, ...data }, 201);
   } catch (e) {
     return dbError(e);

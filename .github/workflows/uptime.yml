@@ -1,0 +1,37 @@
+name: Uptime check
+
+# Every 30 minutes GitHub checks that the live site answers. A failed run sends the
+# repository owner an email (GitHub notification settings → Actions → "Send notifications for failed workflows").
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check health and key pages
+        env:
+          SITE: https://hopeclinic.koume.org
+        run: |
+          fail=0
+          check() {
+            code=$(curl -s -o /tmp/body -w '%{http_code}' --max-time 25 --retry 2 --retry-delay 10 "$SITE$1")
+            echo "$1 -> $code"
+            if [ "$code" != "200" ]; then fail=1; fi
+          }
+          check /api/health
+          check /
+          check /booking
+          check /fr/booking
+          check /dashboard
+          check /contact
+          # The health endpoint must also report the database as reachable
+          curl -s --max-time 25 "$SITE/api/health" | tee /tmp/health
+          echo
+          grep -q '"database":"ok"' /tmp/health || { echo "Health check: database not ok"; fail=1; }
+          exit $fail

@@ -42,15 +42,35 @@ Sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD`, then create named accounts unde
 | Homepage / About Page | Hero texts and slides, statistics, mission, vision, story, values |
 | Settings | Phones, WhatsApp, email, address, map position, opening hours, social links (used site-wide) |
 | Departments, Doctors, Staff, Blog, Gallery, Testimonials, Partners, News Bar, Network | Content lists |
-| Appointments | Online bookings: confirm, cancel or complete; contact the patient by call, WhatsApp or email; keep notes; export CSV |
+| Appointments | Online bookings: confirm, cancel or complete; contact the patient by call, WhatsApp or email; keep notes; payment, language, reminder and feedback details; export CSV |
+| Reception Calendar | Day and week view of bookings with one-click Confirm, Seen, No-show and Paid, plus a printable daily list (`/admin-hck-2025/print/day?date=YYYY-MM-DD`) |
+| Schedule | What patients can book: opening days, time slots, patients per slot, daily and per-service limits, closed days (holidays), doctor leave, booking window and minimum notice. A preview shows a day's availability |
+| Statistics | Bookings per day, by status and by service; no-show and cancellation rates; campaign, French-language and reminder counts; average patient rating; payments received |
+| Payments | Mobile money numbers (MTN MoMo, Orange Money) and fees shown to patients after booking, and payments patients report (confirm them in your MoMo account, then **Mark paid**). The website never takes money itself |
+| Security | Two-step sign-in (authenticator app), run the daily job by hand, download backups, activity log of every admin change |
 | Messages | Contact form messages and newsletter subscribers |
 
 To preview the campaign pop-up at any time, open `/?campaign_preview=1`.
 
+## Daily job, reminders and backups
+
+Vercel Cron calls `/api/cron/daily` every day at 17:00 Bertoua time (`vercel.json`). It:
+
+1. sends a reminder email (and SMS, if configured) for every active appointment tomorrow, once per appointment;
+2. saves a JSON backup of all tables (without password hashes or 2FA secrets) to the private Supabase bucket `hope-clinic-backups`, keeping 30 days.
+
+Set `CRON_SECRET` in Vercel to lock the endpoint to Vercel Cron. An admin can also run either step from Admin → Security.
+
+When an appointment is marked **Seen** (Completed), the patient gets a feedback email. Ratings of 4–5 with a comment, where the patient agrees, arrive as hidden testimonials ready to approve.
+
+## SMS and WhatsApp
+
+`src/lib/sms.ts` sends booking, status and reminder texts in the patient's language through Africa's Talking or Twilio (SMS or WhatsApp). Nothing is sent until the provider variables in `.env.example` are set in Vercel. Every attempt is logged in `email_log` with kind `sms:*`.
+
 ## Patients
 
 - **Booking** (`/booking`): no account needed. The patient gets a reference such as `HC-261203-AB12`. Prefill links work: `/booking?doctor=<id>`, `/booking?department=<slug>`, `/booking?campaign=<campaign_id>`.
-- **Availability:** the time picker shows live availability. Each 30-minute slot takes up to 3 bookings (`SLOT_CAPACITY` in `src/lib/booking.ts`), and a named doctor can't be double-booked. Slots in the past, or starting within the next 30 minutes, are hidden; all times are clinic time (Africa/Douala). Sundays are closed, bookings open up to 90 days ahead, and campaign bookings are limited to the campaign days. The server re-checks all of this, so two people can't take the last spot at once, and a double-clicked or resubmitted booking returns the existing reference.
+- **Availability:** the time picker shows live availability. Slots, capacity, closed days, doctor leave and daily limits come from Admin → Schedule (defaults in `src/lib/booking.ts`), and a named doctor can't be double-booked. Slots in the past, or starting within the minimum notice, are hidden; all times are clinic time (Africa/Douala). Campaign bookings are limited to the campaign days. The server re-checks all of this, so two people can't take the last spot at once, and a double-clicked or resubmitted booking returns the existing reference.
 - **Tracking** (`/dashboard`): the patient enters the reference and email to see the booking status. From there they can add the appointment to Google, Apple or Outlook calendar, or cancel it. A cancellation frees the slot, is noted in the admin notes, and emails the clinic.
 - **Abuse protection:** a hidden honeypot field, plus per-IP rate limits on booking, tracking and cancelling.
 
@@ -71,9 +91,19 @@ Resend's test sender (`onboarding@resend.dev`) can only deliver to the email of 
 
 Content is written in English. The language switcher (`/fr/...`, `/es/...`, and so on) translates pages automatically with Google's website translator.
 
+The booking flow, the appointment tracker, the feedback page, all patient emails and texts, and the service and doctor names are written properly in French (`src/lib/i18n-booking.ts`, `src/lib/fr-content.ts`, `src/lib/email.ts`). The patient's language is saved with the booking, so every later email and reminder uses it.
+
+## Tests, monitoring and offline
+
+- `npm test` runs unit tests for booking rules, calendar files, French messages, phone numbers and SMS texts (`tests/`). CI runs them on every push.
+- `.github/workflows/uptime.yml` checks the live site every 30 minutes. A failure emails the repository owner.
+- `public/sw.js` keeps the last pages a visitor opened and shows `public/offline.html` (phone numbers and address) without a connection. It never caches the admin area or the API.
+- Google Business Profile content: `docs/google-business-profile.md`.
+
 ## Security notes
 
 - The server uses the new Supabase `sb_secret_…` key and the browser uses the `sb_publishable_…` key. Turn off the legacy JWT-based keys in Supabase (Project Settings → API Keys), because an old legacy service key is visible in this repository's git history.
 - Only the secret key can write. API routes validate input and check the admin session before every write. The publishable key can read only published content (see `supabase/migrations`).
+- Admins can turn on two-step sign-in (Admin → Security). A super admin can reset it for another admin. Every sign-in and every change is recorded in the activity log.
 - Admin sessions are signed with `ADMIN_JWT_SECRET`, or with a key derived from `SUPABASE_SERVICE_ROLE_KEY` when that isn't set.
 - `supabase/content/` holds one-off content updates, such as the December 2026 image and campaign refresh.

@@ -80,8 +80,16 @@ export const emailStatus = () => ({ configured: isEmailConfigured(), patientEmai
 
 const e = (v: unknown) => escapeHtml(String(v ?? ''));
 
-function layout(title: string, body: string) {
-  return `<!doctype html><html><body style="margin:0;background:#F0F4FF;font-family:Arial,Helvetica,sans-serif;color:#1A1A2E">
+type Lang = 'en' | 'fr';
+const langOf = (b: { lang?: string | null }): Lang => (b.lang === 'fr' ? 'fr' : 'en');
+const prefix = (lang: Lang) => (lang === 'fr' ? '/fr' : '');
+const MAP_URL = 'https://www.google.com/maps/search/?api=1&query=4.5753,13.6856';
+
+function layout(title: string, body: string, lang: Lang = 'en') {
+  const foot = lang === 'fr'
+    ? 'Hope Clinic Koumé · Koumé-Bonis, Bertoua, Cameroun · Urgences 24h/24 : +237 650 441 422'
+    : 'Hope Clinic Koumé · Koumé-Bonis, Bertoua, Cameroon · Emergency 24/7: +237 650 441 422';
+  return `<!doctype html><html lang="${lang}"><body style="margin:0;background:#F0F4FF;font-family:Arial,Helvetica,sans-serif;color:#1A1A2E">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:24px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:14px;overflow:hidden">
 <tr><td style="background:#0F2340;padding:18px 24px;color:#ffffff">
@@ -90,7 +98,7 @@ function layout(title: string, body: string) {
 </td></tr>
 <tr><td style="padding:22px 24px;font-size:14px;line-height:1.6">${body}</td></tr>
 <tr><td style="padding:14px 24px;background:#F8FAFF;font-size:12px;color:#8896B3">
-  Hope Clinic Koumé · Koumé-Bonis, Bertoua, Cameroon · Emergency 24/7: +237 650 441 422<br>
+  ${foot}<br>
   <a href="${SITE}" style="color:#1B3A6B">${SITE.replace(/^https?:\/\//, '')}</a>
 </td></tr></table></td></tr></table></body></html>`;
 }
@@ -105,9 +113,9 @@ function rows(pairs: [string, unknown][]) {
 const textRows = (pairs: [string, unknown][]) =>
   pairs.filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== '').map(([k, v]) => `${k}: ${v}`).join('\n');
 
-const prettyDate = (d: string) => {
+const prettyDate = (d: string, lang: Lang = 'en') => {
   const date = new Date(`${d}T12:00:00`);
-  return Number.isNaN(date.getTime()) ? d : date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  return Number.isNaN(date.getTime()) ? d : date.toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 };
 
 export interface BookingInfo {
@@ -120,10 +128,67 @@ export interface BookingInfo {
   reason?: string | null;
   notes?: string | null;
   campaign?: string | null;
+  lang?: string | null;
 }
 
 const button = (href: string, label: string, color = '#0F2340') =>
   `<a href="${href}" style="display:inline-block;background:${color};color:#ffffff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:bold;margin:4px 6px 4px 0">${e(label)}</a>`;
+
+/* Patient-facing wording, English and French */
+const T = {
+  en: {
+    ref: 'Reference', date: 'Date', time: 'Time', details: 'Details', address: 'Address',
+    dear: (n: string) => `Dear ${n},`,
+    track: 'Track my appointment', view: 'View my appointment', change: 'Change or cancel', map: 'Directions', calendar: 'Add to calendar',
+    receiptSubject: (r: string) => `We received your appointment request — ${r}`,
+    receiptTitle: 'Appointment request received',
+    receiptBody: 'Thank you for choosing Hope Clinic Koumé. We have received your request and our team will contact you to <strong>confirm</strong> it.',
+    receiptNote: 'For emergencies, call +237 650 441 422 (24/7). To change or cancel, use the button above, reply to this email, or WhatsApp us with your reference.',
+    status: {
+      CONFIRMED: { title: 'Your appointment is confirmed', line: 'Your appointment is <strong>confirmed</strong>. Please arrive 15 minutes early and bring any previous medical records.' },
+      CANCELLED: { title: 'Your appointment was cancelled', line: 'Your appointment has been <strong>cancelled</strong>. You can book a new one at any time on our website.' },
+      RESCHEDULED: { title: 'Your appointment was rescheduled', line: 'Your appointment has been <strong>rescheduled</strong>. The new date and time are below.' },
+    } as Record<string, { title: string; line: string }>,
+    reminderSubject: (d: string, t: string) => `Reminder: your appointment tomorrow at ${t} — ${d}`,
+    reminderTitle: 'See you tomorrow',
+    reminderBody: (t: string) => `This is a reminder of your appointment at Hope Clinic Koumé <strong>tomorrow at ${t}</strong>. Please arrive 15 minutes early with your previous medical records and any medicines you are taking.`,
+    reminderPending: 'Your request is still being confirmed by our team. If we have not called you yet, you can still come at this time, or contact us to confirm.',
+    reminderCant: 'Can’t come? Please cancel or change it so another patient can take the slot.',
+    addressValue: 'Koumé-Bonis, opposite the Technical Inspection centre, Bertoua',
+    feedbackSubject: 'How was your visit to Hope Clinic Koumé?',
+    feedbackTitle: 'How was your visit?',
+    feedbackBody: 'Thank you for trusting Hope Clinic Koumé. Your opinion helps us care better for every patient. It takes less than a minute:',
+    feedbackButton: 'Rate my visit',
+    stars: 'Tap a rating:',
+  },
+  fr: {
+    ref: 'Référence', date: 'Date', time: 'Heure', details: 'Détails', address: 'Adresse',
+    dear: (n: string) => `Bonjour ${n},`,
+    track: 'Suivre mon rendez-vous', view: 'Voir mon rendez-vous', change: 'Modifier ou annuler', map: 'Itinéraire', calendar: 'Ajouter au calendrier',
+    receiptSubject: (r: string) => `Nous avons reçu votre demande de rendez-vous — ${r}`,
+    receiptTitle: 'Demande de rendez-vous reçue',
+    receiptBody: 'Merci d’avoir choisi Hope Clinic Koumé. Nous avons bien reçu votre demande et notre équipe vous contactera pour la <strong>confirmer</strong>.',
+    receiptNote: 'En cas d’urgence, appelez le +237 650 441 422 (24h/24). Pour modifier ou annuler, utilisez le bouton ci-dessus, répondez à cet e-mail ou écrivez-nous sur WhatsApp avec votre référence.',
+    status: {
+      CONFIRMED: { title: 'Votre rendez-vous est confirmé', line: 'Votre rendez-vous est <strong>confirmé</strong>. Merci d’arriver 15 minutes à l’avance avec vos anciens documents médicaux.' },
+      CANCELLED: { title: 'Votre rendez-vous a été annulé', line: 'Votre rendez-vous a été <strong>annulé</strong>. Vous pouvez en prendre un nouveau à tout moment sur notre site.' },
+      RESCHEDULED: { title: 'Votre rendez-vous a été déplacé', line: 'Votre rendez-vous a été <strong>déplacé</strong>. La nouvelle date et l’heure figurent ci-dessous.' },
+    } as Record<string, { title: string; line: string }>,
+    reminderSubject: (d: string, t: string) => `Rappel : votre rendez-vous demain à ${t} — ${d}`,
+    reminderTitle: 'À demain',
+    reminderBody: (t: string) => `Nous vous rappelons votre rendez-vous à Hope Clinic Koumé <strong>demain à ${t}</strong>. Merci d’arriver 15 minutes à l’avance avec vos anciens documents médicaux et les médicaments que vous prenez.`,
+    reminderPending: 'Votre demande est encore en cours de confirmation par notre équipe. Si nous ne vous avons pas encore appelé, vous pouvez venir à cette heure ou nous contacter pour confirmer.',
+    reminderCant: 'Vous ne pouvez pas venir ? Merci d’annuler ou de modifier pour libérer la place pour un autre patient.',
+    addressValue: 'Koumé-Bonis, en face du centre de contrôle technique, Bertoua',
+    feedbackSubject: 'Comment s’est passée votre visite à Hope Clinic Koumé ?',
+    feedbackTitle: 'Comment s’est passée votre visite ?',
+    feedbackBody: 'Merci de votre confiance. Votre avis nous aide à mieux soigner chaque patient. Cela prend moins d’une minute :',
+    feedbackButton: 'Donner mon avis',
+    stars: 'Choisissez une note :',
+  },
+};
+
+const trackUrl = (b: BookingInfo) => `${SITE}${prefix(langOf(b))}/dashboard?ref=${encodeURIComponent(b.reference_number)}`;
 
 /** New booking → clinic inbox (reply goes straight to the patient). */
 export async function notifyClinicOfBooking(b: BookingInfo) {
@@ -137,6 +202,7 @@ export async function notifyClinicOfBooking(b: BookingInfo) {
     ['Time', b.appointment_time],
     ['Details', b.notes],
     ['Reason', b.reason],
+    ['Language', langOf(b) === 'fr' ? 'French' : 'English'],
   ];
   const phone = (b.patient_phone ?? '').replace(/[^\d+]/g, '');
   const actions = [
@@ -156,44 +222,75 @@ export async function notifyClinicOfBooking(b: BookingInfo) {
 /** New booking → patient receipt with tracking link (only with a verified sender domain). */
 export async function sendBookingReceipt(b: BookingInfo) {
   if (!canEmailPatients()) return;
-  const track = `${SITE}/dashboard?ref=${encodeURIComponent(b.reference_number)}`;
+  const lang = langOf(b); const t = T[lang];
   const pairs: [string, unknown][] = [
-    ['Reference', b.reference_number],
-    ['Date', prettyDate(b.appointment_date)],
-    ['Time', b.appointment_time],
-    ['Details', b.notes],
+    [t.ref, b.reference_number],
+    [t.date, prettyDate(b.appointment_date, lang)],
+    [t.time, b.appointment_time],
+    [t.details, b.notes],
   ];
   await sendEmail({
     to: [b.patient_email],
     replyTo: clinicInboxes()[0],
     tag: 'booking_receipt',
-    subject: `We received your appointment request — ${b.reference_number}`,
-    html: layout('Appointment request received', `<p>Dear ${e(b.patient_name)},</p><p>Thank you for choosing Hope Clinic Koumé. We have received your request and our team will contact you to <strong>confirm</strong> it.</p>${rows(pairs)}<p>${button(track, 'Track my appointment')}</p><p style="color:#8896B3;font-size:12px">For emergencies, call +237 650 441 422 (24/7). To change or cancel, reply to this email or WhatsApp us with your reference.</p>`),
-    text: `Dear ${b.patient_name},\n\nWe received your appointment request.\n\n${textRows(pairs)}\n\nTrack it: ${track}\nEmergency 24/7: +237 650 441 422`,
+    subject: t.receiptSubject(b.reference_number),
+    html: layout(t.receiptTitle, `<p>${e(t.dear(b.patient_name))}</p><p>${t.receiptBody}</p>${rows(pairs)}<p>${button(trackUrl(b), t.track)}</p><p style="color:#8896B3;font-size:12px">${t.receiptNote}</p>`, lang),
+    text: `${t.dear(b.patient_name)}\n\n${t.receiptBody.replace(/<[^>]+>/g, '')}\n\n${textRows(pairs)}\n\n${t.track}: ${trackUrl(b)}`,
   });
 }
 
-const STATUS_COPY: Record<string, { title: string; line: string }> = {
-  CONFIRMED: { title: 'Your appointment is confirmed', line: 'Your appointment is <strong>confirmed</strong>. Please arrive 15 minutes early and bring any previous medical records.' },
-  CANCELLED: { title: 'Your appointment was cancelled', line: 'Your appointment has been <strong>cancelled</strong>. You can book a new one at any time on our website.' },
-  RESCHEDULED: { title: 'Your appointment was rescheduled', line: 'Your appointment has been <strong>rescheduled</strong>. The new date and time are below.' },
-};
-
 /** Admin changed the status → tell the patient (only with a verified sender domain). */
 export async function sendStatusUpdate(b: BookingInfo & { status: string }) {
-  const copy = STATUS_COPY[b.status];
+  const lang = langOf(b); const t = T[lang];
+  const copy = t.status[b.status];
   if (!copy || !canEmailPatients()) return;
-  const track = `${SITE}/dashboard?ref=${encodeURIComponent(b.reference_number)}`;
-  const pairs: [string, unknown][] = [['Reference', b.reference_number], ['Date', prettyDate(b.appointment_date)], ['Time', b.appointment_time]];
+  const pairs: [string, unknown][] = [[t.ref, b.reference_number], [t.date, prettyDate(b.appointment_date, lang)], [t.time, b.appointment_time]];
   await sendEmail({
     to: [b.patient_email],
     replyTo: clinicInboxes()[0],
     tag: `status_${b.status.toLowerCase()}`,
     subject: `${copy.title} — ${b.reference_number}`,
-    html: layout(copy.title, `<p>Dear ${e(b.patient_name)},</p><p>${copy.line}</p>${rows(pairs)}<p>${button(track, 'View my appointment')}</p>`),
-    text: `Dear ${b.patient_name},\n\n${copy.line.replace(/<[^>]+>/g, '')}\n\n${textRows(pairs)}\n\n${track}`,
+    html: layout(copy.title, `<p>${e(t.dear(b.patient_name))}</p><p>${copy.line}</p>${rows(pairs)}<p>${button(trackUrl(b), t.view)}</p>`, lang),
+    text: `${t.dear(b.patient_name)}\n\n${copy.line.replace(/<[^>]+>/g, '')}\n\n${textRows(pairs)}\n\n${trackUrl(b)}`,
   });
 }
+
+/** Day-before reminder (patient). Returns true when Resend accepted it. */
+export async function sendReminder(b: BookingInfo & { status: string; calendarUrl?: string }) {
+  if (!canEmailPatients()) return false;
+  const lang = langOf(b); const t = T[lang];
+  const pairs: [string, unknown][] = [
+    [t.ref, b.reference_number], [t.date, prettyDate(b.appointment_date, lang)], [t.time, b.appointment_time],
+    [t.address, t.addressValue], [t.details, b.notes],
+  ];
+  const pendingNote = b.status === 'PENDING' ? `<p style="background:#FEF3C7;border-radius:8px;padding:10px 12px;color:#92400E">${t.reminderPending}</p>` : '';
+  return sendEmail({
+    to: [b.patient_email],
+    replyTo: clinicInboxes()[0],
+    tag: 'reminder',
+    subject: t.reminderSubject(b.reference_number, b.appointment_time),
+    html: layout(t.reminderTitle, `<p>${e(t.dear(b.patient_name))}</p><p>${t.reminderBody(e(b.appointment_time))}</p>${pendingNote}${rows(pairs)}<p>${button(MAP_URL, t.map, '#1B3A6B')}${b.calendarUrl ? button(b.calendarUrl, t.calendar, '#1B3A6B') : ''}</p><p style="font-size:13px">${t.reminderCant}</p><p>${button(trackUrl(b), t.change, '#C8102E')}</p>`, lang),
+    text: `${t.dear(b.patient_name)}\n\n${t.reminderBody(b.appointment_time).replace(/<[^>]+>/g, '')}\n\n${textRows(pairs)}\n\n${t.change}: ${trackUrl(b)}\n${t.map}: ${MAP_URL}`,
+  });
+}
+
+/** After a completed visit → ask the patient for a rating. Returns true when accepted. */
+export async function sendFeedbackRequest(b: BookingInfo & { token: string }) {
+  if (!canEmailPatients()) return false;
+  const lang = langOf(b); const t = T[lang];
+  const link = (stars?: number) => `${SITE}${prefix(lang)}/feedback?ref=${encodeURIComponent(b.reference_number)}&t=${encodeURIComponent(b.token)}${stars ? `&rating=${stars}` : ''}`;
+  const starLinks = [1, 2, 3, 4, 5].map(n =>
+    `<a href="${link(n)}" style="display:inline-block;text-decoration:none;font-size:28px;color:#D4A017;margin:0 3px" aria-label="${n}/5">${'★'.repeat(1)}<span style="display:block;font-size:11px;color:#8896B3;text-align:center">${n}</span></a>`).join('');
+  return sendEmail({
+    to: [b.patient_email],
+    replyTo: clinicInboxes()[0],
+    tag: 'feedback_request',
+    subject: t.feedbackSubject,
+    html: layout(t.feedbackTitle, `<p>${e(t.dear(b.patient_name))}</p><p>${t.feedbackBody}</p><p style="font-size:13px;color:#8896B3;margin-bottom:4px">${t.stars}</p><p style="margin-top:0">${starLinks}</p><p>${button(link(), t.feedbackButton)}</p>`, lang),
+    text: `${t.dear(b.patient_name)}\n\n${t.feedbackBody}\n\n${link()}`,
+  });
+}
+
 
 /** Patient cancelled online → clinic inbox, so the slot can be offered to someone else. */
 export async function notifyClinicOfCancellation(b: BookingInfo & { cancel_reason?: string | null }) {
@@ -223,5 +320,40 @@ export async function notifyClinicOfMessage(m: { name: string; email: string; ph
     subject: `Website message: ${m.subject || 'General Inquiry'} — ${m.name}`,
     html: layout('New website message', `${rows(pairs)}<p>${button(`${SITE}/admin-hck-2025/dashboard/contact`, 'Open messages')}</p>`),
     text: `New website message\n\n${textRows(pairs)}`,
+  });
+}
+
+/** Patient left feedback → clinic inbox (low ratings flagged). */
+export async function notifyClinicOfFeedback(f: { reference_number: string; patient_name: string; patient_email: string; rating: number; comment?: string | null; publish: boolean }) {
+  if (!isEmailConfigured()) return;
+  const stars = '★'.repeat(f.rating) + '☆'.repeat(5 - f.rating);
+  const pairs: [string, unknown][] = [
+    ['Reference', f.reference_number], ['Patient', f.patient_name], ['Rating', `${stars} (${f.rating}/5)`],
+    ['Comment', f.comment], ['May be published', f.publish ? 'Yes (waiting for approval in Testimonials)' : 'No'],
+  ];
+  await sendEmail({
+    to: clinicInboxes(),
+    replyTo: f.patient_email,
+    tag: 'feedback_received',
+    subject: `${f.rating <= 2 ? '⚠️ Low rating' : 'Patient feedback'} ${f.rating}/5 — ${f.patient_name} (${f.reference_number})`,
+    html: layout('Patient feedback', `${f.rating <= 2 ? '<p style="color:#C8102E"><strong>This patient was not satisfied. Consider calling them.</strong></p>' : ''}${rows(pairs)}<p>${button(`${SITE}/admin-hck-2025/dashboard/testimonials`, 'Open testimonials')}</p>`),
+    text: `Patient feedback\n\n${textRows(pairs)}`,
+  });
+}
+
+/** Clinic: a patient says they paid by mobile money — check it in the MoMo / Orange Money account. */
+export async function notifyClinicOfPayment(p: { reference_number: string; patient_name: string; patient_email: string; method: string; transaction_id: string; amount?: number | null; appointment_date: string }) {
+  if (!isEmailConfigured()) return;
+  const pairs: [string, unknown][] = [
+    ['Reference', p.reference_number], ['Patient', p.patient_name], ['Visit date', p.appointment_date],
+    ['Method', p.method], ['Transaction ID', p.transaction_id], ['Amount stated', p.amount ? `${p.amount} XAF` : null],
+  ];
+  await sendEmail({
+    to: clinicInboxes(),
+    replyTo: p.patient_email,
+    tag: 'payment_reported',
+    subject: `Mobile money payment to check — ${p.patient_name} (${p.reference_number})`,
+    html: layout('Payment reported', `<p>The patient says they paid. Check the transaction in your ${p.method} account, then mark it paid in the admin.</p>${rows(pairs)}<p>${button(`${SITE}/admin-hck-2025/dashboard/payments`, 'Open payments')}</p>`),
+    text: `Payment reported — check it in your ${p.method} account\n\n${textRows(pairs)}`,
   });
 }

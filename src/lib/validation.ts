@@ -1,5 +1,4 @@
 import { isValidEmail } from './utils';
-import { TIME_SLOTS, dateProblem, isSlotPast } from './booking';
 
 export const str = (v: unknown, max = 500) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
@@ -13,10 +12,10 @@ export function validateAppointment(b: Record<string, unknown>) {
   const reason = str(b.reason, 2000);
   if (patient_name.length < 2) errors.push('Please enter your full name');
   if (!isValidEmail(patient_email)) errors.push('Please enter a valid email address');
-  const dateErr = dateProblem(appointment_date);
-  if (dateErr) errors.push(dateErr);
-  if (!(TIME_SLOTS as readonly string[]).includes(appointment_time)) errors.push('Please choose a time slot');
-  else if (!dateErr && isSlotPast(appointment_date, appointment_time)) errors.push('This time has already passed. Please choose a later slot');
+  // Format only here; opening days, closed dates and slot rules are checked
+  // against Admin → Schedule by the booking endpoint (getDayAvailability).
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(appointment_date) || Number.isNaN(new Date(`${appointment_date}T12:00:00Z`).getTime())) errors.push('Please choose a date');
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(appointment_time)) errors.push('Please choose a time slot');
   if (patient_phone && patient_phone.replace(/\D/g, '').length < 6) errors.push('Please enter a valid phone number, or leave it empty');
   if (reason.length < 3) errors.push('Please describe the reason for your visit');
   return {
