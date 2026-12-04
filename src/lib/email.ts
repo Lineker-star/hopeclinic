@@ -27,18 +27,20 @@ export const canEmailPatients = () => isEmailConfigured() && !/resend\.dev/i.tes
 const clinicInboxes = () =>
   (process.env.BOOKING_NOTIFY_EMAIL || 'hopeclinicbertoua@gmail.com').split(',').map(s => s.trim()).filter(Boolean);
 
-interface SendArgs { to: string[]; subject: string; html: string; text: string; replyTo?: string; tag?: string }
+interface SendArgs { to: string[]; cc?: string[]; subject: string; html: string; text: string; replyTo?: string; tag?: string }
 
-export async function sendEmail({ to, subject, html, text, replyTo, tag }: SendArgs): Promise<boolean> {
+export async function sendEmail({ to, cc, subject, html, text, replyTo, tag }: SendArgs): Promise<boolean> {
   const key = process.env.RESEND_API_KEY;
   if (!key || to.length === 0) return false;
   const from = sender();
+  const logTo = cc?.length ? [...to, ...cc.map(c => `cc:${c}`)] : to;
   try {
     const res = await fetch(RESEND_URL, {
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         from, to, subject, html, text,
+        ...(cc?.length ? { cc } : {}),
         ...(replyTo ? { reply_to: replyTo } : {}),
         ...(tag ? { tags: [{ name: 'type', value: tag }] } : {}),
       }),
@@ -47,17 +49,17 @@ export async function sendEmail({ to, subject, html, text, replyTo, tag }: SendA
     const raw = await res.text();
     if (!res.ok) {
       console.error(`[email] Resend rejected "${subject}": ${res.status} ${raw.slice(0, 300)}`);
-      await logEmail({ kind: tag, subject, to, from, ok: false, status: res.status, error: raw.slice(0, 500) });
+      await logEmail({ kind: tag, subject, to: logTo, from, ok: false, status: res.status, error: raw.slice(0, 500) });
       return false;
     }
     let id: string | undefined;
     try { id = (JSON.parse(raw) as { id?: string }).id; } catch { /* ignore */ }
-    await logEmail({ kind: tag, subject, to, from, ok: true, status: res.status, id });
+    await logEmail({ kind: tag, subject, to: logTo, from, ok: true, status: res.status, id });
     return true;
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     console.error('[email] send failed:', msg);
-    await logEmail({ kind: tag, subject, to, from, ok: false, error: msg.slice(0, 500) });
+    await logEmail({ kind: tag, subject, to: logTo, from, ok: false, error: msg.slice(0, 500) });
     return false;
   }
 }
@@ -129,6 +131,8 @@ export interface BookingInfo {
   notes?: string | null;
   campaign?: string | null;
   lang?: string | null;
+  /** Clinic copy only: which doctor was emailed about this booking. */
+  doctor_notified?: string | null;
 }
 
 const button = (href: string, label: string, color = '#0F2340') =>
@@ -203,6 +207,7 @@ export async function notifyClinicOfBooking(b: BookingInfo) {
     ['Details', b.notes],
     ['Reason', b.reason],
     ['Language', langOf(b) === 'fr' ? 'French' : 'English'],
+    ['Doctor notified', b.doctor_notified],
   ];
   const phone = (b.patient_phone ?? '').replace(/[^\d+]/g, '');
   const actions = [
@@ -386,8 +391,12 @@ export async function notifyDoctor(to: string, doctorName: string, kind: DoctorN
     ['Cancellation reason', b.cancel_reason],
     ['Patient language', langOf(b) === 'fr' ? 'French' : 'English'],
   ];
+  // New bookings and patient cancellations already reach the clinic in their own email.
+  const copyClinic = kind !== 'new' && kind !== 'cancelled_by_patient';
+  const cc = copyClinic ? clinicInboxes().filter(c => c.toLowerCase() !== to.toLowerCase()) : [];
   await sendEmail({
     to: [to],
+    cc,
     replyTo: clinicInboxes()[0],
     tag: `doctor_${kind}`,
     subject: `${title}: ${b.appointment_date} ${b.appointment_time} — ${b.patient_name} (${b.reference_number})`,

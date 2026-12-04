@@ -53,7 +53,7 @@ export async function PUT(req: NextRequest, { params }: { params: Params }) {
     appointment_time: String(row.appointment_time ?? '').slice(0, 5),
     lang: (row.language as string | null) ?? 'en',
     reason: (row.reason as string | null) ?? null,
-    campaign: /Campaign:s*(S+)/i.exec(String(row.notes ?? ''))?.[1] ?? null,
+    campaign: /Campaign:\s*(\S+)/i.exec(String(row.notes ?? ''))?.[1] ?? null,
   };
   const doctorNow = (row.doctor_id as string | null) ?? null;
   const doctorBefore = (before.doctor_id as string | null) ?? null;

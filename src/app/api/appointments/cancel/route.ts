@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
       patient_phone: appt.patient_phone as string | null, appointment_date: String(appt.appointment_date), appointment_time: String(appt.appointment_time).slice(0, 5), lang: appt.language as string | null,
     };
     after(async () => { await Promise.all([notifyClinicOfCancellation({ ...info, cancel_reason: reason || null }), sendStatusUpdate({ ...info, status: 'CANCELLED' }),
-      emailDoctor(appt.doctor_id as string | null, 'cancelled_by_patient', { ...info, reason: appt.reason as string | null, campaign: /Campaign:s*(S+)/i.exec(String(appt.notes ?? ''))?.[1] ?? null, cancel_reason: reason || null }),
+      emailDoctor(appt.doctor_id as string | null, 'cancelled_by_patient', { ...info, reason: appt.reason as string | null, campaign: /Campaign:\s*(\S+)/i.exec(String(appt.notes ?? ''))?.[1] ?? null, cancel_reason: reason || null }),
     ]); });
     return json({ success: true, status: 'CANCELLED' });
   } catch (e) {

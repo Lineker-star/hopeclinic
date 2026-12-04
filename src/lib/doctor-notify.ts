@@ -17,8 +17,14 @@ export async function doctorContact(doctorId: string | null | undefined): Promis
   }
 }
 
-/** Email the booked doctor, if they have an address. Never throws. */
-export async function emailDoctor(doctorId: string | null | undefined, kind: DoctorNotice, b: BookingInfo & { cancel_reason?: string | null }) {
+/**
+ * Email the booked doctor, if they have an address. Never throws.
+ * Returns a line for the clinic's own notice, e.g. "Dr. Enoh (emailed)".
+ */
+export async function emailDoctor(doctorId: string | null | undefined, kind: DoctorNotice, b: BookingInfo & { cancel_reason?: string | null }): Promise<string | null> {
+  if (!doctorId) return null;
   const c = await doctorContact(doctorId);
-  if (c) await notifyDoctor(c.email, c.name, kind, b).catch(() => {});
+  if (!c) return 'No — this doctor has no notification email yet (Admin → Doctors)';
+  await notifyDoctor(c.email, c.name, kind, b).catch(() => {});
+  return `${c.name} (emailed)`;
 }

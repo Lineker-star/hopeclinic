@@ -339,18 +339,18 @@ export default function BookingPage() {
       </div>
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <ol className="flex items-center justify-between mb-8 overflow-x-auto pb-2" aria-label={t.stepsAria}>
+        <ol className="flex items-start mb-8" aria-label={t.stepsAria}>
           {steps.map(({ n, label, icon: Icon }, i) => (
-            <li key={n} className="flex items-center">
-              <div className="flex flex-col items-center">
+            <li key={n} className={`flex items-start ${i < steps.length - 1 ? 'flex-1' : ''}`}>
+              <div className="flex flex-col items-center w-16 sm:w-24 shrink-0">
                 <div aria-current={n === step ? 'step' : undefined} className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${
                   n < step ? 'bg-green-500 text-white' : n === step ? 'bg-[#0F2340] text-white ring-4 ring-[#D4A017]/30' : 'bg-white border-2 border-[#D1DCF5] text-[#8896B3]'
                 }`}>
                   {n < step ? <CheckCircle className="w-5 h-5" /> : <Icon className="w-5 h-5" />}
                 </div>
-                <span className={`text-xs mt-1 font-medium whitespace-nowrap ${n === step ? 'text-[#0F2340]' : 'text-[#8896B3]'}`}>{label}</span>
+                <span className={`text-[11px] sm:text-xs mt-1 font-medium text-center leading-tight ${n === step ? 'text-[#0F2340]' : 'text-[#8896B3]'}`}>{label}</span>
               </div>
-              {i < steps.length - 1 && <div className={`h-0.5 w-6 sm:w-16 mx-1 transition-all ${n < step ? 'bg-green-500' : 'bg-[#D1DCF5]'}`} />}
+              {i < steps.length - 1 && <div aria-hidden="true" className={`h-0.5 flex-1 min-w-2 mt-5 -mx-2 sm:-mx-4 transition-all ${n < step ? 'bg-green-500' : 'bg-[#D1DCF5]'}`} />}
             </li>
           ))}
         </ol>

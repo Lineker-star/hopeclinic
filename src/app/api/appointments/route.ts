@@ -111,7 +111,9 @@ export async function POST(req: NextRequest) {
     };
     const bookedDoctor = (base.doctor_id as string | null) ?? null;
     after(async () => {
-      await Promise.all([notifyClinicOfBooking(info), sendBookingReceipt(info), smsPatient('received', info), emailDoctor(bookedDoctor, 'new', info)]);
+      // Doctor first, so the clinic's copy can say whether the doctor was reached
+      const doctorNotified = await emailDoctor(bookedDoctor, 'new', info);
+      await Promise.all([notifyClinicOfBooking({ ...info, doctor_notified: doctorNotified }), sendBookingReceipt(info), smsPatient('received', info)]);
     });
     return json({ success: true, ...data }, 201);
   } catch (e) {

@@ -151,7 +151,11 @@ export default function AppointmentsManager() {
                     const cfg = STATUS[apt.status as StatusKey] ?? STATUS.PENDING;
                     const Icon = cfg.icon;
                     return (
-                      <tr key={apt.id} onClick={() => { setSelected(apt); setNoteText(apt.admin_notes ?? ''); }}
+                      <tr key={apt.id} onClick={() => {
+                        setSelected(apt); setNoteText(apt.admin_notes ?? '');
+                        // On phones the details sit below the table: bring them into view
+                        if (window.innerWidth < 1024) requestAnimationFrame(() => document.getElementById('apt-detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+                      }}
                         className={`cursor-pointer transition-colors ${selected?.id === apt.id ? 'bg-[#EBF0FB]' : 'hover:bg-[#FAFBFF]'}`}>
                         <td className="px-4 py-3 font-mono text-[11px] text-[#8896B3]">{apt.reference_number}</td>
                         <td className="px-4 py-3">
@@ -196,7 +200,7 @@ export default function AppointmentsManager() {
         </div>
 
         {/* Detail panel */}
-        <div className="bg-white rounded-xl shadow-sm border border-[#D1DCF5] p-5">
+        <div id="apt-detail" className="bg-white rounded-xl shadow-sm border border-[#D1DCF5] p-5 scroll-mt-20 lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
           {selected ? (
             <>
               <h2 className="font-bold text-[#0F2340] mb-4 flex items-center gap-2"

@@ -81,7 +81,7 @@ Email goes through [Resend](https://resend.com) (`src/lib/email.ts`). It is sent
 | Event | Recipient | Needs a verified domain |
 | --- | --- | --- |
 | New booking (campaign bookings are labelled) | Clinic (`BOOKING_NOTIFY_EMAIL`); replying goes to the patient | No |
-| New booking with a named doctor; the doctor is assigned, or the booking is confirmed, cancelled (by the clinic or the patient) or moved | That doctor, at the private **Booking notification email** on their profile in Admin → Doctors (or their public email if that is empty). Replying goes to the clinic. Patient contact details are not included | Yes |
+| New booking with a named doctor; the doctor is assigned, or the booking is confirmed, cancelled (by the clinic or the patient) or moved | That doctor, at the private **Booking notification email** on their profile in Admin → Doctors (or their public email if that is empty). The clinic inbox (`BOOKING_NOTIFY_EMAIL`) is copied on every one of these: it gets its own email for new bookings and patient cancellations (saying whether the doctor was reached), and is CC'd on the others. Replying goes to the clinic. Patient contact details are not included, and only the clinic emails patients | Yes |
 | New contact message | Clinic; replying goes to the sender | No |
 | Booking receipt with tracking link | Patient | Yes |
 | Admin sets an appointment to Confirmed, Cancelled or Rescheduled | Patient | Yes |

@@ -7,7 +7,7 @@ import { fadeInLeft, fadeInRight, viewportOnce } from '@/lib/animations';
 
 export default function MercyWorksSection() {
   return (
-    <section className="py-16 bg-[#0F2340] text-white african-pattern">
+    <section className="py-16 bg-[#0F2340] text-white african-pattern overflow-x-clip">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid lg:grid-cols-2 gap-10 items-center">
 

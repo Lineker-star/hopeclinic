@@ -129,10 +129,10 @@ export default function CalendarPage() {
                             {phone && <a href={`https://wa.me/${phone.length === 9 ? `237${phone}` : phone}`} target="_blank" rel="noopener noreferrer" className="p-1.5 rounded hover:bg-white" title="WhatsApp"><MessageCircle className="w-4 h-4 text-[#25D366]" /></a>}
                             {busy === a.id ? <Loader2 className="w-4 h-4 animate-spin text-[#8896B3] mx-2" /> : (
                               <>
-                                {a.status === 'PENDING' && <button type="button" onClick={() => update(a, { status: 'CONFIRMED' })} className="flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded bg-green-600 text-white"><CheckCircle className="w-3.5 h-3.5" /> Confirm</button>}
+                                {a.status === 'PENDING' && <button type="button" onClick={() => update(a, { status: 'CONFIRMED' })} className="flex items-center gap-1 text-xs font-semibold px-3 py-1.5 min-h-9 rounded bg-green-600 text-white"><CheckCircle className="w-3.5 h-3.5" /> Confirm</button>}
                                 {['PENDING', 'CONFIRMED', 'RESCHEDULED'].includes(a.status) && <>
-                                  <button type="button" onClick={() => update(a, { status: 'COMPLETED' })} className="flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded bg-[#0F2340] text-white" title="Patient seen"><UserCheck className="w-3.5 h-3.5" /> Seen</button>
-                                  <button type="button" onClick={() => update(a, { status: 'NO_SHOW' })} className="flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded border border-red-200 text-red-700" title="Did not come"><XCircle className="w-3.5 h-3.5" /> No-show</button>
+                                  <button type="button" onClick={() => update(a, { status: 'COMPLETED' })} className="flex items-center gap-1 text-xs font-semibold px-3 py-1.5 min-h-9 rounded bg-[#0F2340] text-white" title="Patient seen"><UserCheck className="w-3.5 h-3.5" /> Seen</button>
+                                  <button type="button" onClick={() => update(a, { status: 'NO_SHOW' })} className="flex items-center gap-1 text-xs font-semibold px-3 py-1.5 min-h-9 rounded border border-red-200 text-red-700" title="Did not come"><XCircle className="w-3.5 h-3.5" /> No-show</button>
                                 </>}
                                 {PAYMENTS_LIVE && a.payment_status !== 'PAID' && a.status !== 'CANCELLED' && (
                                   <button type="button" onClick={() => {
@@ -140,7 +140,7 @@ export default function CalendarPage() {
                                     if (amount === null) return;
                                     const method = window.prompt('Method: MTN_MOMO, ORANGE_MONEY, CASH or OTHER', 'CASH');
                                     update(a, { payment_status: 'PAID', payment_amount: amount, payment_method: (method || 'CASH').toUpperCase() });
-                                  }} className="flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded border border-emerald-200 text-emerald-700" title="Record payment"><Banknote className="w-3.5 h-3.5" /> Paid</button>
+                                  }} className="flex items-center gap-1 text-xs font-semibold px-3 py-1.5 min-h-9 rounded border border-emerald-200 text-emerald-700" title="Record payment"><Banknote className="w-3.5 h-3.5" /> Paid</button>
                                 )}
                               </>
                             )}
