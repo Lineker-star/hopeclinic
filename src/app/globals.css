@@ -137,3 +137,44 @@ h1, h2, h3, h4, h5, h6 {
 @media (max-width: 640px) {
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px; }
 }
+
+/* ───────────── Installable app mode ─────────────
+   html[data-app="1"] is set when the site runs as an installed app (or ?app=1 preview).
+   The display-mode query applies the same rules before JavaScript runs. */
+.app-only { display: none; }
+@media (display-mode: standalone), (display-mode: window-controls-overlay) {
+  html:not([data-app="0"]) .app-only { display: block; }
+  html:not([data-app="0"]) .web-only { display: none !important; }
+}
+html[data-app="1"] .app-only { display: block; }
+html[data-app="1"] .web-only { display: none !important; }
+
+.app-topbar { padding-top: env(safe-area-inset-top); }
+.app-tabbar { padding-bottom: env(safe-area-inset-bottom); }
+.app-toast { top: calc(64px + env(safe-area-inset-top)); }
+
+@media (display-mode: standalone), (display-mode: window-controls-overlay) {
+  html:not([data-app="0"]) .site-main {
+    padding-top: calc(56px + env(safe-area-inset-top)) !important;
+    padding-bottom: calc(84px + env(safe-area-inset-bottom)) !important;
+  }
+  html:not([data-app="0"]) { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+  html:not([data-app="0"]) body { -webkit-user-select: none; user-select: none; }
+  html:not([data-app="0"]) input, html:not([data-app="0"]) textarea, html:not([data-app="0"]) [contenteditable] { -webkit-user-select: text; user-select: text; }
+}
+html[data-app="1"] .site-main {
+  padding-top: calc(56px + env(safe-area-inset-top)) !important;
+  padding-bottom: calc(84px + env(safe-area-inset-bottom)) !important;
+}
+@media (min-width: 1024px) {
+  html[data-app="1"] .site-main { padding-bottom: 24px !important; }
+}
+html[data-app="1"] { -webkit-tap-highlight-color: transparent; }
+
+/* App screens: gentle entrance */
+@keyframes app-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.app-screen { animation: app-in .25s ease-out both; }
+.no-scrollbar { scrollbar-width: none; } .no-scrollbar::-webkit-scrollbar { display: none; }
+/* The campaign reminder pill sits above the app's bottom tab bar (the app home shows the campaign anyway) */
+html[data-app="1"] .campaign-pill { display: none !important; }
+@media (display-mode: standalone) { html:not([data-app="0"]) .campaign-pill { display: none !important; } }

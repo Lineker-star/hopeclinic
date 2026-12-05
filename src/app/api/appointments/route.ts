@@ -3,6 +3,7 @@ import { NextRequest, NextResponse, after } from 'next/server';
 import { notifyClinicOfBooking, sendBookingReceipt, type BookingInfo } from '@/lib/email';
 import { smsPatient } from '@/lib/sms';
 import { emailDoctor } from '@/lib/doctor-notify';
+import { pushToStaff } from '@/lib/push';
 import { supabaseAdmin } from '@/lib/supabase';
 import { dbError, isUuid } from '@/lib/admin/crud';
 import { generateReference } from '@/lib/utils';
@@ -113,7 +114,14 @@ export async function POST(req: NextRequest) {
     after(async () => {
       // Doctor first, so the clinic's copy can say whether the doctor was reached
       const doctorNotified = await emailDoctor(bookedDoctor, 'new', info);
-      await Promise.all([notifyClinicOfBooking({ ...info, doctor_notified: doctorNotified }), sendBookingReceipt(info), smsPatient('received', info)]);
+      await Promise.all([
+        notifyClinicOfBooking({ ...info, doctor_notified: doctorNotified }), sendBookingReceipt(info), smsPatient('received', info),
+        pushToStaff({
+          title: `${campaign ? '🩺 Campaign booking' : '📅 New booking'} · ${info.appointment_date} ${info.appointment_time}`,
+          body: `${info.patient_name} — ${info.reason?.slice(0, 80) ?? ''}`,
+          url: `/admin-hck-2025/dashboard/calendar?date=${info.appointment_date}`, tag: `staff-${info.reference_number}`,
+        }),
+      ]);
     });
     return json({ success: true, ...data }, 201);
   } catch (e) {

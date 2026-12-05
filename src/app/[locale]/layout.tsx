@@ -11,6 +11,10 @@ import CampaignPopup from '@/components/campaign/CampaignPopup';
 import LanguageBridge from '@/components/layout/LanguageBridge';
 import ServiceWorker from '@/components/layout/ServiceWorker';
 import ClinicJsonLd from '@/components/seo/ClinicJsonLd';
+import AppShell, { InstallBanner, UpdateToast } from '@/components/app/AppShell';
+
+// Runs before first paint so the installed app never flashes the website header.
+const APP_MODE_SCRIPT = `try{var q=new URLSearchParams(location.search).get('app');var ss=sessionStorage;if(q==='1'){ss.setItem('hc_app_preview','1');ss.removeItem('hc_web_view')}if(q==='0'){ss.removeItem('hc_app_preview');ss.setItem('hc_web_view','1')}var s=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: window-controls-overlay)').matches||navigator.standalone===true;document.documentElement.dataset.app=((s&&ss.getItem('hc_web_view')!=='1')||ss.getItem('hc_app_preview')==='1')?'1':'0'}catch(e){}`;
 
 const cormorant = Cormorant_Garamond({
   subsets: ['latin'],
@@ -42,6 +46,9 @@ export const metadata: Metadata = {
   },
   twitter: { card: 'summary_large_image' },
   robots: { index: true, follow: true },
+  applicationName: 'Hope Clinic Koumé',
+  appleWebApp: { capable: true, title: 'Hope Clinic', statusBarStyle: 'black-translucent' },
+  formatDetection: { telephone: false },
 };
 
 export function generateStaticParams() {
@@ -68,16 +75,24 @@ export default async function LocaleLayout({
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[200] focus:bg-white focus:text-[#0F2340] focus:px-4 focus:py-2 focus:rounded-lg focus:shadow">
         Skip to content
       </a>
-      <TopBar />
-      <Navbar />
-      <div className="fixed left-0 right-0 z-30" style={{ top: '100px' }}>
-        <NewsBar />
+      <script dangerouslySetInnerHTML={{ __html: APP_MODE_SCRIPT }} />
+      <div className="web-only">
+        <TopBar />
+        <Navbar />
+        <div className="fixed left-0 right-0 z-30" style={{ top: '100px' }}>
+          <NewsBar />
+        </div>
       </div>
-      <main id="main" className="pt-[136px]">
+      <AppShell />
+      <main id="main" className="site-main pt-[136px]">
         {children}
       </main>
-      <Footer />
-      <EmergencyFloat />
+      <div className="web-only">
+        <Footer />
+        <EmergencyFloat />
+      </div>
+      <InstallBanner />
+      <UpdateToast />
       <CampaignPopup />
       <LanguageBridge locale={locale} />
       <ServiceWorker />

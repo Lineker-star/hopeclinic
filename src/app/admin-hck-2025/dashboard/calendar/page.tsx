@@ -27,6 +27,12 @@ const doctor = (a: Appt) => (a.doctor?.name ? `${a.doctor.title_prefix ?? 'Dr.'}
 
 export default function CalendarPage() {
   const [date, setDate] = useState(clinicNow().date);
+  // ?date=YYYY-MM-DD (links from staff push alerts) opens that day
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get('date');
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of the URL after hydration
+    if (q && /^\d{4}-\d{2}-\d{2}$/.test(q)) setDate(q);
+  }, []);
   const [view, setView] = useState<'day' | 'week'>('day');
   const [rows, setRows] = useState<Appt[]>([]);
   const [loading, setLoading] = useState(true);

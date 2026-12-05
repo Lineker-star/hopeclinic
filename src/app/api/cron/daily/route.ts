@@ -8,6 +8,7 @@ import { safeEqual } from '@/lib/admin/auth';
 import { ACTIVE_STATUSES, CLINIC_LOCATION, addDaysISO, clinicNow, googleCalendarUrl } from '@/lib/booking';
 import { sendReminder } from '@/lib/email';
 import { smsPatient } from '@/lib/sms';
+import { pushToAppointment, appointmentPush } from '@/lib/push';
 
 /**
  * Daily job (Vercel Cron, see vercel.json; also runnable by an admin):
@@ -50,8 +51,11 @@ async function runReminders() {
       reference: info.reference_number, date: info.appointment_date, time: info.appointment_time,
       title: 'Hope Clinic Koumé appointment', details: `Ref ${info.reference_number}`, location: CLINIC_LOCATION,
     });
-    const [mail, sms] = await Promise.all([sendReminder({ ...info, calendarUrl }), smsPatient('reminder', info)]);
-    if (mail || sms) {
+    const [mail, sms, push] = await Promise.all([
+      sendReminder({ ...info, calendarUrl }), smsPatient('reminder', info),
+      pushToAppointment(info.reference_number, appointmentPush('reminder', info)),
+    ]);
+    if (mail || sms || push.sent > 0) {
       sent++;
       await supabaseAdmin.from('appointments').update({ reminder_sent_at: new Date().toISOString() }).eq('id', a.id);
     } else skipped++;

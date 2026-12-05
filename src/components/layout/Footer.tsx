@@ -18,6 +18,8 @@ const quickLinks = [
   { href: '/contact',              label: 'Contact' },
   { href: '/booking',              label: 'Book Appointment' },
   { href: '/dashboard',            label: 'Track My Appointment' },
+  { href: '/my-appointments',      label: 'My Appointments' },
+  { href: '/app',                  label: '📱 Download the App' },
 ];
 
 const servicesList = [

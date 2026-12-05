@@ -8,6 +8,7 @@ import { CLINIC_LOCATION, clinicNow, downloadIcs, googleCalendarUrl, type Calend
 import { useSiteInfo } from '@/hooks/useSiteSettings';
 import { telHref, waHref } from '@/lib/site-settings';
 import MobileMoneyBox from '@/components/booking/MobileMoneyBox';
+import NotifyMe from '@/components/app/NotifyMe';
 
 interface Result {
   reference_number: string;
@@ -150,6 +151,7 @@ export default function AppointmentTracker() {
             {result.notes && <p className="mt-3 text-xs text-[#8896B3]">{result.notes}</p>}
             {upcoming && calEvent && (
               <div className="mt-5 pt-5 border-t border-[#D1DCF5] space-y-3">
+                <NotifyMe lang={lang} reference={result.reference_number} email={email.trim()} date={result.appointment_date} time={String(result.appointment_time)} status={result.status} />
                 {result.status !== 'CANCELLED' && (
                   <MobileMoneyBox lang={lang} reference={result.reference_number} email={email.trim()} campaign={Boolean(result.campaign)} paymentStatus={result.payment_status} />
                 )}

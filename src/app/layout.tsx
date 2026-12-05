@@ -8,6 +8,8 @@ export const viewport: Viewport = {
   themeColor: '#0F2340',
   width: 'device-width',
   initialScale: 1,
+  // Lets the installed app draw under the notch; app chrome adds safe-area padding
+  viewportFit: 'cover',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

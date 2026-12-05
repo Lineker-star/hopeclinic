@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import MobileMoneyBox from '@/components/booking/MobileMoneyBox';
+import NotifyMe from '@/components/app/NotifyMe';
 import { useParams } from 'next/navigation';
 import Image from '@/components/ui/SafeImage';
 import { departments as SEED_DEPTS } from '@/data/departments';
@@ -298,7 +299,10 @@ export default function BookingPage() {
             <p><span className="text-[#8896B3]">{t.lDoctor} :</span> <strong>{doctorLabel}</strong></p>
             <p><span className="text-[#8896B3]">{t.lDate} :</span> <strong>{prettyDate(selected.date)} · {selected.time}</strong></p>
           </div>
-          <div className="mb-5"><MobileMoneyBox lang={lang} reference={reference} email={selected.email} campaign={Boolean(selectedDept?.isCampaign)} /></div>
+          <div className="mb-5 space-y-3">
+            <NotifyMe lang={lang} reference={reference} email={selected.email} date={selected.date} time={selected.time} label={selectedDept ? deptName(selectedDept) : doctorLabel} />
+            <MobileMoneyBox lang={lang} reference={reference} email={selected.email} campaign={Boolean(selectedDept?.isCampaign)} />
+          </div>
           <div className="flex flex-wrap justify-center gap-2 mb-4">
             <a href={googleCalendarUrl(calEvent)} target="_blank" rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 border border-[#D1DCF5] px-3 py-2 rounded-lg text-xs font-semibold text-[#0F2340] hover:border-[#0F2340]">

@@ -11,6 +11,7 @@ import TestimonialsSection from '@/components/home/TestimonialsSection';
 import MercyWorksSection from '@/components/home/MercyWorksSection';
 import CTABooking from '@/components/home/CTABooking';
 import PartnersSection from '@/components/home/PartnersSection';
+import AppHome from '@/components/app/AppHome';
 import type { Metadata } from 'next';
 import { getCampaignServer } from '@/lib/server-content';
 import { campaignStatus } from '@/lib/site-settings';
@@ -40,6 +41,9 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function HomePage() {
   return (
     <>
+      {/* Installed app: native-style home screen instead of the website homepage */}
+      <div className="app-only"><AppHome /></div>
+      <div className="web-only">
       <HeroSection />
       <CampaignSpotlight />
       <StatsSection />
@@ -53,6 +57,7 @@ export default function HomePage() {
       <MercyWorksSection />
       <PartnersSection />
       <CTABooking />
+      </div>
     </>
   );
 }

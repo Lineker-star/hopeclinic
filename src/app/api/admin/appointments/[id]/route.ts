@@ -5,6 +5,7 @@ import { supabaseAdmin } from '@/lib/supabase';
 import { sendFeedbackRequest, sendStatusUpdate } from '@/lib/email';
 import { smsPatient } from '@/lib/sms';
 import { emailDoctor } from '@/lib/doctor-notify';
+import { pushToAppointment, appointmentPush } from '@/lib/push';
 import type { DoctorNotice } from '@/lib/email';
 
 type Params = Promise<{ id: string }>;
@@ -69,10 +70,13 @@ export async function PUT(req: NextRequest, { params }: { params: Params }) {
       await emailDoctor(doctorNow, info.status.toLowerCase() as DoctorNotice, info);
     }
     if (statusChanged && ['CONFIRMED', 'CANCELLED', 'RESCHEDULED'].includes(info.status)) {
-      await Promise.all([sendStatusUpdate(info), smsPatient(info.status as 'CONFIRMED', info)]);
+      await Promise.all([sendStatusUpdate(info), smsPatient(info.status as 'CONFIRMED', info), pushToAppointment(info.reference_number, appointmentPush(info.status as 'CONFIRMED', info))]);
     }
     if (info.status === 'COMPLETED' && before.status !== 'COMPLETED' && !before.feedback_sent_at && row.feedback_token) {
-      const ok = await sendFeedbackRequest({ ...info, token: String(row.feedback_token) });
+      const token = String(row.feedback_token);
+      const build = appointmentPush('COMPLETED', info);
+      await pushToAppointment(info.reference_number, lang => ({ ...build(lang), url: `${lang === 'fr' ? '/fr' : ''}/feedback?ref=${encodeURIComponent(info.reference_number)}&t=${encodeURIComponent(token)}` }));
+      const ok = await sendFeedbackRequest({ ...info, token });
       if (ok) await supabaseAdmin.from('appointments').update({ feedback_sent_at: new Date().toISOString() }).eq('id', id);
     }
   });

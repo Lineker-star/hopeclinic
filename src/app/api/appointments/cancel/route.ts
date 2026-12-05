@@ -7,6 +7,7 @@ import { clinicNow } from '@/lib/booking';
 import { clientIp, tooManyRequests } from '@/lib/rate-limit';
 import { notifyClinicOfCancellation, sendStatusUpdate } from '@/lib/email';
 import { emailDoctor } from '@/lib/doctor-notify';
+import { pushToStaff } from '@/lib/push';
 
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 
@@ -46,6 +47,7 @@ export async function POST(req: NextRequest) {
       patient_phone: appt.patient_phone as string | null, appointment_date: String(appt.appointment_date), appointment_time: String(appt.appointment_time).slice(0, 5), lang: appt.language as string | null,
     };
     after(async () => { await Promise.all([notifyClinicOfCancellation({ ...info, cancel_reason: reason || null }), sendStatusUpdate({ ...info, status: 'CANCELLED' }),
+      pushToStaff({ title: '❌ Cancelled by patient', body: `${info.patient_name} · ${info.appointment_date} ${info.appointment_time} (${info.reference_number})`, url: `/admin-hck-2025/dashboard/calendar?date=${info.appointment_date}`, tag: `staff-${info.reference_number}` }),
       emailDoctor(appt.doctor_id as string | null, 'cancelled_by_patient', { ...info, reason: appt.reason as string | null, campaign: /Campaign:\s*(\S+)/i.exec(String(appt.notes ?? ''))?.[1] ?? null, cancel_reason: reason || null }),
     ]); });
     return json({ success: true, status: 'CANCELLED' });

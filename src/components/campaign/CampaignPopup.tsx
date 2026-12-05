@@ -249,7 +249,7 @@ export default function CampaignPopup() {
             animate={{ opacity: 1, x: 0, scale: 1 }}
             exit={{ opacity: 0, x: -40, scale: 0.9 }}
             transition={{ type: 'spring', stiffness: 260, damping: 22 }}
-            className="fixed bottom-5 left-4 z-[55] flex items-center"
+            className="campaign-pill fixed bottom-5 left-4 z-[55] flex items-center"
           >
             <button
               onClick={() => { setOpen(true); }}

@@ -94,6 +94,25 @@ Content is written in English. The language switcher (`/fr/...`, `/es/...`, and 
 
 The booking flow, the appointment tracker, the feedback page, all patient emails and texts, and the service and doctor names are written properly in French (`src/lib/i18n-booking.ts`, `src/lib/fr-content.ts`, `src/lib/email.ts`). The patient's language is saved with the booking, so every later email and reminder uses it.
 
+## Installable app (PWA)
+
+The site installs as an app on Android, iPhone/iPad (Safari → Share → Add to Home Screen), Windows, Mac and ChromeOS. Patients download it from **/app** (French: /fr/app); the page shows the install button, the steps for each platform and a QR code.
+
+- **App mode:** when opened from the home screen (or previewed with `?app=1`, turned off with `?app=0`), the website header, news bar and footer are hidden. The app has its own top bar (back, share, emergency call) and a bottom tab bar: Home, Doctors, Book, My visits, More. On a computer the tabs sit in the top bar. The CSS is in `globals.css` under `html[data-app]`; the shell is `src/components/app/AppShell.tsx`.
+- **Screens:**
+  - an app home (`AppHome.tsx`) with quick actions, the next appointment, the live campaign, services, doctors and news;
+  - **My appointments** (`/my-appointments`): bookings saved on the device, with live status;
+  - **More** (`/more`): links, notification settings, language, install and share.
+- **Sync:** every booking made or tracked on a device is saved in My appointments. Statuses refresh when the app opens, when it returns to the foreground, when a notification arrives, and across open tabs.
+- **Push notifications** (`src/lib/push.ts`, `public/sw.js`):
+  - Patients turn them on for a booking ("Notify me") or in More.
+  - They receive confirmations, changes, cancellations, the day-before reminder, the feedback request after the visit, and clinic news.
+  - Admin → **Notifications** turns on staff alerts (new bookings and patient cancellations) on reception devices, and sends announcements in English and French.
+  - Keys are generated automatically and stored in the private `app_secrets` table, so there is nothing to configure.
+  - On iPhone, notifications need iOS 16.4+ and the app installed on the home screen.
+- **Offline and updates:** the service worker keeps recent pages, build files and images. Pages load from the network first (4 s), then the saved copy, then `/offline.html`. When a new release is out, the app shows an **Update** button.
+- **Shortcuts:** long-press the app icon for Book, My visits, Doctors and Contact.
+
 ## Tests, monitoring and offline
 
 - `npm test` runs unit tests for booking rules, calendar files, French messages, phone numbers and SMS texts (`tests/`). CI runs them on every push.

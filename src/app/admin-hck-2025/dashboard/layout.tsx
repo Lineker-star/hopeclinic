@@ -9,7 +9,7 @@ import {
   LayoutDashboard, Home, Rss, Info, Building2, Stethoscope,
   UserCheck, Users, FileText, Image as ImageIcon, Star,
   Calendar, Mail, MapPin, Handshake, Settings, Shield,
-  LogOut, Menu, Bell, ChevronDown, ChevronRight, Megaphone, AlertTriangle, ExternalLink, CalendarClock, CalendarDays, BarChart3, History, KeyRound, Wallet,
+  LogOut, Menu, Bell, ChevronDown, ChevronRight, Megaphone, AlertTriangle, ExternalLink, CalendarClock, CalendarDays, BarChart3, History, KeyRound, Wallet, BellRing,
 } from 'lucide-react';
 
 /* ─── Nav definition ─── */
@@ -55,6 +55,7 @@ const NAV: NavItem[] = [
       { label: 'Schedule',     href: `${BASE}/schedule`,     icon: CalendarClock },
       { label: 'Statistics',   href: `${BASE}/stats`,        icon: BarChart3 },
       ...(PAYMENTS_LIVE ? [{ label: 'Payments', href: `${BASE}/payments`, icon: Wallet }] : []),
+      { label: 'Notifications', href: `${BASE}/notifications`, icon: BellRing },
       { label: 'Messages',     href: `${BASE}/contact`,      icon: Mail },
       { label: 'Network',      href: `${BASE}/network`,      icon: MapPin },
     ],

@@ -152,6 +152,9 @@ export default function Navbar() {
             <Link href="/dashboard" className="block px-4 py-2.5 text-sm font-medium text-white/85 hover:text-[#D4A017] hover:bg-white/10">
               Track my appointment
             </Link>
+            <Link href="/app" className="block px-4 py-2.5 text-sm font-semibold text-[#F5C842] hover:bg-white/10">
+              📱 Download the app
+            </Link>
             <div className="px-4 pt-3 pb-1 border-t border-white/10 mt-2">
               <Link href="/booking"
                 className="w-full block text-center bg-[#D4A017] text-[#0F2340] px-4 py-2.5 rounded-lg text-sm font-bold hover:bg-[#F5C842] transition-colors">
