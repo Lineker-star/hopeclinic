@@ -50,15 +50,40 @@ jobs:
         if: env.HAS_KEY == 'true'
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          RAW_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          RAW_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          EXPECTED_SHA256: '7F:DD:54:04:68:AD:30:7F:06:46:8E:32:10:CC:8F:CE:E6:22:E0:29:C4:74:89:2D:D8:86:BB:7A:4B:D0:27:54'
         run: |
-          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.p12"
-          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/upload.p12" >> "$GITHUB_ENV"
+          KS="$RUNNER_TEMP/upload.p12"
+          # Tolerate pasted spaces / line breaks
+          printf '%s' "$KEYSTORE_B64" | tr -d ' \r\n\t' | base64 -d > "$KS" || { echo "::error::ANDROID_KEYSTORE_BASE64 is not valid base64. Paste the whole content of keystore-base64.txt."; exit 1; }
+          # The password has no spaces: keep only the first word (drops "(same for the keystore and the key)" if pasted)
+          PW=$(printf '%s' "$RAW_PASSWORD" | tr '\r\n\t' '   ' | awk '{print $1}')
+          ALIAS=$(printf '%s' "$RAW_ALIAS" | tr '\r\n\t' '   ' | awk '{print $1}')
+          ALIAS=${ALIAS:-upload}
+          echo "::add-mask::$PW"
+          echo "Keystore: $(stat -c %s "$KS") bytes, password: ${#PW} characters, alias: $ALIAS"
+          if ! keytool -list -keystore "$KS" -storetype pkcs12 -storepass "$PW" -alias "$ALIAS" > /dev/null 2>&1; then
+            if keytool -list -keystore "$KS" -storetype pkcs12 -storepass "$PW" > /dev/null 2>&1; then
+              echo "::error::The password is right but the alias is not. Set ANDROID_KEY_ALIAS to: upload"
+            else
+              echo "::error::The keystore password does not match. Set ANDROID_KEYSTORE_PASSWORD to the 24-character password in KEEP-THIS-SAFE.txt (only the password, nothing else), and make sure ANDROID_KEYSTORE_BASE64 is the whole keystore-base64.txt."
+            fi
+            exit 1
+          fi
+          FP=$(keytool -list -v -keystore "$KS" -storetype pkcs12 -storepass "$PW" -alias "$ALIAS" | grep -m1 'SHA256:' | awk '{print $2}')
+          echo "Upload key SHA-256: $FP"
+          [ "$FP" = "$EXPECTED_SHA256" ] || echo "::warning::This is not the upload key the website trusts ($EXPECTED_SHA256). Add $FP in Admin > Notifications > Google Play app."
+          {
+            echo "ANDROID_KEYSTORE_PATH=$KS"
+            echo "ANDROID_KEYSTORE_PASSWORD=$PW"
+            echo "ANDROID_KEY_PASSWORD=$PW"
+            echo "ANDROID_KEY_ALIAS=$ALIAS"
+          } >> "$GITHUB_ENV"
 
       - name: Build app bundle and APK
         working-directory: android
         env:
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           VERSION_CODE: ${{ github.run_number }}
           VERSION_NAME: ${{ github.event.inputs.version_name || format('1.0.{0}', github.run_number) }}
         run: gradle --no-daemon bundleRelease assembleRelease
