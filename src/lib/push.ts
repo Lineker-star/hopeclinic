@@ -134,3 +134,14 @@ export function appointmentPush(kind: Kind, a: { reference_number: string; appoi
     return { title, body, url, tag: `appt-${a.reference_number}`, refresh: true };
   };
 }
+
+/** One device (e.g. to confirm that notifications are now on). */
+export async function pushToEndpoint(endpoint: string, build: (lang: string) => PushPayload) {
+  try {
+    const { data } = await supabaseAdmin.from('push_subscriptions').select(COLS).eq('endpoint', endpoint);
+    return await deliver((data ?? []) as SubRow[], build);
+  } catch (e) {
+    console.error('[push] endpoint', e);
+    return { sent: 0, failed: 0 };
+  }
+}

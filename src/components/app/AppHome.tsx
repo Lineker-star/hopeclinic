@@ -102,7 +102,7 @@ export default function AppHome() {
 
       <div className="max-w-3xl mx-auto px-4 -mt-11 space-y-6 relative">
         {/* Quick actions */}
-        <div className="grid grid-cols-4 gap-2.5">
+        <div className="grid grid-cols-4 lg:grid-cols-8 gap-2.5">
           {quick.map(q => {
             const inner = (
               <>

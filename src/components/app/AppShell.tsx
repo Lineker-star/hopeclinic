@@ -127,7 +127,7 @@ export default function AppShell() {
           {isTab ? (
             <Link href={prefix || '/'} className="flex items-center gap-2 shrink-0" aria-label="Hope Clinic Koumé">
               <span className="w-9 h-9 rounded-xl bg-white flex items-center justify-center shadow-sm">
-                <Image src="/icons/icon-192.png" alt="" width={26} height={26} />
+                <Image src="/icons/icon-192.png" alt="" width={26} height={26} priority unoptimized />
               </span>
             </Link>
           ) : (
