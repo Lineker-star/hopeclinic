@@ -1,0 +1,57 @@
+plugins {
+    id 'com.android.application'
+}
+
+// The Google Play app is a Trusted Web Activity: it opens https://hopeclinic.koume.org
+// full screen (no browser bar) so it always shows the live site and its latest content.
+def host = 'hopeclinic.koume.org'
+def keystorePath = System.getenv('ANDROID_KEYSTORE_PATH')
+def signed = keystorePath != null && !keystorePath.isEmpty() && file(keystorePath).exists()
+
+android {
+    namespace 'org.koume.hopeclinic'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'org.koume.hopeclinic'
+        minSdk 23
+        targetSdk 36
+        // CI passes the run number so every upload to Play has a higher version code
+        versionCode((System.getenv('VERSION_CODE') ?: '1') as Integer)
+        versionName System.getenv('VERSION_NAME') ?: '1.0.0'
+        manifestPlaceholders = [
+            hostName  : host,
+            launchUrl : "https://${host}/?source=twa".toString(),
+        ]
+        resValue 'string', 'hostName', host
+    }
+
+    signingConfigs {
+        release {
+            if (signed) {
+                storeFile file(keystorePath)
+                storeType 'pkcs12'
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS') ?: 'upload'
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD') ?: System.getenv('ANDROID_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Without the upload key (e.g. a test build) fall back to the debug key
+            signingConfig signed ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+}

@@ -5,6 +5,8 @@ import { Download, CheckCircle, Share, PlusSquare, Smartphone } from 'lucide-rea
 import { APP, type AppLang } from '@/lib/app-i18n';
 import { useInstallPrompt } from '@/components/app/AppShell';
 import { isIos, isStandalone } from '@/lib/push-client';
+import { useAndroidApp } from '@/hooks/useSiteSettings';
+import { PlayBadge } from '@/components/app/InstallAppButton';
 
 /** The install button: native prompt where the browser offers one, Safari steps on iPhone. */
 export default function InstallClient({ lang }: { lang: AppLang }) {
@@ -13,6 +15,7 @@ export default function InstallClient({ lang }: { lang: AppLang }) {
   const { canPrompt, prompt } = useInstallPrompt();
   const [env, setEnv] = useState<{ ios: boolean; standalone: boolean; installed: boolean } | null>(null);
   const [done, setDone] = useState(false);
+  const { play_url } = useAndroidApp();
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- browser detection after mount
@@ -36,10 +39,13 @@ export default function InstallClient({ lang }: { lang: AppLang }) {
     );
   }
   return (
+    <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3">
+    {play_url && <PlayBadge href={play_url} label={t.googlePlay} top={t.googlePlayTop} />}
     <button type="button" disabled={!canPrompt} onClick={async () => setDone(await prompt())}
       className="inline-flex items-center gap-2 bg-[#D4A017] text-[#0F2340] px-6 py-3.5 rounded-2xl font-bold shadow-xl hover:brightness-105 active:scale-95 transition disabled:opacity-60 disabled:cursor-not-allowed"
       title={canPrompt ? undefined : t.installAndroidSteps[1]}>
       <Download className="w-5 h-5" /> {t.installBtn}
     </button>
+    </div>
   );
 }

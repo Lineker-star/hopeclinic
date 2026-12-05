@@ -12,6 +12,7 @@ import MercyWorksSection from '@/components/home/MercyWorksSection';
 import CTABooking from '@/components/home/CTABooking';
 import PartnersSection from '@/components/home/PartnersSection';
 import AppHome from '@/components/app/AppHome';
+import AppPromoSection from '@/components/home/AppPromoSection';
 import type { Metadata } from 'next';
 import { getCampaignServer } from '@/lib/server-content';
 import { campaignStatus } from '@/lib/site-settings';
@@ -38,7 +39,8 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function HomePage() {
+export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
   return (
     <>
       {/* Installed app: native-style home screen instead of the website homepage */}
@@ -47,6 +49,7 @@ export default function HomePage() {
       <HeroSection />
       <CampaignSpotlight />
       <StatsSection />
+      <AppPromoSection locale={locale} />
       <WelcomeSection />
       <DepartmentsGrid />
       <WorkingHours />

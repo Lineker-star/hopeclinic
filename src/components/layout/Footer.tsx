@@ -1,7 +1,8 @@
 'use client';
 import Link from 'next/link';
 import Image from '@/components/ui/SafeImage';
-import { Phone, Mail, MapPin, MessageCircle, Heart, ExternalLink } from 'lucide-react';
+import { Phone, Mail, MapPin, MessageCircle, Heart, ExternalLink, Navigation, Smartphone, ChevronRight } from 'lucide-react';
+import { useInstallAction } from '@/components/app/InstallAppButton';
 import { FaFacebookF, FaInstagram } from 'react-icons/fa';
 import { useSiteInfo } from '@/hooks/useSiteSettings';
 import { telHref, waHref } from '@/lib/site-settings';
@@ -35,6 +36,8 @@ export default function Footer() {
   const info = useSiteInfo();
   return (
     <footer className="bg-[#0F2347] text-white">
+      <MobileFooter />
+      <div className="hidden md:block">
       {/* Partner strip */}
       <div className="border-b border-white/10 py-4">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-center gap-6 text-sm text-white/60">
@@ -167,7 +170,7 @@ export default function Footer() {
       {/* Bottom Bar */}
       <div className="border-t border-white/10 py-4">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-white/40">
-          <p>© {new Date().getFullYear()} Hope Clinic Koumé — CMFI Mercy Works. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Hope Clinic Koumé — CMFI Mercy Works. All rights reserved. · <Link href="/privacy" className="hover:text-[#D4A017] underline-offset-2 hover:underline">Privacy policy</Link></p>
           <div className="flex items-center gap-1">
             <span>Made with</span>
             <Heart className="w-3 h-3 text-[#C8102E] mx-0.5" />
@@ -175,6 +178,76 @@ export default function Footer() {
           </div>
         </div>
       </div>
+      </div>
     </footer>
+  );
+}
+
+const mobileLinks = [
+  { href: '/services', label: 'Services' }, { href: '/doctors', label: 'Doctors' },
+  { href: '/booking', label: 'Book a visit' }, { href: '/dashboard', label: 'Track a booking' },
+  { href: '/my-appointments', label: 'My appointments' }, { href: '/about', label: 'About us' },
+  { href: '/blog', label: 'News' }, { href: '/contact', label: 'Contact' },
+];
+
+/** Phones: a compact, app-like footer instead of the four-column website footer. */
+function MobileFooter() {
+  const info = useSiteInfo();
+  const { t, run, hidden } = useInstallAction();
+  const actions = [
+    { href: telHref(info.emergency_phone), label: 'Call', icon: Phone, cls: 'bg-[#C8102E]' },
+    { href: waHref(info.whatsapp), label: 'WhatsApp', icon: MessageCircle, cls: 'bg-[#128C4B]', ext: true },
+    { href: `https://www.google.com/maps/dir/?api=1&destination=${info.map_lat},${info.map_lng}`, label: 'Directions', icon: Navigation, cls: 'bg-[#1B5FBF]', ext: true },
+    { href: `mailto:${info.email}`, label: 'Email', icon: Mail, cls: 'bg-white/15' },
+  ];
+  return (
+    <div className="md:hidden px-4 pt-6 pb-24">
+      {!hidden && (
+        <button type="button" onClick={run} className="w-full flex items-center gap-3 bg-white text-[#0F2340] rounded-2xl p-3 text-left shadow-lg active:scale-[0.99] transition">
+          <span className="w-11 h-11 rounded-xl bg-[#FDE8EB] flex items-center justify-center shrink-0"><Smartphone className="w-5 h-5 text-[#C8102E]" /></span>
+          <span className="flex-1 min-w-0">
+            <span className="block font-bold text-sm">{t.getApp}</span>
+            <span className="block text-xs text-[#4A5568] truncate">{t.promoPoints[1]}</span>
+          </span>
+          <ChevronRight className="w-5 h-5 text-[#8896B3]" />
+        </button>
+      )}
+
+      <div className="mt-5 grid grid-cols-4 gap-2">
+        {actions.map(a => (
+          <a key={a.label} href={a.href} {...(a.ext ? { target: '_blank', rel: 'noopener noreferrer' } : {})} className="flex flex-col items-center gap-1.5 text-[11px] font-semibold text-white/85">
+            <span className={`w-12 h-12 rounded-2xl flex items-center justify-center ${a.cls}`}><a.icon className="w-5 h-5" /></span>
+            {a.label}
+          </a>
+        ))}
+      </div>
+
+      <nav aria-label="Footer" className="mt-6 grid grid-cols-2 gap-2">
+        {mobileLinks.map(l => (
+          <Link key={l.href} href={l.href} className="flex items-center justify-between bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white/85 active:bg-white/10">
+            {l.label} <ChevronRight className="w-4 h-4 text-white/40" />
+          </Link>
+        ))}
+      </nav>
+
+      <div className="mt-6 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="relative w-9 h-9 rounded-lg overflow-hidden bg-white p-0.5 shrink-0">
+            <Image src="/images/Hope_Clinic_logo.jpg" alt="" fill className="object-contain" sizes="36px" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-sm font-bold truncate">Hope Clinic Koumé</span>
+            <span className="block text-[11px] text-[#D4A017] font-semibold">Emergency 24/7 · {info.emergency_phone}</span>
+          </span>
+        </div>
+        <div className="flex gap-2 shrink-0">
+          <a href={info.facebook_url} target="_blank" rel="noopener noreferrer" aria-label="Facebook" className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center"><FaFacebookF className="w-4 h-4" /></a>
+          <a href={info.instagram_url} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center"><FaInstagram className="w-4 h-4" /></a>
+        </div>
+      </div>
+      <p className="mt-5 text-center text-[11px] text-white/40">
+        © {new Date().getFullYear()} Hope Clinic Koumé — CMFI Mercy Works · <Link href="/privacy" className="underline underline-offset-2">Privacy</Link>
+      </p>
+    </div>
   );
 }

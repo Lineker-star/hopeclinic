@@ -127,7 +127,7 @@ export const DEFAULT_ABOUT: AboutContent = {
 
 /** Keys anyone may read through the public settings endpoint. */
 export const PUBLIC_SETTING_KEYS = [
-  'site_info', 'campaign_popup', 'home_hero', 'home_hero_images', 'home_stats', 'home_about_page', 'payments',
+  'site_info', 'campaign_popup', 'home_hero', 'home_hero_images', 'home_stats', 'home_about_page', 'payments', 'android_app',
 ] as const;
 export type PublicSettingKey = (typeof PUBLIC_SETTING_KEYS)[number];
 
@@ -179,3 +179,24 @@ export const DEFAULT_PAYMENTS: PaymentsConfig = {
   note_en: 'Paying in advance is optional. You can also pay at the clinic.',
   note_fr: 'Le paiement à l’avance est facultatif. Vous pouvez aussi payer à la clinique.',
 };
+
+/* ── Android app (Google Play) ── */
+
+/** Android package name of the Google Play app (a Trusted Web Activity of this site). */
+export const ANDROID_PACKAGE = 'org.koume.hopeclinic';
+/** SHA-256 of the upload key the CI build signs with (public, safe to publish). */
+export const ANDROID_UPLOAD_SHA256 = '7F:DD:54:04:68:AD:30:7F:06:46:8E:32:10:CC:8F:CE:E6:22:E0:29:C4:74:89:2D:D8:86:BB:7A:4B:D0:27:54';
+
+export interface AndroidAppConfig {
+  /** Google Play listing; empty until the app is published. Shows the "Get it on Google Play" badge. */
+  play_url: string;
+  /** Extra SHA-256 certificate fingerprints (Play Console → App integrity → App signing key). */
+  sha256: string[];
+}
+export const DEFAULT_ANDROID_APP: AndroidAppConfig = { play_url: '', sha256: [] };
+
+/** "aa:bb…" / "AABB…" → "AA:BB:…" (64 hex digits) or null. */
+export function normalizeFingerprint(v: string): string | null {
+  const hex = v.replace(/[^0-9a-f]/gi, '').toUpperCase();
+  return hex.length === 64 ? hex.match(/.{2}/g)!.join(':') : null;
+}

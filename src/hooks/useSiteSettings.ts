@@ -2,8 +2,8 @@
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import {
-  DEFAULT_SITE_INFO, DEFAULT_CAMPAIGN, DEFAULT_ABOUT, DEFAULT_PAYMENTS,
-  type SiteInfo, type CampaignConfig, type AboutContent, type PublicSettingKey, type PaymentsConfig,
+  DEFAULT_SITE_INFO, DEFAULT_CAMPAIGN, DEFAULT_ABOUT, DEFAULT_PAYMENTS, DEFAULT_ANDROID_APP,
+  type SiteInfo, type CampaignConfig, type AboutContent, type PublicSettingKey, type PaymentsConfig, type AndroidAppConfig,
 } from '@/lib/site-settings';
 
 type SettingsMap = Partial<Record<PublicSettingKey, unknown>>;
@@ -11,7 +11,7 @@ type SettingsMap = Partial<Record<PublicSettingKey, unknown>>;
 // One shared request per page load, however many components ask.
 let cache: Promise<SettingsMap> | null = null;
 const listeners = new Set<(m: SettingsMap) => void>();
-const ALL_KEYS = 'site_info,campaign_popup,home_hero,home_hero_images,home_stats,home_about_page,payments';
+const ALL_KEYS = 'site_info,campaign_popup,home_hero,home_hero_images,home_stats,home_about_page,payments,android_app';
 
 function load(force = false): Promise<SettingsMap> {
   if (!cache || force) {
@@ -35,6 +35,7 @@ function startRealtime() {
       .subscribe();
   } catch { /* ignore */ }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') load(true); });
+  window.addEventListener('hc-refresh', () => load(true));
 }
 
 export function useSettingsMap() {
@@ -78,4 +79,11 @@ export function useAboutContent(): AboutContent {
 export function usePayments(): PaymentsConfig {
   const { map } = useSettingsMap();
   return merge(DEFAULT_PAYMENTS, map.payments);
+}
+
+/** Google Play listing link (empty until published). */
+export function useAndroidApp(): AndroidAppConfig {
+  const { map } = useSettingsMap();
+  const v = map.android_app as Partial<AndroidAppConfig> | undefined;
+  return { play_url: typeof v?.play_url === 'string' ? v.play_url : DEFAULT_ANDROID_APP.play_url, sha256: Array.isArray(v?.sha256) ? v.sha256 : [] };
 }

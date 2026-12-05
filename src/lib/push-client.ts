@@ -9,7 +9,9 @@ export function isStandalone(): boolean {
   if (typeof window === 'undefined') return false;
   return window.matchMedia('(display-mode: standalone)').matches
     || window.matchMedia('(display-mode: window-controls-overlay)').matches
-    || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    || (navigator as Navigator & { standalone?: boolean }).standalone === true
+    // opened from the home-screen icon or the Google Play app (kept for the session)
+    || sessionStorage.getItem('hc_app_launch') === '1';
 }
 
 export const isIos = () => typeof navigator !== 'undefined' && /iphone|ipad|ipod/i.test(navigator.userAgent) && !/crios|fxios/i.test(navigator.userAgent);

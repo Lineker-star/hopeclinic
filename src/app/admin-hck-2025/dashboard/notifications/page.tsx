@@ -1,7 +1,8 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { BellRing, Send, Smartphone, Users, CalendarCheck, Languages, Loader2, CheckCircle, AlertCircle, Download } from 'lucide-react';
-import { Card, Field, inputCls } from '@/components/admin/ui';
+import { Card, Field, inputCls, useSetting, SaveButton, StatusMessage } from '@/components/admin/ui';
+import { DEFAULT_ANDROID_APP, ANDROID_PACKAGE, ANDROID_UPLOAD_SHA256, normalizeFingerprint, type AndroidAppConfig } from '@/lib/site-settings';
 import { enableStaffAlerts, disableStaffAlerts, currentSubscription, pushSupported } from '@/lib/push-client';
 
 interface Stats {
@@ -166,6 +167,61 @@ export default function NotificationsPage() {
         <p className="text-sm text-[#4A5568]">Patients install the app from <a href="/app" target="_blank" className="font-semibold text-[#0F2340] underline">hopeclinic.koume.org/app</a> (French: /fr/app). Put this link on posters, WhatsApp statuses and the campaign flyer.</p>
         <a href="/app" target="_blank" className="inline-flex items-center gap-2 bg-[#EBF0FB] text-[#0F2340] px-4 py-2 rounded-lg text-sm font-semibold"><Download className="w-4 h-4" /> Open the download page</a>
       </Card>
+
+      <PlayStoreCard />
     </div>
+  );
+}
+
+/** Google Play app: listing link (shows the Play badge on the site) and the Play signing fingerprint. */
+function PlayStoreCard() {
+  const { value, setValue, loading, saving, status, save } = useSetting<AndroidAppConfig>('android_app', DEFAULT_ANDROID_APP);
+  const [fp, setFp] = useState('');
+  const [err, setErr] = useState('');
+  const list = Array.isArray(value.sha256) ? value.sha256 : [];
+  const add = () => {
+    const n = normalizeFingerprint(fp);
+    if (!n) { setErr('That is not a SHA-256 fingerprint (64 hexadecimal characters, usually written AA:BB:…).'); return; }
+    setErr(''); setFp('');
+    if (!list.includes(n)) setValue({ ...value, sha256: [...list, n] });
+  };
+  const validUrl = !value.play_url || value.play_url.startsWith('https://play.google.com/');
+  return (
+    <Card title="Google Play app (Android)" description={`Package name: ${ANDROID_PACKAGE}. The Play app opens this website full screen, so every change made here appears in it at once.`}>
+      {loading ? <Loader2 className="w-5 h-5 animate-spin text-[#8896B3]" /> : (
+        <>
+          <Field label="Google Play listing link" hint="Paste it once the app is published. The site then shows a “Get it on Google Play” badge to Android visitors.">
+            <input className={inputCls} placeholder={`https://play.google.com/store/apps/details?id=${ANDROID_PACKAGE}`} value={value.play_url}
+              onChange={e => setValue({ ...value, play_url: e.target.value.trim() })} />
+          </Field>
+          {!validUrl && <p className="text-sm text-[#C8102E]">The link should start with https://play.google.com/</p>}
+
+          <div>
+            <p className="text-xs font-semibold text-[#0F2340] mb-1">App signing key fingerprints</p>
+            <p className="text-xs text-[#4A5568] mb-2">In Play Console → <b>Test and release → App integrity → App signing</b>, copy the <b>SHA-256 certificate fingerprint</b> of the <b>App signing key</b> and add it here. Without it, the app installed from Google Play shows a browser address bar.</p>
+            <ul className="space-y-1.5 mb-2">
+              <li className="text-[11px] font-mono bg-[#F4F7FD] rounded px-2 py-1.5 break-all text-[#4A5568]">{ANDROID_UPLOAD_SHA256} <span className="font-sans text-[#8896B3]">(upload key, built in)</span></li>
+              {list.map(x => (
+                <li key={x} className="flex items-center gap-2 text-[11px] font-mono bg-[#F4F7FD] rounded px-2 py-1.5 break-all">
+                  <span className="flex-1">{x}</span>
+                  <button type="button" className="font-sans text-xs text-[#C8102E] font-semibold" onClick={() => setValue({ ...value, sha256: list.filter(y => y !== x) })}>Remove</button>
+                </li>
+              ))}
+            </ul>
+            <div className="flex gap-2">
+              <input className={inputCls} placeholder="AA:BB:CC:…" value={fp} onChange={e => setFp(e.target.value)} />
+              <button type="button" onClick={add} className="shrink-0 bg-[#EBF0FB] text-[#0F2340] px-4 rounded-lg text-sm font-semibold">Add</button>
+            </div>
+            {err && <p className="mt-1 text-sm text-[#C8102E]">{err}</p>}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <SaveButton saving={saving} onClick={() => { if (validUrl) save(); }} />
+            <a href="/.well-known/assetlinks.json" target="_blank" className="text-sm font-semibold text-[#0F2340] underline">Check the verification file</a>
+          </div>
+          <StatusMessage status={status} />
+        </>
+      )}
+    </Card>
   );
 }

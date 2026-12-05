@@ -10,6 +10,7 @@ import { useSiteInfo } from '@/hooks/useSiteSettings';
 import { telHref } from '@/lib/site-settings';
 import { isStandalone, isIos } from '@/lib/push-client';
 import { loadAppointments, nextAppointment } from '@/lib/my-appointments';
+import { PullToRefresh, OfflineBanner, haptic } from './AppExtras';
 
 /** "/fr/doctors/x" → { locale: 'fr', path: '/doctors/x', prefix: '/fr' } */
 export function splitPath(pathname: string) {
@@ -51,7 +52,7 @@ function titleFor(path: string, t: typeof APP.en) {
   const map: Record<string, string> = {
     '/doctors': t.nav.doctors, '/booking': t.quick.book, '/my-appointments': t.myTitle, '/more': t.moreTitle,
     '/services': t.services, '/about': t.aboutClinic, '/staff': t.staff, '/gallery': t.gallery, '/blog': t.blog,
-    '/hope-clinics-network': t.network, '/contact': t.contact, '/dashboard': t.myTitle, '/app': t.install, '/feedback': '⭐',
+    '/hope-clinics-network': t.network, '/contact': t.contact, '/dashboard': t.myTitle, '/app': t.install, '/feedback': '⭐', '/privacy': t.privacy,
   };
   const base = '/' + (path.split('/')[1] ?? '');
   return map[path] ?? map[base] ?? 'Hope Clinic Koumé';
@@ -121,6 +122,8 @@ export default function AppShell() {
 
   return (
     <div className="app-only" translate={lang === 'fr' ? 'no' : undefined}>
+      <PullToRefresh t={t} />
+      <OfflineBanner t={t} />
       {/* Top app bar */}
       <header className="app-topbar fixed top-0 inset-x-0 z-50 bg-[#0F2340]/95 backdrop-blur-md text-white shadow-[0_1px_0_rgba(255,255,255,0.06)]">
         <div className="h-14 max-w-6xl mx-auto flex items-center gap-2 px-3">
@@ -168,7 +171,7 @@ export default function AppShell() {
             if (it.primary) {
               return (
                 <li key={it.href} className="flex justify-center">
-                  <Link href={href} className="-mt-5 flex flex-col items-center gap-0.5" aria-current={on ? 'page' : undefined}>
+                  <Link href={href} onClick={() => { haptic(); if (on) window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="-mt-5 flex flex-col items-center gap-0.5" aria-current={on ? 'page' : undefined}>
                     <span className={`w-14 h-14 rounded-2xl flex items-center justify-center text-white shadow-lg shadow-[#C8102E]/30 ring-4 ring-white active:scale-95 transition-transform ${on ? 'bg-[#0F2340]' : 'bg-gradient-to-br from-[#C8102E] to-[#E8485F]'}`}>
                       <it.icon className="w-6 h-6" />
                     </span>
@@ -179,7 +182,7 @@ export default function AppShell() {
             }
             return (
               <li key={it.href}>
-                <Link href={href} aria-current={on ? 'page' : undefined}
+                <Link href={href} onClick={() => { haptic(); if (on) window.scrollTo({ top: 0, behavior: 'smooth' }); }} aria-current={on ? 'page' : undefined}
                   className={`relative h-full flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors ${on ? 'text-[#0F2340]' : 'text-[#8896B3]'}`}>
                   <span className={`relative flex items-center justify-center w-12 h-7 rounded-full transition-colors ${on ? 'bg-[#E8EEFB]' : ''}`}>
                     <it.icon className="w-[22px] h-[22px]" strokeWidth={on ? 2.4 : 2} />

@@ -112,12 +112,14 @@ export function useMyAppointments() {
     window.addEventListener('hc-appointments', reload);
     navigator.serviceWorker?.addEventListener('message', onPush);
     document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('hc-refresh', sync);
     sync();
     return () => {
       ch?.close();
       window.removeEventListener('hc-appointments', reload);
       navigator.serviceWorker?.removeEventListener('message', onPush);
       document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('hc-refresh', sync);
     };
   }, [reload, sync]);
 

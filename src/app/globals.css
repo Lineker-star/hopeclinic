@@ -169,7 +169,12 @@ html[data-app="1"] .site-main {
 @media (min-width: 1024px) {
   html[data-app="1"] .site-main { padding-bottom: 24px !important; }
 }
-html[data-app="1"] { -webkit-tap-highlight-color: transparent; }
+html[data-app="1"] { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+.app-ptr, .app-offline { top: calc(56px + env(safe-area-inset-top)); }
+/* Native feel: no text selection on app chrome, no image drag ghosts */
+html[data-app="1"] .app-topbar, html[data-app="1"] .app-tabbar { -webkit-user-select: none; user-select: none; }
+html[data-app="1"] img { -webkit-user-drag: none; }
+html[data-app="1"] .app-tabbar a { -webkit-touch-callout: none; }
 
 /* App screens: gentle entrance */
 @keyframes app-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

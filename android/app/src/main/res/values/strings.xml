@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="appName">Hope Clinic Koumé</string>
+    <string name="launcherName">Hope Clinic</string>
+    <string name="assetStatements">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://hopeclinic.koume.org\"}}]</string>
+</resources>

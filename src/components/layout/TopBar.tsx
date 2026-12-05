@@ -3,6 +3,7 @@ import { Phone, MessageCircle, Mail } from 'lucide-react';
 import { FaFacebookF, FaInstagram } from 'react-icons/fa';
 import { useSiteInfo } from '@/hooks/useSiteSettings';
 import { telHref, waHref } from '@/lib/site-settings';
+import InstallAppButton from '@/components/app/InstallAppButton';
 
 export default function TopBar() {
   const info = useSiteInfo();
@@ -21,6 +22,7 @@ export default function TopBar() {
           </a>
         </div>
         <div className="flex items-center gap-3">
+          <InstallAppButton variant="topbar" />
           <a href={info.facebook_url} target="_blank" rel="noopener noreferrer" className="hover:text-[#D4A017] transition-colors" aria-label="Facebook">
             <FaFacebookF className="w-3.5 h-3.5" />
           </a>

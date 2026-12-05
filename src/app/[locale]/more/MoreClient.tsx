@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Info, Stethoscope, Users, Images, Newspaper, MapPinned, Mail, Bell, Globe, Download, Share2, ExternalLink, ChevronRight, Phone, MessageCircle, Navigation, Loader2, CheckCircle } from 'lucide-react';
+import { Info, Stethoscope, Users, Images, Newspaper, MapPinned, Mail, Bell, Globe, Download, Share2, ExternalLink, ChevronRight, Phone, MessageCircle, Navigation, Loader2, CheckCircle, ShieldCheck } from 'lucide-react';
 import { APP, type AppLang } from '@/lib/app-i18n';
 import { useSiteInfo } from '@/hooks/useSiteSettings';
 import { telHref, waHref } from '@/lib/site-settings';
@@ -48,6 +48,7 @@ export default function MoreClient({ lang }: { lang: AppLang }) {
     { href: '/gallery', label: t.gallery, icon: Images },
     { href: '/hope-clinics-network', label: t.network, icon: MapPinned },
     { href: '/contact', label: t.contact, icon: Mail },
+    { href: '/privacy', label: t.privacy, icon: ShieldCheck },
   ];
   const row = 'flex items-center gap-3 px-4 py-3.5 active:bg-[#F3F6FC] hover:bg-[#F8FAFF] transition-colors';
   const icon = (I: typeof Info, bg = 'bg-[#EBF0FB] text-[#0F2340]') => <span className={`w-9 h-9 rounded-xl flex items-center justify-center ${bg}`}><I className="w-[18px] h-[18px]" /></span>;

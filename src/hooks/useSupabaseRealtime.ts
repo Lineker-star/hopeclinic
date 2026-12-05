@@ -35,6 +35,8 @@ export function useSupabaseRealtime<T>(
 
     const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
     document.addEventListener('visibilitychange', onVisible);
+    // Pull-to-refresh / back online in the app
+    window.addEventListener('hc-refresh', refresh);
 
     const supabase = createClient();
     let channel: ReturnType<NonNullable<typeof supabase>['channel']> | null = null;
@@ -56,6 +58,7 @@ export function useSupabaseRealtime<T>(
 
     return () => {
       document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('hc-refresh', refresh);
       if (timer) clearTimeout(timer);
       if (supabase && channel) supabase.removeChannel(channel);
     };

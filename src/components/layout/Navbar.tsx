@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { Menu, X, Globe, ChevronDown, Search as SearchIcon } from 'lucide-react';
 import { routing } from '@/i18n/routing';
+import InstallAppButton from '@/components/app/InstallAppButton';
 
 const navLinks = [
   { href: '/',                     label: 'Home' },
@@ -126,6 +127,9 @@ export default function Navbar() {
               className="hidden md:flex items-center gap-1 text-white/80 hover:text-[#D4A017] px-2 py-1.5 rounded-md hover:bg-white/10 text-sm">
               <SearchIcon className="w-4 h-4" /><span className="hidden xl:inline">Track</span>
             </Link>
+
+            <InstallAppButton variant="nav" />
+            <InstallAppButton variant="icon" />
 
             <Link href="/booking"
               className="hidden md:flex items-center gap-1 bg-[#D4A017] text-[#0F2340] px-4 py-2 rounded-lg text-sm font-bold hover:bg-[#F5C842] transition-colors shadow-md">

@@ -14,6 +14,7 @@ import { doctors as seedDoctors } from '@/data/doctors';
 import { recentPosts } from '@/data/blog-posts';
 import { DEPARTMENTS_FR } from '@/lib/fr-content';
 import { splitPath } from './AppShell';
+import { createClient } from '@/lib/supabase/client';
 
 interface Dept { id: string; slug: string; name: string; image: string; color: string }
 interface Doc { id: string; name: string; spec: string; image: string }
@@ -52,7 +53,7 @@ export default function AppHome() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- time-of-day depends on the device clock
     setClock(openNow());
     window.addEventListener('hc-appointments', refresh);
-    (async () => {
+    const loadContent = async () => {
       const [d, doc, b] = await Promise.all([fetchList<Record<string, unknown>>('departments'), fetchList<Record<string, unknown>>('doctors'), fetchList<Record<string, unknown>>('blog_posts')]);
       if (d?.length) setDepts(d.filter(r => r.is_active !== false).map(r => ({
         id: str(r.id), slug: str(r.slug), color: str(r.color) || '#0F2340',
@@ -66,8 +67,27 @@ export default function AppHome() {
       if (b?.length) setPosts(b.filter(r => r.is_published !== false).slice(0, 5).map(r => ({
         slug: str(r.slug), title: str(r.title), image: str(r.cover_image_url ?? r.coverImage), date: str(r.published_at ?? r.created_at),
       })));
-    })();
-    return () => window.removeEventListener('hc-appointments', refresh);
+    };
+    loadContent();
+    // Stay in sync with the website: admin edits show up here without reopening the app
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const soon = () => { clearTimeout(timer); timer = setTimeout(loadContent, 300); };
+    const onVisible = () => { if (document.visibilityState === 'visible') { soon(); setClock(openNow()); } };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('hc-refresh', soon);
+    const sb = createClient();
+    const ch = sb?.channel(`rt_app_home_${Math.random().toString(36).slice(2, 8)}`);
+    try {
+      for (const table of ['departments', 'doctors', 'blog_posts']) ch?.on('postgres_changes', { event: '*', schema: 'public', table }, soon);
+      ch?.subscribe();
+    } catch { /* realtime unavailable: focus + pull-to-refresh still work */ }
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('hc-appointments', refresh);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('hc-refresh', soon);
+      if (sb && ch) sb.removeChannel(ch);
+    };
   }, [lang]);
 
   const quick = useMemo(() => [

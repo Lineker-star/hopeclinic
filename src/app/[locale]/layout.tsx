@@ -14,7 +14,7 @@ import ClinicJsonLd from '@/components/seo/ClinicJsonLd';
 import AppShell, { InstallBanner, UpdateToast } from '@/components/app/AppShell';
 
 // Runs before first paint so the installed app never flashes the website header.
-const APP_MODE_SCRIPT = `try{var q=new URLSearchParams(location.search).get('app');var ss=sessionStorage;if(q==='1'){ss.setItem('hc_app_preview','1');ss.removeItem('hc_web_view')}if(q==='0'){ss.removeItem('hc_app_preview');ss.setItem('hc_web_view','1')}var s=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: window-controls-overlay)').matches||navigator.standalone===true;document.documentElement.dataset.app=((s&&ss.getItem('hc_web_view')!=='1')||ss.getItem('hc_app_preview')==='1')?'1':'0'}catch(e){}`;
+const APP_MODE_SCRIPT = `try{var q=new URLSearchParams(location.search).get('app');var ss=sessionStorage;if(q==='1'){ss.setItem('hc_app_preview','1');ss.removeItem('hc_web_view')}if(q==='0'){ss.removeItem('hc_app_preview');ss.setItem('hc_web_view','1')}var src=new URLSearchParams(location.search).get('source');if(src==='app'||src==='twa'||document.referrer.indexOf('android-app://')===0)ss.setItem('hc_app_launch','1');var s=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: window-controls-overlay)').matches||navigator.standalone===true||ss.getItem('hc_app_launch')==='1';document.documentElement.dataset.app=((s&&ss.getItem('hc_web_view')!=='1')||ss.getItem('hc_app_preview')==='1')?'1':'0'}catch(e){}`;
 
 const cormorant = Cormorant_Garamond({
   subsets: ['latin'],

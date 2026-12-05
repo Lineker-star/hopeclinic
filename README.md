@@ -113,6 +113,17 @@ The site installs as an app on Android, iPhone/iPad (Safari → Share → Add to
 - **Offline and updates:** the service worker keeps recent pages, build files and images. Pages load from the network first (4 s), then the saved copy, then `/offline.html`. When a new release is out, the app shows an **Update** button.
 - **Shortcuts:** long-press the app icon for Book, My visits, Doctors and Contact.
 
+### Google Play (Android)
+
+The Play Store app (`org.koume.hopeclinic`) is a Trusted Web Activity: it shows the live site full screen, so it never needs an update for content changes.
+
+- **Project:** `android/`. **Build:** the GitHub Actions workflow *Android app (Google Play)* produces an `.aab` and an `.apk`.
+- **Site verification:** `/.well-known/assetlinks.json`. The Play signing fingerprint and the Play link are set in Admin → Notifications → Google Play app.
+- **Step-by-step publishing guide:** [android/PLAY-STORE.md](android/PLAY-STORE.md).
+- **Visibility:** "Get the app" buttons appear in the top bar, the main menu, the homepage section *Hope Clinic in your pocket* and the phone footer.
+- **Phone footer:** on phones the website uses a compact footer.
+- **App extras:** pull to refresh, an offline banner, haptic tab bar, and live refresh of the home screen when admins change content.
+
 ## Tests, monitoring and offline
 
 - `npm test` runs unit tests for booking rules, calendar files, French messages, phone numbers and SMS texts (`tests/`). CI runs them on every push.

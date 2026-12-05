@@ -12,6 +12,10 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  async rewrites() {
+    // Google Play app (Trusted Web Activity) site verification
+    return [{ source: '/.well-known/assetlinks.json', destination: '/api/assetlinks' }];
+  },
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },
