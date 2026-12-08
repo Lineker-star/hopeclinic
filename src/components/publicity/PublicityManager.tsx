@@ -32,6 +32,10 @@ function shownThisVisit() {
   try { return Number(sessionStorage.getItem(COUNT_KEY) ?? '0'); } catch { return 0; }
 }
 
+/** ?pub_debug=1 logs every rotation decision to the console (for support) */
+let debugOn = false;
+const dbg = (...a: unknown[]) => { if (debugOn) console.log('[pub]', Math.round(performance.now() / 100) / 10, ...a); };
+
 const tracked = new Set<string>();
 function track(id: string, kind: 'view' | 'click' | 'close') {
   const k = `${id}:${kind}`;
@@ -78,6 +82,8 @@ export default function PublicityManager() {
 
   // Load the feed (and again on pull-to-refresh / back online)
   useEffect(() => {
+    debugOn = new URLSearchParams(window.location.search).has('pub_debug');
+    dbg('mount');
     const pid = new URLSearchParams(window.location.search).get('ad_preview');
     setPreviewId(pid);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- device facts after mount
@@ -128,6 +134,7 @@ export default function PublicityManager() {
     };
     if (!isPreview && !repeating.current && settings.max_per_visit > 0 && shownThisVisit() >= settings.max_per_visit) { endRound(); return; }
     const next = eligible.find(a => !shown.current.has(a.id) && (isPreview || repeating.current || dueByFrequency(a.rules.frequency, readStored(a))));
+    dbg('showNext', next?.name ?? 'none left', { repeating: repeating.current, eligible: eligible.length });
     if (!next) { endRound(); return; }
     shown.current.add(next.id);
     if (!isPreview) { markSeen(next); track(next.id, 'view'); }
@@ -173,6 +180,7 @@ export default function PublicityManager() {
     const autoOpens = first && live && shouldAutoOpen(campaign);
     const includeMain = settings.include_main_campaign && live;
     const firstDelay = (eligible[0]?.rules.delay_seconds ?? 4) * 1000;
+    dbg('round', { first, main: mainState.current, live, autoOpens, includeMain, frequency: campaign.frequency, ads: eligible.length });
     if (first && mainState.current === 'closed') {
       // The visitor already saw and closed the main campaign before we were ready: go on with the publicities
       timer.current = setTimeout(begin, Math.max(3, settings.gap_seconds / 2) * 1000);
@@ -186,14 +194,14 @@ export default function PublicityManager() {
     }
     if (!includeMain && !(settings.wait_for_main_campaign && autoOpens)) { timer.current = setTimeout(begin, first ? firstDelay : 500); return; }
     let opened = false;
-    const onOpened = () => { opened = true; clearTimer(); };
-    const onClosed = () => { clearTimer(); timer.current = setTimeout(begin, Math.max(3, settings.gap_seconds / 2) * 1000); };
+    const onOpened = () => { opened = true; clearTimer(); dbg('main opened'); };
+    const onClosed = () => { dbg('main closed'); clearTimer(); timer.current = setTimeout(begin, Math.max(3, settings.gap_seconds / 2) * 1000); };
     window.addEventListener('hc:campaign-opened', onOpened);
     window.addEventListener('hc:campaign-closed', onClosed, { once: true });
     detach.current = () => { window.removeEventListener('hc:campaign-opened', onOpened); window.removeEventListener('hc:campaign-closed', onClosed); };
     const openAfter = first ? campaign.show_after_seconds : 0;
     // The main campaign takes part in every round, even when it would not open by itself
-    if (includeMain && !autoOpens) openTimer.current = setTimeout(() => { if (!first || mainState.current === 'none') window.dispatchEvent(new Event('hc:open-campaign')); }, openAfter * 1000 + 300);
+    if (includeMain && !autoOpens) openTimer.current = setTimeout(() => { if (!first || mainState.current === 'none') { dbg('open main'); window.dispatchEvent(new Event('hc:open-campaign')); } }, openAfter * 1000 + 300);
     // If the campaign pop-up never opens (blocked, already open), go on anyway
     timer.current = setTimeout(() => { if (!opened) begin(); }, (openAfter + 6) * 1000);
   }, [settings, isPreview, campaign, eligible, openCarousel, showNext]);
@@ -209,7 +217,7 @@ export default function PublicityManager() {
     startRound(true);
   }, [feed, ctx, campaignReady, settings, eligible, isPreview, campaign, startRound]);
 
-  useEffect(() => () => { clearTimer(); if (openTimer.current) clearTimeout(openTimer.current); detach.current?.(); }, []);
+  useEffect(() => () => { dbg('unmount'); clearTimer(); if (openTimer.current) clearTimeout(openTimer.current); detach.current?.(); }, []);
 
   /* Closing → next one after the gap */
   const closeCurrent = useCallback((clicked: boolean) => {
