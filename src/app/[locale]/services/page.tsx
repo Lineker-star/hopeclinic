@@ -73,7 +73,7 @@ export default function ServicesPage() {
       </div>
 
       {/* Stats strip */}
-      <div className="bg-[#1B3A6B] text-white py-6">
+      <div className="web-only bg-[#1B3A6B] text-white py-6">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap justify-center gap-8 text-center">
           {[
             { n: '15',       label: 'Departments' },
@@ -95,7 +95,7 @@ export default function ServicesPage() {
 
       {/* Services Grid */}
       <section className="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-10">
+        <div className="web-only text-center mb-10">
           <h2 className="text-3xl font-bold text-[#1A1A2E] gold-underline gold-underline-center"
             style={{ fontFamily: 'Cormorant Garamond, serif' }}>
             All {loading ? '…' : depts.length} Departments
@@ -128,9 +128,30 @@ export default function ServicesPage() {
           </div>
         )}
 
+        {/* Installed app: two-column tiles, one tap to book that service */}
+        {!loading && depts.length > 0 && (
+          <ul className="app-only">
+            <li className="grid grid-cols-2 gap-2.5">
+              {depts.map(dept => (
+                <Link key={dept.id} href={`/booking?department=${encodeURIComponent(dept.slug || dept.id)}`}
+                  className="bg-white rounded-2xl overflow-hidden border border-[#E3E9F7] shadow-sm active:scale-[.98] transition-transform">
+                  <span className="relative block h-20 bg-[#EBF0FB]">
+                    <Image src={dept.image_url || '/images/site/page-services.webp'} alt="" fill sizes="50vw" className="object-cover" />
+                    <span className="absolute top-1.5 left-1.5 w-7 h-7 rounded-lg bg-white/90 flex items-center justify-center text-sm">{ICON_MAP[dept.slug] || '🏥'}</span>
+                  </span>
+                  <span className="block px-2.5 pt-2 pb-2.5">
+                    <span className="block text-xs font-bold text-[#0F2340] leading-tight line-clamp-2 min-h-[2rem]">{dept.name}</span>
+                    <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-[#C8102E]">Book <ArrowRight className="w-3 h-3" /></span>
+                  </span>
+                </Link>
+              ))}
+            </li>
+          </ul>
+        )}
+
         {/* Departments grid */}
         {!loading && depts.length > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="web-only grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {depts.map((dept) => {
               const icon = ICON_MAP[dept.slug] || '🏥';
               const img = dept.image_url || '/images/site/page-services.webp';
@@ -180,7 +201,7 @@ export default function ServicesPage() {
       </section>
 
       {/* Special pillars */}
-      <section className="py-14 bg-[#1B3A6B] text-white">
+      <section className="web-only py-14 bg-[#1B3A6B] text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <h2 className="text-3xl font-bold text-center mb-8"
             style={{ fontFamily: 'Cormorant Garamond, serif' }}>
@@ -229,7 +250,7 @@ export default function ServicesPage() {
       </section>
 
       {/* CTA */}
-      <section className="py-14 bg-[#D4A017] text-[#1B3A6B] text-center">
+      <section className="web-only py-14 bg-[#D4A017] text-[#1B3A6B] text-center">
         <h2 className="text-3xl font-bold mb-3"
           style={{ fontFamily: 'Cormorant Garamond, serif' }}>
           Need Medical Care?

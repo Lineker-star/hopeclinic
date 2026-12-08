@@ -209,3 +209,10 @@ html[data-app="1"] .site-main h2:is(.text-3xl, .text-4xl) { font-size: 1.5rem; l
 /* Installed app: screens slide in like native ones; buttons give a gentle press feedback */
 html[data-app="1"] .site-main > * { animation: app-in .22s ease-out both; }
 html[data-app="1"] .app-tabbar a:active span:first-child { transform: scale(.92); }
+
+/* French pages are translated by Google's website translator (LanguageBridge). Hide its
+   "Translated into…" bar and hover tooltips: it covered the app's top bar, and the site's
+   own language switcher already does the job. */
+.goog-te-banner-frame, iframe.skiptranslate, .VIpgJd-ZVi9od-ORHb-OEVmcd, .VIpgJd-ZVi9od-aZ2wEe-wOHMyf, #goog-gt-tt, .goog-te-balloon-frame { display: none !important; }
+html body { top: 0 !important; }
+.goog-text-highlight { background: none !important; box-shadow: none !important; }

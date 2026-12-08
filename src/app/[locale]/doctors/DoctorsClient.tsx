@@ -61,7 +61,7 @@ export default function DoctorsClient() {
       </div>
 
       <section className="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-10">
+        <div className="web-only text-center mb-10">
           <h2 className="text-3xl font-bold text-[#1A1A2E] gold-underline gold-underline-center"
             style={{ fontFamily: 'Cormorant Garamond, serif' }}>
             Meet Our Specialists
@@ -71,6 +71,33 @@ export default function DoctorsClient() {
           </p>
         </div>
 
+        {/* Installed app: a compact list (photo, name, specialty, one-tap booking) */}
+        <ul className="app-only space-y-2.5">
+          {doctors.map(doctor => {
+            const id = String(doctor.id);
+            const name = `${(doctor.title_prefix ?? doctor.titlePrefix ?? 'Dr.') as string} ${(doctor.name ?? '') as string}`;
+            const img = (doctor.image_url ?? doctor.imageUrl ?? '') as string;
+            const exp = (doctor.experience_years ?? doctor.experience ?? 0) as number;
+            const days = (doctor.available_days ?? doctor.availableDays ?? []) as string[];
+            return (
+              <li key={id} className="flex items-center gap-3 bg-white rounded-2xl p-2.5 border border-[#E3E9F7] shadow-sm">
+                <Link href={`/doctors/${id}`} className="relative w-16 h-16 rounded-2xl overflow-hidden bg-[#EBF0FB] shrink-0">
+                  {img && <Image src={img} alt={name} fill sizes="64px" className="object-cover object-top" />}
+                </Link>
+                <Link href={`/doctors/${id}`} className="flex-1 min-w-0">
+                  <p className="font-bold text-[#0F2340] text-sm truncate">{name}</p>
+                  <p className="text-xs text-[#4A5568] leading-snug line-clamp-2">{(doctor.specialization ?? '') as string}</p>
+                  <p className="text-[11px] text-[#8896B3] mt-0.5 truncate">{exp ? `${exp}+ yrs · ` : ''}{days.slice(0, 3).map(d => d.slice(0, 3)).join(' · ')}</p>
+                </Link>
+                <Link href={`/booking?doctor=${encodeURIComponent(id)}`} className="shrink-0 bg-[#C8102E] text-white rounded-xl px-3 py-2 text-xs font-bold active:scale-95 transition-transform">
+                  Book
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+
+        <div className="web-only">
         {loading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {[1, 2, 3].map(i => (
@@ -156,9 +183,10 @@ export default function DoctorsClient() {
             })}
           </div>
         )}
+        </div>
       </section>
 
-      <section className="py-14 bg-[#0F2340] text-white text-center">
+      <section className="web-only py-14 bg-[#0F2340] text-white text-center">
         <h2 className="text-3xl font-bold mb-3" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
           Ready to See a Specialist?
         </h2>
