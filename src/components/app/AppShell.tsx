@@ -255,7 +255,10 @@ export function UpdateToast() {
     };
     navigator.serviceWorker.getRegistration('/').then(r => { if (r) { reg = r; watch(r); } });
     let reloaded = false;
-    const onChange = () => { if (!reloaded) { reloaded = true; window.location.reload(); } };
+    // Reload only when a new version replaces an old one — not when the worker first takes
+    // control on a first visit (that reload restarted the page and its pop-ups after ~10 s)
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    const onChange = () => { if (hadController && !reloaded) { reloaded = true; window.location.reload(); } };
     navigator.serviceWorker.addEventListener('controllerchange', onChange);
     // Check for a new version when the app comes back to the foreground
     const onVisible = () => { if (document.visibilityState === 'visible') reg?.update().catch(() => {}); };
