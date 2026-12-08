@@ -1,6 +1,8 @@
 # Builds the Google Play app (a Trusted Web Activity of https://hopeclinic.koume.org).
 # Output: an .aab to upload to Google Play and an .apk for direct install / testing,
-# attached to the run as the "hope-clinic-android" artifact.
+# attached to the run as the "hope-clinic-android" artifact. Signed builds also publish the .apk
+# to the "android-latest" GitHub release; the website's "Download for Android" button
+# (/api/app/android) links to it, so visitors can install the app directly.
 #
 # Signing: add these repository secrets (Settings → Secrets and variables → Actions):
 #   ANDROID_KEYSTORE_BASE64   base64 of the upload keystore (.p12)
@@ -23,7 +25,7 @@ on:
       - '.github/workflows/android.yml'
 
 permissions:
-  contents: read
+  contents: write   # publish the APK to the "android-latest" release (website download button)
 
 jobs:
   build:
@@ -101,3 +103,17 @@ jobs:
           name: hope-clinic-android
           path: dist/
           retention-days: 30
+
+      - name: Publish the APK for direct download (website button)
+        if: env.HAS_KEY == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          NOTES="Hope Clinic Koumé Android app, build ${{ github.run_number }}. Install hope-clinic-koume.apk on your phone (allow installs from your browser if asked). The app opens the live site, so it always shows the latest version: no reinstall needed."
+          if ! gh release view android-latest --repo "$REPO" >/dev/null 2>&1; then
+            gh release create android-latest --repo "$REPO" --title "Hope Clinic Koumé — Android app" --notes "$NOTES" --latest
+          else
+            gh release edit android-latest --repo "$REPO" --notes "$NOTES"
+          fi
+          gh release upload android-latest dist/hope-clinic-koume.apk --repo "$REPO" --clobber

@@ -102,7 +102,7 @@ export default function AppointmentTracker() {
 
   return (
     <div className={`bg-[#F8FAFF] min-h-screen ${lang === 'fr' ? 'notranslate' : ''}`} translate={lang === 'fr' ? 'no' : undefined}>
-      <div className="relative py-14 bg-cover bg-center" style={{ backgroundImage: "url('/images/site/page-booking.webp')" }}>
+      <div className="page-hero relative py-14 bg-cover bg-center" style={{ backgroundImage: "url('/images/site/page-booking.webp')" }}>
         <div className="absolute inset-0 bg-[#0F2340]/85" />
         <div className="relative text-center text-white px-4">
           <span className="text-[#D4A017] font-semibold text-sm uppercase tracking-widest">{t.kicker}</span>

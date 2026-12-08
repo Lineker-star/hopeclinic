@@ -12,6 +12,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Lets open apps notice a new deployment and reload themselves (see /api/version, UpdateToast)
+  env: { NEXT_PUBLIC_BUILD_ID: process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA || String(Date.now()) },
   async rewrites() {
     // Google Play app (Trusted Web Activity) site verification
     return [{ source: '/.well-known/assetlinks.json', destination: '/api/assetlinks' }];

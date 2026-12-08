@@ -13,7 +13,7 @@ export default function ContactPage() {
   return (
     <div className="bg-[#F8FAFF]">
       {/* Hero */}
-      <div className="relative py-20 bg-cover bg-center"
+      <div className="page-hero relative py-20 bg-cover bg-center"
         style={{ backgroundImage: "url('/images/site/page-contact.webp')" }}>
         <div className="absolute inset-0 bg-[#1B3A6B]/82" />
         <div className="relative z-10 text-center text-white max-w-3xl mx-auto px-4">

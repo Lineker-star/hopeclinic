@@ -192,8 +192,14 @@ export interface AndroidAppConfig {
   play_url: string;
   /** Extra SHA-256 certificate fingerprints (Play Console → App integrity → App signing key). */
   sha256: string[];
+  /** Optional direct .apk link; empty = the latest CI build (GitHub release "android-latest"). */
+  apk_url?: string;
 }
-export const DEFAULT_ANDROID_APP: AndroidAppConfig = { play_url: '', sha256: [] };
+export const DEFAULT_ANDROID_APP: AndroidAppConfig = { play_url: '', sha256: [], apk_url: '' };
+/** Where each signed CI build publishes the .apk (.github/workflows/android.yml). */
+export const DEFAULT_APK_URL = 'https://github.com/Lineker-star/hopeclinic/releases/download/android-latest/hope-clinic-koume.apk';
+/** Same-site link used by every "Download for Android" button (redirects to the .apk). */
+export const APK_DOWNLOAD_PATH = '/api/app/android';
 
 /** "aa:bb…" / "AABB…" → "AA:BB:…" (64 hex digits) or null. */
 export function normalizeFingerprint(v: string): string | null {

@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
@@ -10,6 +10,7 @@ import { useSiteInfo } from '@/hooks/useSiteSettings';
 import { telHref } from '@/lib/site-settings';
 import { isStandalone, isIos } from '@/lib/push-client';
 import { loadAppointments, nextAppointment } from '@/lib/my-appointments';
+import { BUILD_ID } from '@/lib/build';
 import { PullToRefresh, OfflineBanner, haptic } from './AppExtras';
 
 /** "/fr/doctors/x" → { locale: 'fr', path: '/doctors/x', prefix: '/fr' } */
@@ -237,42 +238,82 @@ export function InstallBanner() {
   );
 }
 
-/** Tells the user when a new version of the app is ready, and applies it on tap. */
+/**
+ * Keeps installed apps up to date without reinstalling:
+ *  - checks for a new service worker and a new deployment when the app is opened or
+ *    brought back to the screen, and every 20 minutes while it stays open;
+ *  - applies the update by reloading at a safe moment: at once if the app was just
+ *    reopened, otherwise on the next screen change — never in the middle of a booking.
+ */
 export function UpdateToast() {
   const pathname = usePathname() ?? '/';
   const t = APP[appLang(splitPath(pathname).locale)];
-  const [waiting, setWaiting] = useState<ServiceWorker | null>(null);
+  const [pending, setPending] = useState(false);
+  const pendingRef = useRef(false);
+  const firstPath = useRef(pathname);
 
   useEffect(() => {
-    if (!('serviceWorker' in navigator)) return;
     let reg: ServiceWorkerRegistration | undefined;
-    const watch = (r: ServiceWorkerRegistration) => {
-      if (r.waiting && navigator.serviceWorker.controller) setWaiting(r.waiting);
-      r.addEventListener('updatefound', () => {
-        const nw = r.installing;
-        nw?.addEventListener('statechange', () => { if (nw.state === 'installed' && navigator.serviceWorker.controller) setWaiting(nw); });
-      });
-    };
-    navigator.serviceWorker.getRegistration('/').then(r => { if (r) { reg = r; watch(r); } });
+    let resumedAt = Date.now();
     let reloaded = false;
-    // Reload only when a new version replaces an old one — not when the worker first takes
-    // control on a first visit (that reload restarted the page and its pop-ups after ~10 s)
-    const hadController = Boolean(navigator.serviceWorker.controller);
-    const onChange = () => { if (hadController && !reloaded) { reloaded = true; window.location.reload(); } };
-    navigator.serviceWorker.addEventListener('controllerchange', onChange);
-    // Check for a new version when the app comes back to the foreground
-    const onVisible = () => { if (document.visibilityState === 'visible') reg?.update().catch(() => {}); };
+    const reload = () => { if (!reloaded) { reloaded = true; window.location.reload(); } };
+    const busy = () => {
+      const el = document.activeElement as HTMLInputElement | null;
+      const typing = Boolean(el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.value);
+      return typing || window.location.pathname.includes('/booking') || document.querySelector('[role=dialog]') !== null;
+    };
+    const apply = () => {
+      if (document.hidden || (Date.now() - resumedAt < 4000 && !busy())) { reload(); return; }
+      pendingRef.current = true;
+      setPending(true);
+    };
+    const checkBuild = async () => {
+      try {
+        const r = await fetch('/api/version', { cache: 'no-store' });
+        const { build } = await r.json() as { build?: string };
+        if (build && BUILD_ID !== 'dev' && build !== BUILD_ID) apply();
+      } catch { /* offline */ }
+    };
+    const check = () => { reg?.update().catch(() => {}); checkBuild(); };
+
+    const hadController = 'serviceWorker' in navigator && Boolean(navigator.serviceWorker.controller);
+    // A new worker took over (only an update; the very first install must not reload the page)
+    const onChange = () => { if (hadController) apply(); };
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistration('/').then(r => { reg = r; });
+      navigator.serviceWorker.addEventListener('controllerchange', onChange);
+    }
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible') return;
+      resumedAt = Date.now();
+      if (pendingRef.current && !busy()) { reload(); return; }
+      check();
+    };
     document.addEventListener('visibilitychange', onVisible);
-    return () => { navigator.serviceWorker.removeEventListener('controllerchange', onChange); document.removeEventListener('visibilitychange', onVisible); };
+    const first = setTimeout(checkBuild, 3000);
+    const every = setInterval(check, 20 * 60_000);
+    return () => {
+      clearTimeout(first); clearInterval(every);
+      if ('serviceWorker' in navigator) navigator.serviceWorker.removeEventListener('controllerchange', onChange);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, []);
 
-  if (!waiting) return null;
+  // Pending update: apply it on the next screen change (a natural pause), except during a booking
+  useEffect(() => {
+    if (pathname === firstPath.current) return;
+    firstPath.current = pathname;
+    if (pendingRef.current && !pathname.includes('/booking')) window.location.reload();
+  }, [pathname]);
+
+  if (!pending) return null;
   return (
     <div className="fixed inset-x-3 z-[70] app-toast" role="status">
       <div className="max-w-md mx-auto flex items-center gap-3 bg-[#0F2340] text-white rounded-2xl px-4 py-3 shadow-2xl">
         <RefreshCw className="w-5 h-5 text-[#D4A017] shrink-0" />
         <p className="flex-1 text-sm">{t.updateReady}</p>
-        <button type="button" onClick={() => waiting.postMessage({ type: 'SKIP_WAITING' })} className="bg-white text-[#0F2340] text-sm font-bold px-3 py-1.5 rounded-lg">{t.updateBtn}</button>
+        <button type="button" onClick={() => window.location.reload()} className="bg-white text-[#0F2340] text-sm font-bold px-3 py-1.5 rounded-lg">{t.updateBtn}</button>
+        <button type="button" onClick={() => setPending(false)} className="p-1 text-white/60" aria-label={t.later}><X className="w-4 h-4" /></button>
       </div>
     </div>
   );

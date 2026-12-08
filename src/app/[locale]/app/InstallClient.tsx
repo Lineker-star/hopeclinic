@@ -6,7 +6,7 @@ import { APP, type AppLang } from '@/lib/app-i18n';
 import { useInstallPrompt } from '@/components/app/AppShell';
 import { isIos, isStandalone } from '@/lib/push-client';
 import { useAndroidApp } from '@/hooks/useSiteSettings';
-import { PlayBadge } from '@/components/app/InstallAppButton';
+import { PlayBadge, AndroidApkButton } from '@/components/app/InstallAppButton';
 
 /** The install button: native prompt where the browser offers one, Safari steps on iPhone. */
 export default function InstallClient({ lang }: { lang: AppLang }) {
@@ -26,7 +26,7 @@ export default function InstallClient({ lang }: { lang: AppLang }) {
   if (env.standalone) {
     return <Link href={lp || '/'} className="inline-flex items-center gap-2 bg-white text-[#0F2340] px-6 py-3.5 rounded-2xl font-bold shadow-xl"><Smartphone className="w-5 h-5" /> {t.openApp}</Link>;
   }
-  if (done || env.installed) {
+  if (done) {
     return <p className="inline-flex items-center gap-2 bg-emerald-500 text-white px-5 py-3 rounded-2xl font-bold"><CheckCircle className="w-5 h-5" /> {t.installDone}</p>;
   }
   if (env.ios) {
@@ -41,11 +41,14 @@ export default function InstallClient({ lang }: { lang: AppLang }) {
   return (
     <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3">
     {play_url && <PlayBadge href={play_url} label={t.googlePlay} top={t.googlePlayTop} />}
+    <AndroidApkButton />
     <button type="button" disabled={!canPrompt} onClick={async () => setDone(await prompt())}
       className="inline-flex items-center gap-2 bg-[#D4A017] text-[#0F2340] px-6 py-3.5 rounded-2xl font-bold shadow-xl hover:brightness-105 active:scale-95 transition disabled:opacity-60 disabled:cursor-not-allowed"
       title={canPrompt ? undefined : t.installAndroidSteps[1]}>
       <Download className="w-5 h-5" /> {t.installBtn}
     </button>
+    {env.installed && <p className="basis-full text-sm text-white/75 inline-flex items-center gap-1.5"><CheckCircle className="w-4 h-4 text-emerald-400" /> {t.installDone}</p>}
+    <p className="basis-full text-xs text-white/60 max-w-md">{t.apkHelp} {t.autoUpdate}</p>
     </div>
   );
 }

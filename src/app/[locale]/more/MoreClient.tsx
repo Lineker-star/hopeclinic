@@ -41,21 +41,21 @@ export default function MoreClient({ lang }: { lang: AppLang }) {
   };
 
   const links = [
-    { href: '/services', label: t.services, icon: Stethoscope },
-    { href: '/about', label: t.aboutClinic, icon: Info },
-    { href: '/staff', label: t.staff, icon: Users },
-    { href: '/blog', label: t.blog, icon: Newspaper },
-    { href: '/gallery', label: t.gallery, icon: Images },
-    { href: '/hope-clinics-network', label: t.network, icon: MapPinned },
-    { href: '/contact', label: t.contact, icon: Mail },
-    { href: '/privacy', label: t.privacy, icon: ShieldCheck },
+    { href: '/services', label: t.services, icon: Stethoscope, tint: 'text-[#7C3AED] bg-[#F1EAFE]' },
+    { href: '/about', label: t.tiles.about, icon: Info, tint: 'text-[#1B3A6B] bg-[#E8EEFB]' },
+    { href: '/staff', label: t.tiles.staff, icon: Users, tint: 'text-[#0E7490] bg-[#E0F7FA]' },
+    { href: '/blog', label: t.tiles.news, icon: Newspaper, tint: 'text-[#B45309] bg-[#FEF3C7]' },
+    { href: '/gallery', label: t.tiles.gallery, icon: Images, tint: 'text-[#BE185D] bg-[#FCE7F3]' },
+    { href: '/hope-clinics-network', label: t.tiles.network, icon: MapPinned, tint: 'text-[#128C4B] bg-[#E3F9EC]' },
+    { href: '/contact', label: t.contactUs, icon: Mail, tint: 'text-[#1B3A6B] bg-[#E8EEFB]' },
+    { href: '/privacy', label: t.privacy, icon: ShieldCheck, tint: 'text-[#475569] bg-[#EEF2F7]' },
   ];
   const row = 'flex items-center gap-3 px-4 py-3.5 active:bg-[#F3F6FC] hover:bg-[#F8FAFF] transition-colors';
   const icon = (I: typeof Info, bg = 'bg-[#EBF0FB] text-[#0F2340]') => <span className={`w-9 h-9 rounded-xl flex items-center justify-center ${bg}`}><I className="w-[18px] h-[18px]" /></span>;
   const msg = state === 'ios-needs-install' ? t.pushIos : state === 'denied' ? t.pushDenied : state === 'unsupported' ? t.pushUnsupported : null;
 
   return (
-    <div className="app-screen max-w-2xl mx-auto px-4 py-6 space-y-5" translate={lang === 'fr' ? 'no' : undefined}>
+    <div className="app-screen max-w-2xl mx-auto px-4 py-4 space-y-4" translate={lang === 'fr' ? 'no' : undefined}>
       {/* Contact strip */}
       <div className="grid grid-cols-3 gap-2">
         <a href={telHref(info.emergency_phone)} className="flex flex-col items-center gap-1.5 bg-[#C8102E] text-white rounded-2xl py-3 text-xs font-bold shadow-md"><Phone className="w-5 h-5" />{t.emergency}</a>
@@ -63,9 +63,16 @@ export default function MoreClient({ lang }: { lang: AppLang }) {
         <a href={`https://www.google.com/maps/dir/?api=1&destination=${info.map_lat},${info.map_lng}`} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center gap-1.5 bg-[#0F2340] text-white rounded-2xl py-3 text-xs font-bold shadow-md"><Navigation className="w-5 h-5" />{t.directions}</a>
       </div>
 
-      <ul className="bg-white rounded-2xl border border-[#E3E9F7] divide-y divide-[#EEF2FA] overflow-hidden">
+      {/* Explore: one tap to every section, no long list */}
+      <h2 className="text-xs font-bold uppercase tracking-wider text-[#8896B3] px-1">{t.explore}</h2>
+      <ul className="grid grid-cols-4 gap-2.5">
         {links.map(l => (
-          <li key={l.href}><Link href={`${lp}${l.href}`} className={row}>{icon(l.icon)}<span className="flex-1 text-sm font-semibold text-[#1A1A2E]">{l.label}</span><ChevronRight className="w-4 h-4 text-[#B8C4DE]" /></Link></li>
+          <li key={l.href}>
+            <Link href={`${lp}${l.href}`} className="h-full flex flex-col items-center gap-1.5 rounded-2xl bg-white py-3 px-1 border border-[#E3E9F7] shadow-sm active:scale-95 transition-transform">
+              <span className={`w-11 h-11 rounded-2xl flex items-center justify-center ${l.tint}`}><l.icon className="w-[22px] h-[22px]" /></span>
+              <span className="text-[11px] font-semibold text-[#1A1A2E] leading-tight text-center line-clamp-2">{l.label}</span>
+            </Link>
+          </li>
         ))}
       </ul>
 
@@ -117,7 +124,7 @@ export default function MoreClient({ lang }: { lang: AppLang }) {
         <a href={`${lp || '/'}?app=0`} className={row}>{icon(ExternalLink)}<span className="flex-1 text-sm font-semibold text-[#1A1A2E]">{t.website}</span></a>
       </div>
 
-      <p className="text-center text-xs text-[#8896B3]">Hope Clinic Koumé · {t.version} 1.0 · CMFI Mercy Works</p>
+      <p className="text-center text-xs text-[#8896B3]">Hope Clinic Koumé · {t.version} {(process.env.NEXT_PUBLIC_BUILD_ID || 'dev').slice(0, 7)} · CMFI Mercy Works<br />{t.autoUpdate}</p>
     </div>
   );
 }

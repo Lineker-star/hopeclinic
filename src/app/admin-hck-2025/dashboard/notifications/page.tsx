@@ -195,6 +195,10 @@ function PlayStoreCard() {
               onChange={e => setValue({ ...value, play_url: e.target.value.trim() })} />
           </Field>
           {!validUrl && <p className="text-sm text-[#C8102E]">The link should start with https://play.google.com/</p>}
+          <Field label="Direct Android download (.apk) — optional" hint="Leave empty: the “Download for Android” buttons use the latest signed build, published automatically by GitHub Actions. Paste another https:// link only to override it.">
+            <input className={inputCls} placeholder="https://github.com/Lineker-star/hopeclinic/releases/download/android-latest/hope-clinic-koume.apk" value={value.apk_url ?? ''}
+              onChange={e => setValue({ ...value, apk_url: e.target.value.trim() })} />
+          </Field>
 
           <div>
             <p className="text-xs font-semibold text-[#0F2340] mb-1">App signing key fingerprints</p>

@@ -34,6 +34,7 @@ export default async function AppPromoSection({ locale }: { locale: string }) {
             ))}
           </ul>
           <div className="mt-8"><InstallHeroButton /></div>
+          <p className="mt-3 text-xs text-white/60">{t.autoUpdate}</p>
           <p className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-white/60">
             <span className="inline-flex items-center gap-1.5"><Smartphone className="w-3.5 h-3.5" /> Android</span>
             <span className="inline-flex items-center gap-1.5"><Apple className="w-3.5 h-3.5" /> iPhone · iPad</span>
@@ -41,7 +42,7 @@ export default async function AppPromoSection({ locale }: { locale: string }) {
           </p>
         </div>
 
-        <div className="flex items-center justify-center gap-6">
+        <div className="hidden sm:flex items-center justify-center gap-6">
           {/* Real screenshot of the app in a phone frame */}
           <div className="relative w-[230px] sm:w-[250px] aspect-[390/844] rounded-[40px] bg-[#0A1628] p-2.5 shadow-2xl ring-1 ring-white/10 rotate-[-3deg]">
             <div className="absolute top-2.5 left-1/2 -translate-x-1/2 w-20 h-5 bg-[#0A1628] rounded-b-2xl z-10" aria-hidden />

@@ -193,3 +193,19 @@ html[data-app="1"] .pub-banner, html[data-app="1"] .pub-float { bottom: calc(64p
   html[data-app="1"] .pub-float { bottom: 16px !important; }
   html[data-app="1"] .pub-reopen { bottom: 24px; }
 }
+
+/* App mode: website banners are hidden (the app bar already shows the page title) and the
+   generous website spacing is tightened, so app screens need far less scrolling. */
+html[data-app="1"] .page-hero { display: none !important; }
+html[data-app="1"] .site-main :is(.py-24, .py-20, .py-16) { padding-top: 1.25rem; padding-bottom: 1.25rem; }
+html[data-app="1"] .site-main :is(.py-14, .py-12, .py-10) { padding-top: 1rem; padding-bottom: 1rem; }
+html[data-app="1"] .site-main :is(.mb-12, .mb-10) { margin-bottom: 1.25rem; }
+html[data-app="1"] .site-main :is(.gap-8, .gap-10) { gap: 1rem; }
+html[data-app="1"] .site-main h2:is(.text-3xl, .text-4xl) { font-size: 1.5rem; line-height: 2rem; }
+@media (display-mode: standalone) {
+  html:not([data-app="0"]) .page-hero { display: none !important; }
+  html:not([data-app="0"]) .site-main :is(.py-24, .py-20, .py-16) { padding-top: 1.25rem; padding-bottom: 1.25rem; }
+}
+/* Installed app: screens slide in like native ones; buttons give a gentle press feedback */
+html[data-app="1"] .site-main > * { animation: app-in .22s ease-out both; }
+html[data-app="1"] .app-tabbar a:active span:first-child { transform: scale(.92); }

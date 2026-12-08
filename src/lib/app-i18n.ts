@@ -59,6 +59,11 @@ export const APP = {
     backOnline: 'Back online',
     pull: 'Pull to refresh', release: 'Release to refresh', refreshing: 'Refreshing…',
     privacy: 'Privacy policy',
+    apkTop: 'Direct install · APK', apkBtn: 'Download for Android', installIphone: 'Install on iPhone',
+    apkHelp: 'Android phones: download the app file and open it. If asked, allow installs from your browser.',
+    autoUpdate: 'Updates itself — no need to reinstall.',
+    tiles: { news: 'News', about: 'About us', gallery: 'Gallery', staff: 'Our staff', network: 'Our clinics', campaign: 'Campaign' },
+    explore: 'Explore', contactUs: 'Contact us', today: 'Today',
   },
   fr: {
     nav: { home: 'Accueil', doctors: 'Médecins', book: 'RDV', visits: 'Mes RDV', more: 'Plus' },
@@ -112,6 +117,11 @@ export const APP = {
     backOnline: 'De nouveau en ligne',
     pull: 'Tirez pour actualiser', release: 'Relâchez pour actualiser', refreshing: 'Actualisation…',
     privacy: 'Politique de confidentialité',
+    apkTop: 'Installation directe · APK', apkBtn: 'Télécharger pour Android', installIphone: 'Installer sur iPhone',
+    apkHelp: 'Téléphones Android : téléchargez le fichier de l’application et ouvrez-le. Si demandé, autorisez l’installation depuis votre navigateur.',
+    autoUpdate: 'Se met à jour seule — inutile de la réinstaller.',
+    tiles: { news: 'Actualités', about: 'À propos', gallery: 'Galerie', staff: 'Personnel', network: 'Nos cliniques', campaign: 'Campagne' },
+    explore: 'Explorer', contactUs: 'Nous contacter', today: 'Aujourd’hui',
   },
 };
 export type AppStrings = typeof APP.en;

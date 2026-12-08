@@ -3,8 +3,9 @@
  * - Page loads: network first (4 s), then the last saved copy, then /offline.html
  * - Build assets (/_next/static) and icons: cache first; images: stale-while-revalidate
  * - Never caches the admin area, the API or the feedback page.
- * Bump VERSION to roll out a new worker; the app shows an "Update" button. */
-const VERSION = 'hck-v3';
+ * Updates apply themselves: a new worker activates at once and open apps reload at a
+ * safe moment (see UpdateToast), so installed apps never need to be reinstalled. */
+const VERSION = 'hck-v4';
 const PAGES = `${VERSION}-pages`;
 const ASSETS = `${VERSION}-assets`;
 const IMAGES = `${VERSION}-images`;
@@ -18,8 +19,8 @@ self.addEventListener('install', event => {
     const cache = await caches.open(PAGES);
     // Each page on its own, so one failure does not block the install
     await Promise.all(PRECACHE.map(u => cache.add(new Request(u, { cache: 'reload' })).catch(() => {})));
-    // First install activates at once; later versions wait for the user's "Update" tap
-    if (!self.registration.active) await self.skipWaiting();
+    // Activate at once, first install and updates alike (no "Update" tap needed)
+    await self.skipWaiting();
   })());
 });
 

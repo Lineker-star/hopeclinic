@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { ChevronDown, Phone } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useSettingsMap } from '@/hooks/useSiteSettings';
+import { HeroAppButtons } from '@/components/app/InstallAppButton';
 
 
 const DEFAULT_IMAGES = [
@@ -119,6 +120,11 @@ export default function HeroSection() {
             className="bg-white/15 backdrop-blur-sm text-white border border-white/30 px-8 py-3.5 rounded-xl font-semibold text-base hover:bg-white/25 transition-all inline-flex items-center justify-center gap-2">
             {hero.cta2}
           </Link>
+        </motion.div>
+
+        {/* Get the app: Android download + install, right in the first screen */}
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.45 }}>
+          <HeroAppButtons />
         </motion.div>
 
         <motion.div

@@ -6,42 +6,69 @@ import { Download, Smartphone } from 'lucide-react';
 import { APP, appLang } from '@/lib/app-i18n';
 import { isIos, isStandalone } from '@/lib/push-client';
 import { useAndroidApp } from '@/hooks/useSiteSettings';
+import { APK_DOWNLOAD_PATH } from '@/lib/site-settings';
 import { splitPath, useInstallPrompt } from './AppShell';
 
 const isAndroid = () => typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent);
 
+/* Is a signed .apk published yet? Asked once per page load and shared by every button. */
+let apkCheck: Promise<boolean> | null = null;
+export function useApkAvailable() {
+  const [ok, setOk] = useState(false);
+  useEffect(() => {
+    apkCheck ??= fetch(`${APK_DOWNLOAD_PATH}?check=1`).then(r => r.json()).then(d => Boolean(d.available)).catch(() => false);
+    let alive = true;
+    apkCheck.then(v => { if (alive) setOk(v); });
+    return () => { alive = false; };
+  }, []);
+  return ok;
+}
+
+/** The Android robot head (the lucide set has no Android logo). */
+export function AndroidIcon({ className = 'w-5 h-5' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
+      <path d="M17.6 9.48l1.84-3.18a.38.38 0 0 0-.66-.38l-1.87 3.23A11.4 11.4 0 0 0 12 8.1c-1.77 0-3.43.39-4.91 1.05L5.22 5.92a.38.38 0 0 0-.66.38L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52ZM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5Zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5Z" />
+    </svg>
+  );
+}
+
 /**
  * What "Get the app" does on this device:
- *  - Android with a published Google Play listing → open Google Play
- *  - Chrome / Edge / Samsung Internet → the browser's install dialog
+ *  - Android with a published Google Play listing → Google Play
+ *  - Chrome / Edge / Samsung Internet → the browser's one-tap install dialog
+ *  - Android without that dialog → the signed .apk (when published)
  *  - otherwise (iPhone Safari, Firefox…) → the /app page with the steps
+ * The buttons are shown to every visitor and hidden only inside the installed app itself.
  */
 export function useInstallAction() {
   const pathname = usePathname() ?? '/';
   const router = useRouter();
   const { prefix, locale } = splitPath(pathname);
-  const t = APP[appLang(locale)];
+  const lang = appLang(locale);
+  const t = APP[lang];
   const { canPrompt, prompt } = useInstallPrompt();
   const { play_url } = useAndroidApp();
-  const [env, setEnv] = useState({ standalone: false, installed: false, android: false, ios: false });
+  const apk = useApkAvailable();
+  const [env, setEnv] = useState({ standalone: false, android: false, ios: false });
 
   useEffect(() => {
-    const read = () => setEnv({ standalone: isStandalone(), installed: localStorage.getItem('hc_installed') === '1', android: isAndroid(), ios: isIos() });
-    read();
-    window.addEventListener('appinstalled', read);
-    return () => window.removeEventListener('appinstalled', read);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- browser detection after mount
+    setEnv({ standalone: isStandalone(), android: isAndroid(), ios: isIos() });
   }, []);
 
   const appPage = `${prefix}/app`;
+  const apkHref = `${APK_DOWNLOAD_PATH}${lang === 'fr' ? '?lang=fr' : ''}`;
   const run = async () => {
     if (env.android && play_url) { window.open(play_url, '_blank', 'noopener'); return; }
-    if (canPrompt && !env.ios) { if (await prompt()) setEnv(e => ({ ...e, installed: true })); return; }
+    if (canPrompt && !env.ios) { await prompt(); return; }
+    if (env.android && apk) { window.location.href = apkHref; return; }
     router.push(appPage);
   };
-  return { t, run, appPage, playUrl: play_url, hidden: env.standalone || env.installed, standalone: env.standalone };
+  return { t, lang, run, appPage, apkHref, apk, playUrl: play_url, hidden: env.standalone, standalone: env.standalone, android: env.android, ios: env.ios };
 }
 
-/** Compact "Get the app" buttons for the website header. */
+/** "Get the app" buttons for the website header (top bar, desktop nav, phone nav). */
 export default function InstallAppButton({ variant }: { variant: 'topbar' | 'nav' | 'icon' }) {
   const { t, run, hidden } = useInstallAction();
   if (hidden) return null;
@@ -54,19 +81,38 @@ export default function InstallAppButton({ variant }: { variant: 'topbar' | 'nav
     );
   }
   if (variant === 'icon') {
+    // Phones: a labelled pill next to the menu button, always in view
     return (
-      <button type="button" onClick={run} aria-label={t.getApp} title={t.getApp}
-        className="md:hidden relative p-2 rounded-md text-[#F5C842] hover:bg-white/10 transition-colors">
-        <Download className="w-5 h-5" />
-        <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#C8102E] ring-2 ring-[#0F2340]" aria-hidden />
+      <button type="button" onClick={run} aria-label={t.getApp}
+        className="md:hidden relative inline-flex items-center gap-1.5 bg-[#D4A017] text-[#0F2340] font-bold text-xs rounded-full pl-2.5 pr-3 py-1.5 shadow-md shadow-black/20 active:scale-95 transition">
+        <Download className="w-4 h-4" /> {t.getAppShort}
+        <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#C8102E] ring-2 ring-[#0F2340] animate-pulse" aria-hidden />
       </button>
     );
   }
   return (
     <button type="button" onClick={run}
-      className="hidden md:flex items-center gap-1.5 border border-[#D4A017]/70 text-[#F5C842] px-3 py-2 rounded-lg text-sm font-bold hover:bg-[#D4A017] hover:text-[#0F2340] transition-colors">
+      className="hidden md:flex items-center gap-1.5 bg-[#D4A017] text-[#0F2340] px-3 py-2 rounded-lg text-sm font-bold hover:bg-[#F5C842] transition-colors shadow-md">
       <Download className="w-4 h-4" /> <span className="hidden xl:inline">{t.getApp}</span><span className="xl:hidden">{t.getAppShort}</span>
     </button>
+  );
+}
+
+/** "Download for Android" — the signed .apk (shown once a build has been published). */
+export function AndroidApkButton({ tone = 'dark', className = '' }: { tone?: 'dark' | 'light' | 'glass'; className?: string }) {
+  const { t, apk, apkHref, standalone } = useInstallAction();
+  if (!apk || standalone) return null;
+  const cls = tone === 'light' ? 'bg-white text-[#0F2340] hover:bg-[#F3F6FC]'
+    : tone === 'glass' ? 'bg-white/15 backdrop-blur-sm text-white border border-white/30 hover:bg-white/25'
+    : 'bg-[#3DDC84] text-[#0B3B22] hover:brightness-105';
+  return (
+    <a href={apkHref} rel="nofollow" className={`inline-flex items-center gap-2.5 rounded-2xl pl-3.5 pr-5 py-2.5 font-bold shadow-lg active:scale-95 transition ${cls} ${className}`}>
+      <AndroidIcon className="w-6 h-6" />
+      <span className="leading-tight text-left">
+        <span className="block text-[10px] font-semibold uppercase tracking-wider opacity-75">{t.apkTop}</span>
+        <span className="block text-sm">{t.apkBtn}</span>
+      </span>
+    </a>
   );
 }
 
@@ -89,13 +135,32 @@ export function PlayBadge({ href, label, top, className = '' }: { href: string; 
   );
 }
 
-/** Big install button used on the landing-page app section. */
+/** Small app buttons inside the landing-page hero (first thing every visitor sees). */
+export function HeroAppButtons() {
+  const { t, run, hidden, apk, apkHref, ios } = useInstallAction();
+  if (hidden) return null;
+  return (
+    <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+      {apk && !ios && (
+        <a href={apkHref} rel="nofollow" className="inline-flex items-center gap-2 bg-[#3DDC84] text-[#0B3B22] px-4 py-2 rounded-full text-sm font-bold shadow-lg hover:brightness-105 active:scale-95 transition">
+          <AndroidIcon className="w-4 h-4" /> {t.apkBtn}
+        </a>
+      )}
+      <button type="button" onClick={run} className="inline-flex items-center gap-2 bg-white/15 backdrop-blur-sm border border-white/30 text-white px-4 py-2 rounded-full text-sm font-bold hover:bg-white/25 active:scale-95 transition">
+        <Smartphone className="w-4 h-4" /> {ios ? t.installIphone : t.installBtn}
+      </button>
+    </div>
+  );
+}
+
+/** Big install buttons used on the landing-page app section. */
 export function InstallHeroButton() {
   const { t, run, hidden, standalone, appPage, playUrl } = useInstallAction();
   if (standalone) return null;
   return (
     <div className="flex flex-wrap items-center gap-3">
       {playUrl && <PlayBadge href={playUrl} label={t.googlePlay} top={t.googlePlayTop} />}
+      <AndroidApkButton />
       {!hidden && (
         <button type="button" onClick={run}
           className="inline-flex items-center gap-2 bg-[#D4A017] text-[#0F2340] px-6 py-3.5 rounded-2xl font-bold shadow-xl hover:bg-[#F5C842] active:scale-95 transition">

@@ -47,9 +47,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       <div className="app-only"><AppHome /></div>
       <div className="web-only">
       <HeroSection />
+      <AppPromoSection locale={locale} />
       <CampaignSpotlight />
       <StatsSection />
-      <AppPromoSection locale={locale} />
       <WelcomeSection />
       <DepartmentsGrid />
       <WorkingHours />

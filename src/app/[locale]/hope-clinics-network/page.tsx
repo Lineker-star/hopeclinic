@@ -23,7 +23,7 @@ export default function HopeClinicsNetworkPage() {
     <div className="bg-[#F8FAFF]">
 
       {/* Hero */}
-      <div className="relative py-24 bg-cover bg-center"
+      <div className="page-hero relative py-24 bg-cover bg-center"
         style={{ backgroundImage: "url('/images/site/page-network.webp')" }}>
         <div className="absolute inset-0 bg-[#1B3A6B]/85" />
         <div className="relative z-10 text-center text-white max-w-4xl mx-auto px-4">

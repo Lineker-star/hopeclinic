@@ -86,7 +86,7 @@ export default function GalleryPage() {
 
   return (
     <div className="bg-[#F8FAFF] min-h-screen">
-      <div className="relative py-20 bg-cover bg-center" style={{ backgroundImage: "url('/images/site/page-gallery.webp')" }}>
+      <div className="page-hero relative py-20 bg-cover bg-center" style={{ backgroundImage: "url('/images/site/page-gallery.webp')" }}>
         <div className="absolute inset-0 bg-[#0F2340]/80" />
         <div className="relative z-10 text-center text-white max-w-3xl mx-auto px-4">
           <span className="text-[#D4A017] font-semibold text-sm uppercase tracking-widest">10 Years in Pictures</span>
