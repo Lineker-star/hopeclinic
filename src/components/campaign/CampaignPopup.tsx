@@ -205,17 +205,23 @@ export default function CampaignPopup() {
     lastFocus.current?.focus?.();
   }, [c]);
 
-  // Body scroll lock + Esc + focus management
+  // Announce + scroll lock + focus, once per opening (not on every countdown re-render)
   useEffect(() => {
     if (!open) return;
     window.dispatchEvent(new Event('hc:campaign-opened'));
     lastFocus.current = document.activeElement as HTMLElement;
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    const t = setTimeout(() => closeBtn.current?.focus(), 50);
+    return () => { document.body.style.overflow = prev; clearTimeout(t); };
+  }, [open]);
+
+  // Esc closes
+  useEffect(() => {
+    if (!open) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
     window.addEventListener('keydown', onKey);
-    const t = setTimeout(() => closeBtn.current?.focus(), 50);
-    return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', onKey); clearTimeout(t); };
+    return () => window.removeEventListener('keydown', onKey);
   }, [open, close]);
 
   const share = async () => {
