@@ -183,3 +183,13 @@ html[data-app="1"] .app-tabbar a { -webkit-touch-callout: none; }
 /* The campaign reminder pill sits above the app's bottom tab bar (the app home shows the campaign anyway) */
 html[data-app="1"] .campaign-pill { display: none !important; }
 @media (display-mode: standalone) { html:not([data-app="0"]) .campaign-pill { display: none !important; } }
+
+/* Publicities (Admin → Publicities) */
+.pub-reopen { bottom: 88px; }
+html[data-app="1"] .pub-reopen { bottom: calc(92px + env(safe-area-inset-bottom)); }
+html[data-app="1"] .pub-banner, html[data-app="1"] .pub-float { bottom: calc(64px + env(safe-area-inset-bottom)) !important; }
+@media (min-width: 1024px) {
+  html[data-app="1"] .pub-banner { bottom: 0 !important; }
+  html[data-app="1"] .pub-float { bottom: 16px !important; }
+  html[data-app="1"] .pub-reopen { bottom: 24px; }
+}

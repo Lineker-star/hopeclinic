@@ -25,7 +25,8 @@ function storageKey(c: CampaignConfig) {
   return `hc_campaign_seen_${c.campaign_id}`;
 }
 
-function shouldAutoOpen(c: CampaignConfig): boolean {
+/** Will the main campaign open by itself for this visitor? (the publicity rotation waits for it) */
+export function shouldAutoOpen(c: CampaignConfig): boolean {
   try {
     const key = storageKey(c);
     switch (c.frequency) {
@@ -199,6 +200,7 @@ export default function CampaignPopup() {
   const close = useCallback(() => {
     setOpen(false);
     markSeen(c);
+    window.dispatchEvent(new Event('hc:campaign-closed'));
     if (c.show_floating_badge) setBadgeVisible(true);
     lastFocus.current?.focus?.();
   }, [c]);
@@ -206,6 +208,7 @@ export default function CampaignPopup() {
   // Body scroll lock + Esc + focus management
   useEffect(() => {
     if (!open) return;
+    window.dispatchEvent(new Event('hc:campaign-opened'));
     lastFocus.current = document.activeElement as HTMLElement;
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';

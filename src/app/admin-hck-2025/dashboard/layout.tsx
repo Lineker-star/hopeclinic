@@ -9,7 +9,7 @@ import {
   LayoutDashboard, Home, Rss, Info, Building2, Stethoscope,
   UserCheck, Users, FileText, Image as ImageIcon, Star,
   Calendar, Mail, MapPin, Handshake, Settings, Shield,
-  LogOut, Menu, Bell, ChevronDown, ChevronRight, Megaphone, AlertTriangle, ExternalLink, CalendarClock, CalendarDays, BarChart3, History, KeyRound, Wallet, BellRing,
+  LogOut, Menu, Bell, ChevronDown, ChevronRight, Megaphone, Sparkles, AlertTriangle, ExternalLink, CalendarClock, CalendarDays, BarChart3, History, KeyRound, Wallet, BellRing,
 } from 'lucide-react';
 
 /* ─── Nav definition ─── */
@@ -24,7 +24,8 @@ const NAV: NavItem[] = [
   {
     label: 'Website Content', icon: Home,
     children: [
-      { label: 'Campaign Pop-up', href: `${BASE}/campaign`, icon: Megaphone },
+      { label: 'Publicities', href: `${BASE}/publicities`, icon: Megaphone },
+      { label: 'Main Campaign', href: `${BASE}/campaign`, icon: Sparkles },
       { label: 'Homepage',    href: `${BASE}/home`,        icon: Home },
       { label: 'News Bar',    href: `${BASE}/news-bar`,    icon: Rss },
       { label: 'About Page',  href: `${BASE}/about`,       icon: Info },
@@ -76,7 +77,7 @@ function Leaf({ item, onNav }: { item: NavLeaf; onNav?: () => void }) {
   const pathname  = usePathname();
   const me = useAdmin();
   if (item.superAdminOnly && me?.role !== 'super_admin') return null;
-  const isActive  = pathname === item.href;
+  const isActive  = pathname === item.href || (item.href !== BASE && pathname.startsWith(`${item.href}/`));
   return (
     <Link
       href={item.href}

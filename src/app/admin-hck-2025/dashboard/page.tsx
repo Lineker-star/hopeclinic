@@ -9,6 +9,7 @@ import { useAdmin } from '@/components/admin/AdminContext';
 import { useCampaign } from '@/hooks/useSiteSettings';
 import { campaignStatus } from '@/lib/site-settings';
 import { formatDate } from '@/lib/utils';
+import { pubPhase, isShowing, type Publicity } from '@/lib/publicity';
 
 interface RecentAppt { id: string; reference_number?: string; patient_name: string; appointment_date: string; appointment_time: string; status: string }
 interface RecentMsg { id: string; name: string; subject?: string; is_read: boolean; created_at: string }
@@ -115,6 +116,8 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      <PublicitySummary />
+
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
         {cards.map(({ label, value, icon: Icon, color, href, sub }) => (
@@ -185,7 +188,7 @@ export default function DashboardPage() {
         <h2 className="font-bold text-[#0F2340] mb-3">Quick actions</h2>
         <div className="flex flex-wrap gap-2">
           {[
-            ['Edit campaign pop-up', 'campaign'], ['Manage appointments', 'appointments'], ['New blog post', 'blog'],
+            ['Edit campaign pop-up', 'campaign'], ['New publicity', 'publicities/new'], ['Manage appointments', 'appointments'], ['New blog post', 'blog'],
             ['Add doctor', 'doctors'], ['Update news bar', 'news-bar'], ['Upload to gallery', 'gallery'],
             ['Contact details & hours', 'settings'], ['Homepage hero', 'home'],
           ].map(([label, href]) => (
@@ -195,6 +198,48 @@ export default function DashboardPage() {
           ))}
         </div>
       </section>
+    </div>
+  );
+}
+
+/** Publicities showing on the site right now, with their numbers. */
+function PublicitySummary() {
+  const [ads, setAds] = useState<Publicity[] | null>(null);
+  useEffect(() => {
+    fetch('/api/admin/publicities', { cache: 'no-store' }).then(r => (r.ok ? r.json() : { ads: [] })).then(d => setAds(d.ads ?? [])).catch(() => setAds([]));
+  }, []);
+  if (!ads) return <div className="h-24 bg-white rounded-2xl animate-pulse" />;
+  const showing = ads.filter(a => isShowing(pubPhase(a)));
+  const scheduled = ads.filter(a => pubPhase(a) === 'scheduled').length;
+  return (
+    <div className="bg-white rounded-2xl border border-[#D1DCF5] p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-xs uppercase tracking-widest text-[#C8102E] font-bold">Publicities</p>
+          <p className="font-bold text-[#0F2340]">{showing.length} showing now{scheduled ? ` · ${scheduled} scheduled` : ''}</p>
+        </div>
+        <div className="flex gap-2">
+          <Link href={`${BASE}/publicities/new`} className="inline-flex items-center gap-1.5 border border-[#D1DCF5] px-3 py-2 rounded-lg text-sm font-semibold text-[#0F2340]">+ New</Link>
+          <Link href={`${BASE}/publicities`} className="inline-flex items-center gap-1.5 bg-[#0F2340] text-white px-3 py-2 rounded-lg text-sm font-semibold">Manage <ArrowRight className="w-4 h-4" /></Link>
+        </div>
+      </div>
+      {showing.length > 0 && (
+        <ul className="mt-4 grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {showing.map(a => (
+            <li key={a.id}>
+              <Link href={`${BASE}/publicities/${a.id}`} className="flex gap-3 rounded-xl border border-[#E3E9F7] p-2.5 hover:border-[#0F2340]/40">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {a.content.image_url ? <img src={a.content.image_url} alt="" className="w-14 h-14 rounded-lg object-cover object-top shrink-0" /> : <span className="w-14 h-14 rounded-lg bg-[#F4F7FD] shrink-0" />}
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-[#0F2340] truncate">{a.name}</span>
+                  <span className="block text-xs text-[#8896B3]">until {formatDate(a.end_date ?? '')}</span>
+                  <span className="block text-xs text-[#4A5568] tabular-nums">{a.views ?? 0} views · {a.clicks ?? 0} clicks</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

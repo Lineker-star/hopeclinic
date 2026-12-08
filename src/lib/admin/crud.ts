@@ -22,7 +22,8 @@ export type Table =
   | 'testimonials'
   | 'partners'
   | 'site_settings'
-  | 'admin_users';
+  | 'admin_users'
+  | 'publicities';
 
 /** Turn any thrown/returned DB error into a clean JSON response. */
 export function dbError(err: unknown, status = 500) {
