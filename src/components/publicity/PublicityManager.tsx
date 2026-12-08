@@ -66,6 +66,15 @@ export default function PublicityManager() {
   const roundRef = useRef<((first: boolean) => void) | null>(null);
   const openTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => { pathRef.current = path; }, [path]);
+  // Is the main campaign pop-up open, or already closed on this page load? (it can open before our feed loads)
+  const mainState = useRef<'none' | 'open' | 'closed'>('none');
+  useEffect(() => {
+    const o = () => { mainState.current = 'open'; };
+    const c = () => { mainState.current = 'closed'; };
+    window.addEventListener('hc:campaign-opened', o);
+    window.addEventListener('hc:campaign-closed', c);
+    return () => { window.removeEventListener('hc:campaign-opened', o); window.removeEventListener('hc:campaign-closed', c); };
+  }, []);
 
   // Load the feed (and again on pull-to-refresh / back online)
   useEffect(() => {
@@ -164,6 +173,17 @@ export default function PublicityManager() {
     const autoOpens = first && live && shouldAutoOpen(campaign);
     const includeMain = settings.include_main_campaign && live;
     const firstDelay = (eligible[0]?.rules.delay_seconds ?? 4) * 1000;
+    if (first && mainState.current === 'closed') {
+      // The visitor already saw and closed the main campaign before we were ready: go on with the publicities
+      timer.current = setTimeout(begin, Math.max(3, settings.gap_seconds / 2) * 1000);
+      return;
+    }
+    if (first && mainState.current === 'open') {
+      const onClosedNow = () => { clearTimer(); timer.current = setTimeout(begin, Math.max(3, settings.gap_seconds / 2) * 1000); };
+      window.addEventListener('hc:campaign-closed', onClosedNow, { once: true });
+      detach.current = () => window.removeEventListener('hc:campaign-closed', onClosedNow);
+      return;
+    }
     if (!includeMain && !(settings.wait_for_main_campaign && autoOpens)) { timer.current = setTimeout(begin, first ? firstDelay : 500); return; }
     let opened = false;
     const onOpened = () => { opened = true; clearTimer(); };
@@ -173,7 +193,7 @@ export default function PublicityManager() {
     detach.current = () => { window.removeEventListener('hc:campaign-opened', onOpened); window.removeEventListener('hc:campaign-closed', onClosed); };
     const openAfter = first ? campaign.show_after_seconds : 0;
     // The main campaign takes part in every round, even when it would not open by itself
-    if (includeMain && !autoOpens) openTimer.current = setTimeout(() => window.dispatchEvent(new Event('hc:open-campaign')), openAfter * 1000 + 300);
+    if (includeMain && !autoOpens) openTimer.current = setTimeout(() => { if (!first || mainState.current === 'none') window.dispatchEvent(new Event('hc:open-campaign')); }, openAfter * 1000 + 300);
     // If the campaign pop-up never opens (blocked, already open), go on anyway
     timer.current = setTimeout(() => { if (!opened) begin(); }, (openAfter + 6) * 1000);
   }, [settings, isPreview, campaign, eligible, openCarousel, showNext]);
