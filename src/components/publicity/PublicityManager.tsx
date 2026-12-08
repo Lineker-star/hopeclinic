@@ -61,6 +61,11 @@ export default function PublicityManager() {
   const shown = useRef(new Set<string>());
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [previewId, setPreviewId] = useState<string | null>(null);
+  const repeating = useRef(false);               // reminder rounds ignore "already seen"
+  const pathRef = useRef(path);
+  const roundRef = useRef<((first: boolean) => void) | null>(null);
+  const openTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => { pathRef.current = path; }, [path]);
 
   // Load the feed (and again on pull-to-refresh / back online)
   useEffect(() => {
@@ -107,13 +112,18 @@ export default function PublicityManager() {
   const showNext = useCallback(() => {
     clearTimer();
     if (!feed) return;
-    if (!isPreview && settings.max_per_visit > 0 && shownThisVisit() >= settings.max_per_visit) { setFinished(true); return; }
-    const next = eligible.find(a => !shown.current.has(a.id) && (isPreview || dueByFrequency(a.rules.frequency, readStored(a))));
-    if (!next) { setFinished(true); return; }
+    const endRound = () => {
+      setFinished(true);
+      // Reminder: the whole round (main campaign + publicities) again after N minutes
+      if (!isPreview && settings.repeat_minutes > 0) timer.current = setTimeout(() => roundRef.current?.(false), settings.repeat_minutes * 60_000);
+    };
+    if (!isPreview && !repeating.current && settings.max_per_visit > 0 && shownThisVisit() >= settings.max_per_visit) { endRound(); return; }
+    const next = eligible.find(a => !shown.current.has(a.id) && (isPreview || repeating.current || dueByFrequency(a.rules.frequency, readStored(a))));
+    if (!next) { endRound(); return; }
     shown.current.add(next.id);
     if (!isPreview) { markSeen(next); track(next.id, 'view'); }
     setCurrent(next);
-  }, [eligible, feed, isPreview, settings.max_per_visit]);
+  }, [eligible, feed, isPreview, settings.max_per_visit, settings.repeat_minutes]);
 
   /** Show every due blocking publicity in one slideshow (carousel mode). */
   const openCarousel = useCallback((all: boolean) => {
@@ -125,27 +135,61 @@ export default function PublicityManager() {
     setCarousel({ list, index: 0 });
   }, [eligible, isPreview, showNext]);
 
-  // Start: after the main campaign pop-up (if it opens), else after the first delay
-  useEffect(() => {
-    if (started.current || !feed || !ctx || !campaignReady || (!settings.enabled && !isPreview)) return;
-    if (!eligible.length) return;
-    started.current = true;
+  /**
+   * One round: the main campaign pop-up (when it is live and included, or when it opens by itself),
+   * then the publicities one after the other. first = the round that starts when the page loads.
+   */
+  const startRound = useCallback((first: boolean) => {
+    clearTimer();
+    if (openTimer.current) { clearTimeout(openTimer.current); openTimer.current = null; }
+    detach.current?.(); detach.current = null;
+    const onBooking = pathRef.current.startsWith('/booking');
+    if (!first) {
+      // Never interrupt a booking, and wait until the visitor is back on the tab
+      if (onBooking) { timer.current = setTimeout(() => roundRef.current?.(false), 30_000); return; }
+      if (document.hidden) {
+        const back = () => { if (!document.hidden) { document.removeEventListener('visibilitychange', back); roundRef.current?.(false); } };
+        document.addEventListener('visibilitychange', back);
+        detach.current = () => document.removeEventListener('visibilitychange', back);
+        return;
+      }
+      repeating.current = true;
+      shown.current.clear();
+      setFinished(false);
+      setReopenHidden(false);
+    }
     const begin = () => (settings.mode === 'carousel' ? openCarousel(false) : showNext());
     if (isPreview) { timer.current = setTimeout(begin, 400); return; }
-    const first = eligible[0];
-    const campaignWillOpen = settings.wait_for_main_campaign && campaignStatus(campaign).live && !path.startsWith('/booking') && shouldAutoOpen(campaign);
-    if (!campaignWillOpen) { timer.current = setTimeout(begin, first.rules.delay_seconds * 1000); return; }
+    const live = campaignStatus(campaign).live && !onBooking;
+    const autoOpens = first && live && shouldAutoOpen(campaign);
+    const includeMain = settings.include_main_campaign && live;
+    const firstDelay = (eligible[0]?.rules.delay_seconds ?? 4) * 1000;
+    if (!includeMain && !(settings.wait_for_main_campaign && autoOpens)) { timer.current = setTimeout(begin, first ? firstDelay : 500); return; }
     let opened = false;
     const onOpened = () => { opened = true; clearTimer(); };
     const onClosed = () => { clearTimer(); timer.current = setTimeout(begin, Math.max(3, settings.gap_seconds / 2) * 1000); };
     window.addEventListener('hc:campaign-opened', onOpened);
     window.addEventListener('hc:campaign-closed', onClosed, { once: true });
     detach.current = () => { window.removeEventListener('hc:campaign-opened', onOpened); window.removeEventListener('hc:campaign-closed', onClosed); };
-    // If the campaign pop-up never opens (blocked, already closed elsewhere), go on anyway
-    timer.current = setTimeout(() => { if (!opened) begin(); }, (campaign.show_after_seconds + 6) * 1000);
-  }, [feed, ctx, campaignReady, settings, eligible, isPreview, campaign, path, showNext, openCarousel]);
+    const openAfter = first ? campaign.show_after_seconds : 0;
+    // The main campaign takes part in every round, even when it would not open by itself
+    if (includeMain && !autoOpens) openTimer.current = setTimeout(() => window.dispatchEvent(new Event('hc:open-campaign')), openAfter * 1000 + 300);
+    // If the campaign pop-up never opens (blocked, already open), go on anyway
+    timer.current = setTimeout(() => { if (!opened) begin(); }, (openAfter + 6) * 1000);
+  }, [settings, isPreview, campaign, eligible, openCarousel, showNext]);
+  useEffect(() => { roundRef.current = startRound; }, [startRound]);
 
-  useEffect(() => () => { clearTimer(); detach.current?.(); }, []);
+  // Start once everything has loaded
+  useEffect(() => {
+    if (started.current || !feed || !ctx || !campaignReady || (!settings.enabled && !isPreview)) return;
+    const mainInRound = settings.include_main_campaign && campaignStatus(campaign).live;
+    if (!eligible.length && !(mainInRound && settings.repeat_minutes > 0)) return;
+    started.current = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the first round sets no state synchronously
+    startRound(true);
+  }, [feed, ctx, campaignReady, settings, eligible, isPreview, campaign, startRound]);
+
+  useEffect(() => () => { clearTimer(); if (openTimer.current) clearTimeout(openTimer.current); detach.current?.(); }, []);
 
   /* Closing → next one after the gap */
   const closeCurrent = useCallback((clicked: boolean) => {

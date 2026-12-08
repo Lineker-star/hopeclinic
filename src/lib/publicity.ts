@@ -92,11 +92,13 @@ export interface PublicitySettings {
   max_per_visit: number;       // sequence: at most N pop-ups per visit (0 = no limit)
   wait_for_main_campaign: boolean;
   show_reopen_button: boolean; // "Offers" button to see all current publicities again
+  include_main_campaign: boolean; // the main campaign pop-up opens first in every round
+  repeat_minutes: number;      // start the whole round again N minutes after it ends (0 = once per page load)
 }
 
 export const DEFAULT_PUB_SETTINGS: PublicitySettings = {
   enabled: true, mode: 'sequence', gap_seconds: 20, carousel_seconds: 8, max_per_visit: 0,
-  wait_for_main_campaign: true, show_reopen_button: true,
+  wait_for_main_campaign: true, show_reopen_button: true, include_main_campaign: true, repeat_minutes: 0,
 };
 
 export const DEFAULT_CONTENT: PubContent = {
@@ -235,6 +237,8 @@ export function normalizeSettings(raw: unknown): PublicitySettings {
     max_per_visit: num(s.max_per_visit, DEFAULT_PUB_SETTINGS.max_per_visit, 0, 50),
     wait_for_main_campaign: bool(s.wait_for_main_campaign, DEFAULT_PUB_SETTINGS.wait_for_main_campaign),
     show_reopen_button: bool(s.show_reopen_button, DEFAULT_PUB_SETTINGS.show_reopen_button),
+    include_main_campaign: bool(s.include_main_campaign, DEFAULT_PUB_SETTINGS.include_main_campaign),
+    repeat_minutes: num(s.repeat_minutes, DEFAULT_PUB_SETTINGS.repeat_minutes, 0, 1440),
   };
 }
 

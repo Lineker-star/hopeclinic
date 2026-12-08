@@ -73,3 +73,14 @@ test('settings and templates are valid', () => {
     assert.deepEqual(normalizePublicity(p).design, p.design);
   }
 });
+
+test('reminder settings: repeat minutes and main campaign in every round', () => {
+  const d = normalizeSettings({});
+  assert.equal(d.repeat_minutes, 0);
+  assert.equal(d.include_main_campaign, true);
+  const s = normalizeSettings({ repeat_minutes: 2, include_main_campaign: false });
+  assert.equal(s.repeat_minutes, 2);
+  assert.equal(s.include_main_campaign, false);
+  assert.equal(normalizeSettings({ repeat_minutes: -5 }).repeat_minutes, 0);
+  assert.equal(dueByFrequency('always', { local: '1', session: '1' }), true);
+});

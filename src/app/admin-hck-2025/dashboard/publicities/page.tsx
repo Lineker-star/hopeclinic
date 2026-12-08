@@ -196,6 +196,8 @@ export default function PublicitiesPage() {
                 {!s.enabled ? 'Turned off — no publicity is shown.' : s.mode === 'carousel'
                   ? `Slideshow: all current publicities in one pop-up, ${s.carousel_seconds || 'manual'}${s.carousel_seconds ? ' s per slide' : ''}.`
                   : `One after the other, ${s.gap_seconds} s apart${s.max_per_visit ? `, at most ${s.max_per_visit} per visit` : ''}.`}
+                {s.enabled && s.include_main_campaign ? ' Main campaign first.' : ''}
+                {s.enabled && s.repeat_minutes > 0 ? ` Repeats every ${s.repeat_minutes} min as a reminder.` : ''}
               </span>
             </span>
             <ChevronDown className={`w-5 h-5 text-[#8896B3] transition-transform ${showSettings ? 'rotate-180' : ''}`} />
@@ -211,11 +213,13 @@ export default function PublicitiesPage() {
                   </label>
                 ))}
               </div>
-              <div className="grid sm:grid-cols-3 gap-3">
+              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <Field label="Repeat every (minutes)" hint="Reminder: the whole round again. 0 = once per page load"><input type="number" min={0} max={1440} step={0.5} className={inputCls} value={s.repeat_minutes} onChange={e => setS('repeat_minutes', Math.max(0, Number(e.target.value) || 0))} /></Field>
                 <Field label="Pause between pop-ups (s)"><input type="number" min={0} max={600} className={inputCls} value={s.gap_seconds} onChange={e => setS('gap_seconds', Math.max(0, Number(e.target.value) || 0))} /></Field>
                 <Field label="Slideshow: seconds per slide" hint="0 = visitor uses the arrows"><input type="number" min={0} max={60} className={inputCls} value={s.carousel_seconds} onChange={e => setS('carousel_seconds', Math.max(0, Number(e.target.value) || 0))} /></Field>
                 <Field label="Max pop-ups per visit" hint="0 = no limit"><input type="number" min={0} max={50} className={inputCls} value={s.max_per_visit} onChange={e => setS('max_per_visit', Math.max(0, Number(e.target.value) || 0))} /></Field>
               </div>
+              <Toggle checked={s.include_main_campaign} onChange={v => setS('include_main_campaign', v)} label="Include the main campaign pop-up first in every round (on each page load and each reminder)" />
               <Toggle checked={s.wait_for_main_campaign} onChange={v => setS('wait_for_main_campaign', v)} label="Wait until the main campaign pop-up is closed" />
               <Toggle checked={s.show_reopen_button} onChange={v => setS('show_reopen_button', v)} label="Show an “Announcements” button so visitors can see them all again" />
               <div className="flex items-center gap-3"><SaveButton saving={rot.saving} onClick={() => rot.save()} /><StatusMessage status={rot.status} /></div>
