@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import Image from '@/components/ui/SafeImage';
 import { Star, Calendar, Globe, Award, ArrowRight } from 'lucide-react';
 import { useSupabaseRealtime } from '@/hooks/useSupabaseRealtime';
@@ -33,6 +34,7 @@ const SEED_ROWS: DoctorRow[] = SEED_DOCTORS.filter(d => d.isActive).map(d => ({
 }));
 
 export default function DoctorsClient() {
+  const fr = (usePathname() ?? '').startsWith('/fr');
   const { data: doctors, loading } = useSupabaseRealtime<DoctorRow[]>(
     'doctors',
     fetchDoctors,
@@ -89,8 +91,8 @@ export default function DoctorsClient() {
                   <p className="text-xs text-[#4A5568] leading-snug line-clamp-2">{(doctor.specialization ?? '') as string}</p>
                   <p className="text-[11px] text-[#8896B3] mt-0.5 truncate">{exp ? `${exp}+ yrs · ` : ''}{days.slice(0, 3).map(d => d.slice(0, 3)).join(' · ')}</p>
                 </Link>
-                <Link href={`/booking?doctor=${encodeURIComponent(id)}`} className="shrink-0 bg-[#C8102E] text-white rounded-xl px-3 py-2 text-xs font-bold active:scale-95 transition-transform">
-                  Book
+                <Link href={`/booking?doctor=${encodeURIComponent(id)}`} className="shrink-0 bg-[#C8102E] text-white rounded-xl px-3 py-2 text-xs font-bold active:scale-95 transition-transform" translate="no">
+                  {fr ? 'RDV' : 'Book'}
                 </Link>
               </li>
             );

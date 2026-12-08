@@ -1,6 +1,7 @@
 'use client';
 import Image from '@/components/ui/SafeImage';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { ArrowRight, Clock } from 'lucide-react';
 import { useSupabaseRealtime } from '@/hooks/useSupabaseRealtime';
 import { departments as SEED_DEPTS } from '@/data/departments';
@@ -42,6 +43,7 @@ async function fetchDepartments(): Promise<DbDept[]> {
 
 
 export default function ServicesPage() {
+  const fr = (usePathname() ?? '').startsWith('/fr');
   const info = useSiteInfo();
   const schedule = info.hours.map(h => ({ days: h.days, hours: h.emergency ? `${h.hours} · ${info.emergency_phone}` : h.hours, emg: !!h.emergency }));
   const { data: depts, loading } = useSupabaseRealtime<DbDept[]>(
@@ -141,7 +143,7 @@ export default function ServicesPage() {
                   </span>
                   <span className="block px-2.5 pt-2 pb-2.5">
                     <span className="block text-xs font-bold text-[#0F2340] leading-tight line-clamp-2 min-h-[2rem]">{dept.name}</span>
-                    <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-[#C8102E]">Book <ArrowRight className="w-3 h-3" /></span>
+                    <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-[#C8102E]" translate="no">{fr ? 'Prendre RDV' : 'Book'} <ArrowRight className="w-3 h-3" /></span>
                   </span>
                 </Link>
               ))}
