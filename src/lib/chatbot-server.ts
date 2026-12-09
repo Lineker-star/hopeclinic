@@ -23,6 +23,8 @@ const SECRET: Record<ChatProvider, { env: string; row: string; ok: (k: string) =
   claude: { env: 'ANTHROPIC_API_KEY', row: 'anthropic', ok: k => k.startsWith('sk-ant-') },
   // Google issues both the older "AIza…" keys and newer "AQ.…" keys (with dots)
   gemini: { env: 'GEMINI_API_KEY', row: 'gemini', ok: k => /^[A-Za-z0-9._-]{30,200}$/.test(k) },
+  openrouter: { env: 'OPENROUTER_API_KEY', row: 'openrouter', ok: k => /^sk-or-[A-Za-z0-9._-]{20,200}$/.test(k) },
+  custom: { env: 'CUSTOM_AI_API_KEY', row: 'custom_ai', ok: k => /^[A-Za-z0-9._:\-]{16,300}$/.test(k) },
 };
 const keyCache: Partial<Record<ChatProvider, { at: number; info: KeyInfo }>> = {};
 
@@ -48,7 +50,28 @@ export const secretRow = (p: ChatProvider) => SECRET[p].row;
 export const keyLooksValid = (p: ChatProvider, k: string) => SECRET[p].ok(k);
 /** Claude key (kept for older callers). */
 export const getApiKey = (fresh = false) => getProviderKey('claude', fresh);
-export const forgetApiKey = () => { delete keyCache.claude; delete keyCache.gemini; };
+export const forgetApiKey = () => { for (const p of Object.keys(keyCache) as ChatProvider[]) delete keyCache[p]; };
+
+/* ── Engine problem log (Admin → AI Assistant shows the last failure of each engine) ── */
+export type EngineEvent = { kind: string; status?: number; message: string; at: string };
+export async function logEngineFailure(p: ChatProvider, e: Omit<EngineEvent, 'at'>) {
+  if (!isAdminDbConfigured()) return;
+  try {
+    const { data } = await supabaseAdmin.from('app_secrets').select('value').eq('key', 'chat_engine_log').maybeSingle();
+    const log = (data?.value && typeof data.value === 'object' ? data.value : {}) as Record<string, EngineEvent & { count?: number; day?: string }>;
+    const day = new Date().toISOString().slice(0, 10);
+    const prev = log[p];
+    log[p] = { ...e, message: e.message.slice(0, 300), at: new Date().toISOString(), day, count: prev?.day === day ? (prev.count ?? 0) + 1 : 1 };
+    await supabaseAdmin.from('app_secrets').upsert({ key: 'chat_engine_log', value: log }, { onConflict: 'key' });
+  } catch { /* never break the chat */ }
+}
+export async function readEngineLog(): Promise<Record<string, EngineEvent & { count?: number }>> {
+  if (!isAdminDbConfigured()) return {};
+  try {
+    const { data } = await supabaseAdmin.from('app_secrets').select('value').eq('key', 'chat_engine_log').maybeSingle();
+    return (data?.value && typeof data.value === 'object' ? data.value : {}) as Record<string, EngineEvent & { count?: number }>;
+  } catch { return {}; }
+}
 
 
 /* ───────────── Knowledge base (everything the site knows) ───────────── */

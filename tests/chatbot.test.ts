@@ -77,3 +77,18 @@ test('engine settings: main engine, fallback and Gemini model are validated', ()
   assert.equal(normalizeChatbot({ primary: 'gpt', gemini_model: '../../x' }).primary, 'claude');
   assert.equal(normalizeChatbot({ gemini_model: '../../x' }).gemini_model, 'gemini-flash-latest');
 });
+
+test('engine order: complete, de-duplicated, follows the old "primary" setting', async () => {
+  const { safeBaseUrl } = await import('../src/lib/chatbot.ts');
+  assert.deepEqual(normalizeChatbot({}).order, ['claude', 'gemini', 'openrouter', 'custom']);
+  assert.deepEqual(normalizeChatbot({ primary: 'gemini' }).order, ['gemini', 'claude', 'openrouter', 'custom']);
+  const c = normalizeChatbot({ order: ['openrouter', 'openrouter', 'bogus', 'gemini'] });
+  assert.deepEqual(c.order, ['openrouter', 'gemini', 'claude', 'custom']);
+  assert.equal(c.primary, 'openrouter');
+  assert.equal(normalizeChatbot({ openrouter_model: 'meta-llama/llama-3.3-70b-instruct:free' }).openrouter_model, 'meta-llama/llama-3.3-70b-instruct:free');
+  assert.equal(safeBaseUrl('https://router.requesty.ai/v1/'), 'https://router.requesty.ai/v1');
+  assert.equal(safeBaseUrl('http://example.com/v1'), null);
+  assert.equal(safeBaseUrl('https://localhost:8080/v1'), null);
+  assert.equal(safeBaseUrl('https://192.168.1.4/v1'), null);
+  assert.equal(normalizeChatbot({ custom: { base_url: 'https://user:pw@x.com/v1', model: 'm' } }).custom.base_url, '');
+});

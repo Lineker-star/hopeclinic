@@ -55,7 +55,7 @@ export async function GET(req: NextRequest) {
       disliked: r.filter(c => c.rating === -1).length,
       urgent: r.filter(c => c.urgent).length,
       french: r.filter(c => c.lang === 'fr').length,
-      providers: { claude: r.filter(c => c.provider === 'claude').length, gemini: r.filter(c => c.provider === 'gemini').length, offline: r.filter(c => c.provider === 'offline').length },
+      providers: Object.fromEntries(['claude', 'gemini', 'openrouter', 'custom', 'offline'].map(p => [p, r.filter(c => c.provider === p).length])),
       input_tokens: r.reduce((s, c) => s + (c.input_tokens ?? 0), 0),
       output_tokens: r.reduce((s, c) => s + (c.output_tokens ?? 0), 0),
       daily: Object.entries(days).map(([day, n]) => ({ day, n })),

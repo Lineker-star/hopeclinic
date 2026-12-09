@@ -2,20 +2,24 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Bot, KeyRound, Database, BookOpen, MessagesSquare, FlaskConical, Settings2, CheckCircle, AlertTriangle, Loader2,
-  RefreshCw, Trash2, Plus, ThumbsUp, ThumbsDown, Flag, Search, ChevronLeft, ChevronRight, Eye, X, Sparkles,
+  RefreshCw, Trash2, Plus, ChevronUp, ChevronDown, ThumbsUp, ThumbsDown, Flag, Search, ChevronLeft, ChevronRight, Eye, X, Sparkles,
 } from 'lucide-react';
 import { Card, Field, Toggle, inputCls, useSetting, SaveButton, StatusMessage, StringList } from '@/components/admin/ui';
 import { useAdmin } from '@/components/admin/AdminContext';
 import ChatPanel from '@/components/chat/ChatPanel';
 import { useSiteInfo } from '@/hooks/useSiteSettings';
-import { CHAT_MODELS, DEFAULT_CHATBOT, normalizeChatbot, toPublicChat, type ChatbotConfig, type ChatLang, type FaqEntry, type ChatProvider } from '@/lib/chatbot';
+import { CHAT_MODELS, DEFAULT_CHATBOT, normalizeChatbot, toPublicChat, type ChatbotConfig, type ChatLang, type FaqEntry, type ChatProvider, PROVIDERS } from '@/lib/chatbot';
 
 type KeyState = { configured: boolean; source: 'env' | 'admin' | null; hint: string | null };
 const ENGINE: Record<ChatProvider, { name: string; env: string; placeholder: string; where: string; url: string }> = {
   claude: { name: 'Claude (Anthropic)', env: 'ANTHROPIC_API_KEY', placeholder: 'sk-ant-…', where: 'console.anthropic.com → API keys (paid, prepaid credit)', url: 'https://console.anthropic.com/settings/keys' },
   gemini: { name: 'Gemini (Google)', env: 'GEMINI_API_KEY', placeholder: 'AIza… or AQ.…', where: 'aistudio.google.com → Get API key (has a free tier with daily limits)', url: 'https://aistudio.google.com/apikey' },
+  openrouter: { name: 'OpenRouter', env: 'OPENROUTER_API_KEY', placeholder: 'sk-or-…', where: 'openrouter.ai → Keys (free models available, limited per day)', url: 'https://openrouter.ai/settings/keys' },
+  custom: { name: 'Other AI service', env: 'CUSTOM_AI_API_KEY', placeholder: 'API key', where: 'the service’s dashboard (any OpenAI-compatible API: CoArena, Requesty, Groq…). Set its address in Settings', url: 'https://www.requesty.ai/' },
 };
-const anyKey = (s: Status | null) => Boolean(s && (s.keys.claude.configured || s.keys.gemini.configured));
+const engineName = (p: ChatProvider, cfg?: ChatbotConfig) => (p === 'custom' && cfg ? cfg.custom.label : ENGINE[p].name);
+const anyKey = (s: Status | null) => Boolean(s && PROVIDERS.some(p => s.keys[p]?.configured));
+type EngineEvent = { kind: string; status?: number; message: string; at: string; count?: number };
 
 interface Status {
   key: KeyState;
@@ -23,6 +27,10 @@ interface Status {
   cooling: { provider: ChatProvider; cooling: boolean; kind: string | null; minutes: number }[];
   primary: ChatProvider; fallback: boolean; gemini_model: string;
   geminiModels: { id: string; label: string }[] | null;
+  engineLog: Partial<Record<ChatProvider, EngineEvent>>;
+  order: ChatProvider[];
+  models: { id: string; label: string }[] | null;
+  modelsError: string | null;
   tables: boolean; model: string; enabled: boolean;
   knowledge: { stats: Record<string, number>; chars: number; text?: string };
 }
@@ -32,7 +40,7 @@ interface ConvRow {
 }
 interface ConvStats {
   conversations: number; messages: number; liked: number; disliked: number; urgent: number; french: number;
-  providers?: Record<'claude' | 'gemini' | 'offline', number>;
+  providers?: Record<ChatProvider | 'offline', number>;
   input_tokens: number; output_tokens: number; daily: { day: string; n: number }[];
 }
 
@@ -90,7 +98,7 @@ export default function AssistantPage() {
       {setting.loading ? <p className="flex items-center gap-2 text-sm text-[#8896B3]"><Loader2 className="w-4 h-4 animate-spin" /> Loading…</p> : (
         <>
           {tab === 'overview' && <Overview status={status} isSuper={isSuper} reload={loadStatus} cfg={cfg} goTo={setTab} />}
-          {tab === 'settings' && <SettingsTab cfg={cfg} set={set} setting={setting} />}
+          {tab === 'settings' && <SettingsTab cfg={cfg} set={set} setting={setting} status={status} />}
           {tab === 'knowledge' && <KnowledgeTab cfg={cfg} set={set} setting={setting} status={status} reload={loadStatus} />}
           {tab === 'conversations' && <ConversationsTab />}
           {tab === 'test' && <TestTab cfg={cfg} ai={anyKey(status)} phone={info.emergency_phone} />}
@@ -110,12 +118,12 @@ function Overview({ status, isSuper, reload, cfg, goTo }: { status: Status | nul
 
   const max = Math.max(1, ...(stats?.daily.map(d => d.n) ?? [1]));
   const model = CHAT_MODELS.find(m => m.id === cfg.model);
-  const engineLabel = (p: ChatProvider) => (p === 'claude' ? model?.label ?? cfg.model : `Gemini · ${cfg.gemini_model}`);
+  const engineLabel = (p: ChatProvider) => (p === 'claude' ? model?.label ?? cfg.model : p === 'gemini' ? `Gemini · ${cfg.gemini_model}` : p === 'openrouter' ? `OpenRouter · ${cfg.openrouter_model}` : `${cfg.custom.label} · ${cfg.custom.model || '?'}`);
   const brain = !status ? 'Checking…' : !anyKey(status) ? 'No AI key yet — the assistant answers from your FAQ and the clinic details only.'
     : (() => {
-      const first = status.keys[cfg.primary].configured ? cfg.primary : (cfg.primary === 'claude' ? 'gemini' : 'claude');
-      const second: ChatProvider = first === 'claude' ? 'gemini' : 'claude';
-      return `${engineLabel(first)} answers${cfg.fallback && status.keys[second].configured ? `, ${engineLabel(second)} takes over if it fails` : ''}.`;
+      const ready = cfg.order.filter(p => status.keys[p]?.configured);
+      const [first, ...rest] = cfg.fallback ? ready : ready.slice(0, 1);
+      return `${engineLabel(first)} answers${rest.length ? `; then ${rest.map(engineLabel).join(', then ')} if it fails` : ''}.`;
     })();
 
   return (
@@ -134,7 +142,7 @@ function Overview({ status, isSuper, reload, cfg, goTo }: { status: Status | nul
             {[
               ['Conversations', stats.conversations], ['Messages', stats.messages], ['Helpful 👍', stats.liked],
               ['Not helpful 👎', stats.disliked], ['Possible emergencies', stats.urgent], ['In French', stats.french],
-              ...(stats.providers ? [['Answered by Claude', stats.providers.claude], ['Answered by Gemini', stats.providers.gemini], ['Without AI (FAQ)', stats.providers.offline]] : []),
+              ...(stats.providers ? [...PROVIDERS.filter(p => stats.providers![p]).map(p => [`Answered by ${engineName(p, cfg)}`, stats.providers![p]]), ['Without AI (FAQ)', stats.providers.offline]] : []),
             ].map(([l, v]) => (
               <div key={l as string} className="rounded-lg bg-[#F4F7FD] p-3">
                 <p className="text-2xl font-bold text-[#0F2340]">{v as number}</p>
@@ -157,13 +165,13 @@ function Overview({ status, isSuper, reload, cfg, goTo }: { status: Status | nul
         </Card>
       )}
 
-      <Card title="AI engines" description="Add one or both. The main engine answers; if it fails, runs out of credit or hits its daily limit, the other takes over automatically. With no key at all, the assistant still answers from your FAQ and the clinic details.">
+      <Card title="AI engines" description="Add as many as you like. They are tried in order: if one fails, runs out of credit or hits its daily limit, the next one answers automatically. With no key at all, the assistant still answers from your FAQ and the clinic details.">
         <div className="grid gap-4 lg:grid-cols-2">
-          {(['claude', 'gemini'] as ChatProvider[]).map(p => (
-            <KeyBox key={p} p={p} status={status} isSuper={isSuper} reload={reload} primary={cfg.primary === p} />
+          {cfg.order.map((p, i) => (
+            <KeyBox key={p} p={p} name={engineName(p, cfg)} status={status} isSuper={isSuper} reload={reload} rank={i + 1} />
           ))}
         </div>
-        <button type="button" onClick={() => goTo('settings')} className="text-sm font-semibold text-[#1A5BA6] hover:underline">Choose the main engine and switching in Settings →</button>
+        <button type="button" onClick={() => goTo('settings')} className="text-sm font-semibold text-[#1A5BA6] hover:underline">Change the order, models and the other service’s address in Settings →</button>
       </Card>
 
       <div className="grid gap-4 md:grid-cols-3">
@@ -181,8 +189,9 @@ function Overview({ status, isSuper, reload, cfg, goTo }: { status: Status | nul
   );
 }
 
-function KeyBox({ p, status, isSuper, reload, primary }: { p: ChatProvider; status: Status | null; isSuper: boolean; reload: (p?: boolean) => Promise<void>; primary: boolean }) {
+function KeyBox({ p, name, status, isSuper, reload, rank }: { p: ChatProvider; name: string; status: Status | null; isSuper: boolean; reload: (p?: boolean) => Promise<void>; rank: number }) {
   const E = ENGINE[p];
+  const last = status?.engineLog?.[p];
   const st = status?.keys[p];
   const cool = status?.cooling.find(c => c.provider === p);
   const [key, setKey] = useState('');
@@ -198,7 +207,7 @@ function KeyBox({ p, status, isSuper, reload, primary }: { p: ChatProvider; stat
     } catch { setMsg({ ok: false, msg: 'Network error' }); } finally { setBusy(false); }
   };
   const remove = async () => {
-    if (!window.confirm(`Remove the saved ${E.name} key?`)) return;
+    if (!window.confirm(`Remove the saved ${name} key?`)) return;
     setBusy(true);
     await fetch(`/api/admin/chatbot/key?provider=${p}`, { method: 'DELETE' }).catch(() => {});
     setBusy(false); setMsg({ ok: true, msg: 'Key removed.' }); await reload();
@@ -206,8 +215,8 @@ function KeyBox({ p, status, isSuper, reload, primary }: { p: ChatProvider; stat
   return (
     <div className={`rounded-xl border p-4 space-y-3 ${st?.configured ? 'border-green-200 bg-green-50/40' : 'border-[#D1DCF5]'}`}>
       <div className="flex flex-wrap items-center gap-2">
-        <p className="font-bold text-[#0F2340] flex-1">{E.name}</p>
-        {primary && <span className="text-[10px] font-bold uppercase tracking-wider bg-[#0F2340] text-white rounded-full px-2 py-0.5">Main</span>}
+        <p className="font-bold text-[#0F2340] flex-1">{name}</p>
+        <span className={`text-[10px] font-bold uppercase tracking-wider rounded-full px-2 py-0.5 ${rank === 1 ? 'bg-[#0F2340] text-white' : 'bg-[#E8EEFB] text-[#0F2340]'}`}>{rank === 1 ? 'Main' : `#${rank}`}</span>
         {st?.configured
           ? <span className="text-[11px] font-semibold text-green-700 flex items-center gap-1"><CheckCircle className="w-3.5 h-3.5" /> {st.source === 'env' ? 'Key on hosting' : `Key ${st.hint}`}</span>
           : <span className="text-[11px] font-semibold text-[#8896B3]">No key</span>}
@@ -216,6 +225,12 @@ function KeyBox({ p, status, isSuper, reload, primary }: { p: ChatProvider; stat
         <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 flex items-center gap-1.5">
           <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> {cool.kind === 'quota' ? 'Out of credit or daily limit reached' : cool.kind === 'auth' ? 'Key rejected' : 'Not responding'} — paused for ~{cool.minutes} min, the other engine is answering.
         </p>
+      )}
+      {last && (
+        <details className="text-xs text-[#4A5878] bg-white/70 border border-[#E3E9F7] rounded-lg px-2.5 py-1.5">
+          <summary className="cursor-pointer">Last problem: <b>{last.kind === 'quota' ? 'out of credit / limit reached' : last.kind === 'auth' ? 'key rejected' : last.kind === 'busy' ? 'not responding' : 'error'}</b> · {fmt(last.at)}{last.count && last.count > 1 ? ` · ${last.count}× today` : ''}</summary>
+          <p className="mt-1 break-words font-mono text-[11px]">{last.message}</p>
+        </details>
       )}
       {st?.source === 'env' ? (
         <p className="text-xs text-[#4A5878]">Set by <code className="px-1 bg-white rounded">{E.env}</code> on the hosting (Vercel). Change it there.</p>
@@ -252,32 +267,32 @@ function StatusTile({ ok, icon: I, title, text }: { ok: boolean; icon: React.Com
 }
 
 /* ───────────── Settings ───────────── */
-function GeminiModel({ cfg, set }: { cfg: ChatbotConfig; set: (p: Partial<ChatbotConfig>) => void }) {
+function ModelPicker({ which, label, value, onChange, hint }: { which: 'gemini' | 'openrouter' | 'custom'; label: string; value: string; onChange: (v: string) => void; hint: string }) {
   const [models, setModels] = useState<{ id: string; label: string }[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const load = async () => {
     setLoading(true); setNote(null);
-    const r = await fetch('/api/admin/chatbot/status?models=1', { cache: 'no-store' }).catch(() => null);
+    const r = await fetch(`/api/admin/chatbot/status?models=${which}`, { cache: 'no-store' }).catch(() => null);
     const d = r?.ok ? await r.json() as Status : null;
     setLoading(false);
-    if (!d?.keys.gemini.configured) { setNote('Add a Gemini key on the Overview tab first.'); return; }
-    if (!d.geminiModels?.length) { setNote('Could not list the models for this key. You can still type a model name.'); return; }
-    setModels(d.geminiModels);
+    if (which !== 'openrouter' && !d?.keys[which]?.configured) { setNote('Add this engine’s key on the Overview tab first (and save the address for the other service).'); return; }
+    if (!d?.models?.length) { setNote(`Could not list the models${d?.modelsError ? ` (${d.modelsError})` : ''}. You can still type a model name.`); return; }
+    setModels(d.models);
   };
   return (
-    <Field label="Gemini model" hint="“gemini-flash-latest” always points to Google’s current fast model. Free-tier limits differ by model — check aistudio.google.com.">
+    <Field label={label} hint={hint}>
       <div className="flex flex-wrap gap-2">
         {models ? (
-          <select value={cfg.gemini_model} onChange={e => set({ gemini_model: e.target.value })} className={`${inputCls} flex-1 min-w-[220px]`}>
-            {!models.some(m => m.id === cfg.gemini_model) && <option value={cfg.gemini_model}>{cfg.gemini_model}</option>}
-            {models.map(m => <option key={m.id} value={m.id}>{m.label} ({m.id})</option>)}
+          <select value={value} onChange={e => onChange(e.target.value)} className={`${inputCls} flex-1 min-w-[220px]`}>
+            {!models.some(m => m.id === value) && <option value={value}>{value || '— choose —'}</option>}
+            {models.map(m => <option key={m.id} value={m.id}>{m.label === m.id ? m.id : `${m.label} (${m.id})`}</option>)}
           </select>
         ) : (
-          <input value={cfg.gemini_model} onChange={e => set({ gemini_model: e.target.value.trim() })} className={`${inputCls} flex-1 min-w-[220px]`} />
+          <input value={value} onChange={e => onChange(e.target.value.trim())} className={`${inputCls} flex-1 min-w-[220px]`} />
         )}
         <button type="button" onClick={load} disabled={loading} className="inline-flex items-center gap-2 border border-[#D1DCF5] px-3 py-2 rounded-lg text-sm font-semibold text-[#0F2340] hover:border-[#0F2340]">
-          {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />} List available models
+          {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />} List models
         </button>
       </div>
       {note && <span className="block text-[11px] text-amber-700 mt-1">{note}</span>}
@@ -299,7 +314,7 @@ function BiLang({ cfg, set, k, label, rows = 3, max }: { cfg: ChatbotConfig; set
 
 type SettingHook = ReturnType<typeof useSetting<ChatbotConfig>>;
 
-function SettingsTab({ cfg, set, setting }: { cfg: ChatbotConfig; set: (p: Partial<ChatbotConfig>) => void; setting: SettingHook }) {
+function SettingsTab({ cfg, set, setting, status }: { cfg: ChatbotConfig; set: (p: Partial<ChatbotConfig>) => void; setting: SettingHook; status: Status | null }) {
   return (
     <div className="space-y-6">
       <Card title="Identity" description="How the assistant introduces itself.">
@@ -315,18 +330,40 @@ function SettingsTab({ cfg, set, setting }: { cfg: ChatbotConfig; set: (p: Parti
         <BiLang cfg={cfg} set={set} k="disclaimer" label="Notice under the chat" rows={2} max={300} />
       </Card>
 
-      <Card title="AI engines" description="Which engine answers first, and whether the other one takes over when it fails, runs out of credit or reaches its daily limit. Keys are added on the Overview tab.">
-        <div className="grid gap-3 md:grid-cols-2">
-          {(['claude', 'gemini'] as ChatProvider[]).map(p => (
-            <button key={p} type="button" onClick={() => set({ primary: p })}
-              className={`text-left rounded-xl border-2 p-3 transition-colors ${cfg.primary === p ? 'border-[#0F2340] bg-[#F4F7FD]' : 'border-[#D1DCF5] hover:border-[#8896B3]'}`}>
-              <p className="font-bold text-sm text-[#0F2340]">{cfg.primary === p ? '● ' : '○ '}Main engine: {ENGINE[p].name}</p>
-              <p className="text-xs text-[#8896B3]">{p === 'claude' ? 'Careful, precise answers; paid per use.' : 'Free tier available (daily limits); paid tier for more.'}</p>
-            </button>
-          ))}
+      <Card title="AI engines" description="The order engines are tried in. When one fails, runs out of credit or reaches its daily limit, the next one with a key answers. Keys are added on the Overview tab.">
+        <ol className="space-y-2">
+          {cfg.order.map((p, i) => {
+            const has = status?.keys[p]?.configured;
+            const move = (d: -1 | 1) => { const o = [...cfg.order]; [o[i], o[i + d]] = [o[i + d], o[i]]; set({ order: o, primary: o[0] }); };
+            return (
+              <li key={p} className="flex items-center gap-3 rounded-xl border border-[#D1DCF5] bg-white px-3 py-2">
+                <span className="w-7 h-7 rounded-full bg-[#0F2340] text-white text-xs font-bold flex items-center justify-center shrink-0">{i + 1}</span>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-sm font-bold text-[#0F2340]">{engineName(p, cfg)}</span>
+                  <span className={`block text-[11px] ${has ? 'text-green-700' : 'text-[#8896B3]'}`}>{has ? 'Key added' : 'No key — skipped'}</span>
+                </span>
+                <button type="button" disabled={i === 0} onClick={() => move(-1)} className="p-1.5 rounded-lg border border-[#D1DCF5] disabled:opacity-30" aria-label="Move up"><ChevronUp className="w-4 h-4" /></button>
+                <button type="button" disabled={i === cfg.order.length - 1} onClick={() => move(1)} className="p-1.5 rounded-lg border border-[#D1DCF5] disabled:opacity-30" aria-label="Move down"><ChevronDown className="w-4 h-4" /></button>
+              </li>
+            );
+          })}
+        </ol>
+        <Toggle checked={cfg.fallback} onChange={v => set({ fallback: v })} label="Switch to the next engine automatically when one fails or runs out (recommended)" />
+        <ModelPicker which="gemini" label="Gemini model" value={cfg.gemini_model} onChange={v => set({ gemini_model: v })}
+          hint="“gemini-flash-latest” is Google’s current fast model. Free-tier limits differ a lot by model: “Flash-Lite” models usually allow many more free requests per day." />
+        <ModelPicker which="openrouter" label="OpenRouter model" value={cfg.openrouter_model} onChange={v => set({ openrouter_model: v })}
+          hint="“openrouter/free” picks a free model automatically. Models marked “free” cost nothing (limited requests per day)." />
+        <div className="rounded-xl border border-[#D1DCF5] p-3 space-y-3 bg-[#FAFBFE]">
+          <p className="text-sm font-bold text-[#0F2340]">Other AI service (OpenAI-compatible)</p>
+          <div className="grid gap-3 md:grid-cols-2">
+            <Field label="Name shown in the admin"><input value={cfg.custom.label} maxLength={40} onChange={e => set({ custom: { ...cfg.custom, label: e.target.value } })} className={inputCls} /></Field>
+            <Field label="API address (base URL)" hint="From the service’s docs, usually ending in /v1 — e.g. https://router.requesty.ai/v1">
+              <input value={cfg.custom.base_url} onChange={e => set({ custom: { ...cfg.custom, base_url: e.target.value.trim() } })} placeholder="https://…/v1" className={inputCls} />
+            </Field>
+          </div>
+          <ModelPicker which="custom" label="Model" value={cfg.custom.model} onChange={v => set({ custom: { ...cfg.custom, model: v } })}
+            hint="The model name from the service. Save the address and add the key first to list the models." />
         </div>
-        <Toggle checked={cfg.fallback} onChange={v => set({ fallback: v })} label="Switch to the other engine automatically when the main one fails or runs out (recommended)" />
-        <GeminiModel cfg={cfg} set={set} />
       </Card>
 
       <Card title="Claude model" description="Used when Claude answers. All three speak English and French.">
@@ -511,7 +548,7 @@ function ConversationsTab() {
           <button key={r.id} type="button" onClick={() => setOpenId(r.id)} className="w-full text-left flex items-center gap-3 px-4 py-3 hover:bg-[#F8FAFE]">
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold text-[#0F2340] truncate">{r.urgent && '⚠️ '}{r.flagged && '🚩 '}{r.title || '(no text)'}</p>
-              <p className="text-[11px] text-[#8896B3]">{fmt(r.updated_at)} · {r.message_count} messages · {r.lang.toUpperCase()} · {r.channel === 'app' ? 'App' : r.channel === 'admin-test' ? 'Test' : 'Website'}{r.provider ? ` · ${r.provider === 'offline' ? 'FAQ' : r.provider === 'claude' ? 'Claude' : 'Gemini'}` : ''} · {r.page}</p>
+              <p className="text-[11px] text-[#8896B3]">{fmt(r.updated_at)} · {r.message_count} messages · {r.lang.toUpperCase()} · {r.channel === 'app' ? 'App' : r.channel === 'admin-test' ? 'Test' : 'Website'}{r.provider ? ` · ${r.provider === 'offline' ? 'FAQ' : ({ claude: 'Claude', gemini: 'Gemini', openrouter: 'OpenRouter', custom: 'Other AI' } as Record<string, string>)[r.provider] ?? r.provider}` : ''} · {r.page}</p>
             </div>
             {r.rating === 1 && <ThumbsUp className="w-4 h-4 text-green-600 shrink-0" />}
             {r.rating === -1 && <ThumbsDown className="w-4 h-4 text-[#C8102E] shrink-0" />}

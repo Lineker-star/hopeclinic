@@ -5,11 +5,18 @@ import { supabaseAdmin } from '@/lib/supabase';
 import { requireSuperAdmin, dbError } from '@/lib/admin/crud';
 import { audit } from '@/lib/admin/audit';
 import { forgetApiKey, secretRow, keyLooksValid } from '@/lib/chatbot-server';
-import { listGeminiModels, ProviderError, clearCooling } from '@/lib/chat-providers';
-import type { ChatProvider } from '@/lib/chatbot';
+import { listGeminiModels, listCompatModels, checkOpenRouterKey, ProviderError, clearCooling } from '@/lib/chat-providers';
+import { PROVIDERS, type ChatProvider } from '@/lib/chatbot';
+import { getChatbotConfig } from '@/lib/chatbot-server';
 
-const NAME: Record<ChatProvider, string> = { claude: 'Claude (Anthropic)', gemini: 'Gemini (Google)' };
-const provider = (v: unknown): ChatProvider => (v === 'gemini' ? 'gemini' : 'claude');
+const NAME: Record<ChatProvider, string> = { claude: 'Claude (Anthropic)', gemini: 'Gemini (Google)', openrouter: 'OpenRouter', custom: 'the other AI service' };
+const provider = (v: unknown): ChatProvider => (PROVIDERS.includes(v as ChatProvider) ? (v as ChatProvider) : 'claude');
+const BAD: Record<ChatProvider, string> = {
+  claude: 'This does not look like a Claude API key (it starts with sk-ant-).',
+  gemini: 'This does not look like a Gemini API key (from aistudio.google.com).',
+  openrouter: 'This does not look like an OpenRouter key (it starts with sk-or-).',
+  custom: 'This does not look like an API key.',
+};
 
 /**
  * Super admin: save (POST { provider, api_key }) or remove (DELETE ?provider=) an AI key kept in the
@@ -24,13 +31,18 @@ export async function POST(req: NextRequest) {
     const p = provider(body.provider);
     const key = typeof body.api_key === 'string' ? body.api_key.trim() : '';
     if (!keyLooksValid(p, key)) {
-      return NextResponse.json({ error: p === 'claude' ? 'This does not look like a Claude API key (it starts with sk-ant-).' : 'This does not look like a Gemini API key (from aistudio.google.com).' }, { status: 400 });
+      return NextResponse.json({ error: BAD[p] }, { status: 400 });
     }
     // Check the key works before saving
     let models: { id: string; label: string }[] | undefined;
     try {
       if (p === 'claude') await new Anthropic({ apiKey: key }).models.list({ limit: 1 });
-      else models = await listGeminiModels(key);
+      else if (p === 'gemini') models = await listGeminiModels(key);
+      else if (p === 'openrouter') await checkOpenRouterKey(key);
+      else {
+        const cfg = await getChatbotConfig();
+        if (cfg.custom.base_url) models = await listCompatModels('custom', key, cfg.custom.base_url);
+      }
     } catch (e) {
       const bad = (e instanceof Anthropic.APIError && (e.status === 401 || e.status === 403)) || (e instanceof ProviderError && e.kind === 'auth');
       if (bad) return NextResponse.json({ error: `${NAME[p]} rejected this key. Check it and try again.` }, { status: 400 });

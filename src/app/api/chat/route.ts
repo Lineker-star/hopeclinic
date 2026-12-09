@@ -3,8 +3,8 @@ export const maxDuration = 60;
 import { createHash } from 'node:crypto';
 import { supabaseAdmin, isAdminDbConfigured } from '@/lib/supabase';
 import { isAdminRequest } from '@/lib/admin/crud';
-import { getChatbotConfig, getProviderKey, buildKnowledge, systemPrompt, contextNote } from '@/lib/chatbot-server';
-import { streamClaude, streamGemini, ProviderError, isCooling, coolDown, clearCooling, type StreamInput } from '@/lib/chat-providers';
+import { getChatbotConfig, getProviderKey, buildKnowledge, systemPrompt, contextNote, logEngineFailure } from '@/lib/chatbot-server';
+import { streamClaude, streamGemini, streamCompat, OPENROUTER_BASE, ProviderError, isCooling, coolDown, clearCooling, type StreamInput } from '@/lib/chat-providers';
 import { matchFaq, looksUrgent, builtinAnswer, MAX_MESSAGE_CHARS, MAX_TURNS_SENT, type ChatLang, type ChatbotConfig, type ChatProvider } from '@/lib/chatbot';
 import { DEFAULT_SITE_INFO, type SiteInfo } from '@/lib/site-settings';
 
@@ -114,12 +114,12 @@ export async function POST(req: Request) {
     } catch { convId = null; }
   }
 
-  const [claudeKey, geminiKey, info] = await Promise.all([getProviderKey('claude'), getProviderKey('gemini'), siteInfo()]);
-  const keys: Record<ChatProvider, string | null> = { claude: claudeKey.key, gemini: geminiKey.key };
-  // Engines to try, in order: the primary, then the other one (if fallback is on). Skip engines that
+  const [kc, kg, ko, kx, info] = await Promise.all([getProviderKey('claude'), getProviderKey('gemini'), getProviderKey('openrouter'), getProviderKey('custom'), siteInfo()]);
+  const keys: Record<ChatProvider, string | null> = { claude: kc.key, gemini: kg.key, openrouter: ko.key, custom: cfg.custom.base_url && cfg.custom.model ? kx.key : null };
+  // Engines to try, in the admin's order (only the first one if switching is off). Skip engines that
   // recently ran out of quota or had a bad key — unless that would leave nothing to try.
-  const other: ChatProvider = cfg.primary === 'claude' ? 'gemini' : 'claude';
-  const candidates = [cfg.primary, ...(cfg.fallback ? [other] : [])].filter(p => keys[p]);
+  const usable = cfg.order.filter(p => keys[p]);
+  const candidates = cfg.fallback ? usable : usable.slice(0, 1);
   const ready = candidates.filter(p => !isCooling(p));
   const order = ready.length ? ready : candidates.slice(0, 1);
   const enc = new TextEncoder();
@@ -145,9 +145,10 @@ export async function POST(req: Request) {
         const onText = (t: string) => { answer += t; send({ t: 'd', v: t }); };
         for (const p of order) {
           try {
-            const r = p === 'claude'
-              ? await streamClaude(keys.claude!, cfg.model, cfg.effort, input, onText)
-              : await streamGemini(keys.gemini!, cfg.gemini_model, input, onText);
+            const r = p === 'claude' ? await streamClaude(keys.claude!, cfg.model, cfg.effort, input, onText)
+              : p === 'gemini' ? await streamGemini(keys.gemini!, cfg.gemini_model, input, onText)
+              : p === 'openrouter' ? await streamCompat('openrouter', keys.openrouter!, OPENROUTER_BASE, cfg.openrouter_model, input, onText)
+              : await streamCompat('custom', keys.custom!, cfg.custom.base_url, cfg.custom.model, input, onText);
             usage = { input: r.input, output: r.output };
             used = p;
             clearCooling(p);
@@ -158,7 +159,11 @@ export async function POST(req: Request) {
             if (err instanceof ProviderError) {
               console.error(`[chat] ${err.message}`);
               if (err.kind !== 'other') coolDown(p, err.kind);
-            } else console.error('[chat] failed', err);
+              void logEngineFailure(p, { kind: err.kind, status: err.status, message: err.message });
+            } else {
+              console.error('[chat] failed', err);
+              void logEngineFailure(p, { kind: 'other', message: String(err) });
+            }
             // Text already shown: finish with the offline links instead of starting over with the other engine
             if (answer.trim()) { used = p; addOffline(); break; }
           }
