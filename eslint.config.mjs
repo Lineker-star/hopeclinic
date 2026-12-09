@@ -21,6 +21,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     "public/**",
     "scripts/**",
+    // CommonJS launcher for Node hosting (cPanel / Plesk)
+    "server.js",
   ]),
 ]);
 
