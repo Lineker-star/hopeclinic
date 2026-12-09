@@ -92,3 +92,9 @@ test('engine order: complete, de-duplicated, follows the old "primary" setting',
   assert.equal(safeBaseUrl('https://192.168.1.4/v1'), null);
   assert.equal(normalizeChatbot({ custom: { base_url: 'https://user:pw@x.com/v1', model: 'm' } }).custom.base_url, '');
 });
+
+test('known non-answering Gemini models are replaced by the working default', () => {
+  assert.equal(normalizeChatbot({ gemini_model: 'gemini-flash-latest' }).gemini_model, 'gemini-3.5-flash-lite');
+  assert.equal(normalizeChatbot({ gemini_model: 'models/gemini-3.8-flash' }).gemini_model, 'gemini-3.5-flash-lite');
+  assert.equal(normalizeChatbot({ gemini_model: 'gemini-3.1-flash-lite' }).gemini_model, 'gemini-3.1-flash-lite');
+});

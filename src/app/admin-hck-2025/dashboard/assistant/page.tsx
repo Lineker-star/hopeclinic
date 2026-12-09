@@ -192,6 +192,15 @@ function Overview({ status, isSuper, reload, cfg, goTo }: { status: Status | nul
 function KeyBox({ p, name, status, isSuper, reload, rank }: { p: ChatProvider; name: string; status: Status | null; isSuper: boolean; reload: (p?: boolean) => Promise<void>; rank: number }) {
   const E = ENGINE[p];
   const last = status?.engineLog?.[p];
+  const [test, setTest] = useState<{ ok: boolean; model?: string; seconds?: number; firstSeconds?: number; text?: string; error?: string } | null>(null);
+  const [testing, setTesting] = useState(false);
+  const runTest = async () => {
+    setTesting(true); setTest(null);
+    try {
+      const r = await fetch('/api/admin/chatbot/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provider: p }) });
+      setTest(await r.json());
+    } catch { setTest({ ok: false, error: 'Network error' }); } finally { setTesting(false); }
+  };
   const st = status?.keys[p];
   const cool = status?.cooling.find(c => c.provider === p);
   const [key, setKey] = useState('');
@@ -248,6 +257,20 @@ function KeyBox({ p, name, status, isSuper, reload, rank }: { p: ChatProvider; n
           </div>
         </>
       ) : <p className="text-xs text-[#8896B3]">Only a super admin can set keys.</p>}
+      {st?.configured && (
+        <div className="space-y-2">
+          <button type="button" onClick={runTest} disabled={testing} className="inline-flex items-center gap-2 border border-[#0F2340]/20 bg-white px-3 py-2 rounded-lg text-sm font-semibold text-[#0F2340] hover:border-[#0F2340] disabled:opacity-60">
+            {testing ? <Loader2 className="w-4 h-4 animate-spin" /> : <FlaskConical className="w-4 h-4" />} {testing ? 'Testing… (up to 30 s)' : 'Test this engine'}
+          </button>
+          {test && (
+            <div className={`text-xs rounded-lg border px-3 py-2 ${test.ok ? 'border-green-200 bg-green-50 text-green-900' : 'border-red-200 bg-red-50 text-[#8B0000]'}`}>
+              <p className="font-bold">{test.ok ? `✓ Works — first words after ${test.firstSeconds?.toFixed(1)} s` : '✗ Not working'}{test.model ? ` · model ${test.model}` : ''}</p>
+              <p className="mt-1 break-words">{test.ok ? test.text : test.error}</p>
+              {test.ok && (test.firstSeconds ?? 0) > 10 && <p className="mt-1 font-semibold">Slow: visitors may give up. Consider a faster model.</p>}
+            </div>
+          )}
+        </div>
+      )}
       <StatusMessage status={msg} />
     </div>
   );
@@ -362,7 +385,7 @@ function SettingsTab({ cfg, set, setting, status }: { cfg: ChatbotConfig; set: (
             </Field>
           </div>
           <ModelPicker which="custom" label="Model" value={cfg.custom.model} onChange={v => set({ custom: { ...cfg.custom, model: v } })}
-            hint="The model name from the service. Save the address and add the key first to list the models." />
+            hint="Click “List models” and pick one — the service’s name (e.g. “Coarena”) is not a model name. Free CoArena accounts can use gpt-6-luna (recommended), gemini-3-8-flash, ergo-1-0." />
         </div>
       </Card>
 

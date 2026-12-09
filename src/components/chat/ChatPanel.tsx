@@ -10,14 +10,14 @@ type Stored = { conversationId: string | null; messages: ChatMsg[]; rated: 0 | 1
 const T = {
   en: {
     placeholder: 'Ask a question…', send: 'Send', stop: 'Stop', newChat: 'New conversation', close: 'Close chat',
-    online: 'AI assistant · answers instantly', faqMode: 'Quick answers', thinking: 'Thinking…',
+    online: 'AI assistant · answers instantly', faqMode: 'Quick answers', thinking: 'Thinking…', slow: 'Still thinking — a detailed answer is coming…',
     helpful: 'Was this helpful?', thanks: 'Thank you for your feedback!', urgent: 'This may be an emergency.',
     call: 'Call now', error: 'Sorry, something went wrong. Please try again, or call the clinic.',
     privacy: 'Conversations may be reviewed by clinic staff to improve the service. Do not share passwords or ID numbers.',
   },
   fr: {
     placeholder: 'Posez votre question…', send: 'Envoyer', stop: 'Arrêter', newChat: 'Nouvelle conversation', close: 'Fermer',
-    online: 'Assistant IA · répond instantanément', faqMode: 'Réponses rapides', thinking: 'Réflexion…',
+    online: 'Assistant IA · répond instantanément', faqMode: 'Réponses rapides', thinking: 'Réflexion…', slow: 'Je réfléchis encore — une réponse détaillée arrive…',
     helpful: 'Cette réponse vous a-t-elle aidé ?', thanks: 'Merci pour votre avis !', urgent: 'Cela peut être une urgence.',
     call: 'Appeler', error: 'Désolé, une erreur est survenue. Réessayez ou appelez la clinique.',
     privacy: 'Les conversations peuvent être relues par l’équipe de la clinique pour améliorer le service. Ne partagez ni mot de passe ni numéro d’identité.',
@@ -280,10 +280,13 @@ export default function ChatPanel({ config, lang, channel, page, emergencyPhone,
                 <span className="w-7 h-7 rounded-full bg-[#0F2340] text-white flex items-center justify-center shrink-0 mt-0.5"><Bot className="w-3.5 h-3.5" /></span>
                 <div className="max-w-[88%] min-w-0 bg-white rounded-2xl rounded-tl-md px-3.5 py-2.5 text-[14px] leading-relaxed text-[#1F2A3D] shadow-sm border border-[#E3E9F7]">
                   {m.content ? <Markdown text={m.content} onLink={followed} /> : (
-                    <span className="inline-flex items-center gap-1.5 text-[#6B7A90]" aria-label={t.thinking}>
-                      <span className="w-1.5 h-1.5 rounded-full bg-current animate-bounce [animation-delay:-0.3s]" />
-                      <span className="w-1.5 h-1.5 rounded-full bg-current animate-bounce [animation-delay:-0.15s]" />
-                      <span className="w-1.5 h-1.5 rounded-full bg-current animate-bounce" />
+                    <span className="flex flex-col gap-1.5 text-[#6B7A90]" aria-label={t.thinking}>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-current animate-bounce [animation-delay:-0.3s]" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-current animate-bounce [animation-delay:-0.15s]" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-current animate-bounce" />
+                      </span>
+                      <span className="chat-slow text-[12px]">{t.slow}</span>
                     </span>
                   )}
                 </div>

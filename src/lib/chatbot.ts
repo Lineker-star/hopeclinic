@@ -99,6 +99,14 @@ const langs = (v: unknown, d: Record<ChatLang, string>, max = 1000): Record<Chat
 };
 const list = (v: unknown, d: string[]) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.trim() !== '').map(x => x.slice(0, 160)).slice(0, 8) : d);
 
+/** Gemini models that never answer on free keys (tested Dec 2026) — replaced by the working default. */
+export const GEMINI_BROKEN = new Set(['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-pro']);
+function geminiModel(v: unknown): string {
+  if (typeof v !== 'string') return DEFAULT_CHATBOT.gemini_model;
+  const m = v.trim().replace(/^models\//, '');
+  return /^[a-z0-9][a-z0-9.\-]{2,63}$/.test(m) && !GEMINI_BROKEN.has(m) ? m : DEFAULT_CHATBOT.gemini_model;
+}
+
 /** Engine order: a full, de-duplicated list; old settings with only "primary" keep that engine first. */
 function engineOrder(c: Record<string, unknown>): { primary: ChatProvider; order: ChatProvider[] } {
   const given = Array.isArray(c.order) ? c.order.filter((p): p is ChatProvider => PROVIDERS.includes(p as ChatProvider)) : [];
@@ -139,7 +147,7 @@ export function normalizeChatbot(raw: unknown): ChatbotConfig {
       const x = isObj(c.custom) ? c.custom : {};
       return { label: str(x.label, D.custom.label, 40).trim() || D.custom.label, base_url: safeBaseUrl(x.base_url) ?? '', model: str(x.model, '', 120).trim() };
     })(),
-    gemini_model: typeof c.gemini_model === 'string' && /^[a-z0-9][a-z0-9.\-]{2,63}$/.test(c.gemini_model.replace(/^models\//, '')) ? c.gemini_model.replace(/^models\//, '') : D.gemini_model,
+    gemini_model: geminiModel(c.gemini_model),
     instructions: str(c.instructions, D.instructions, 6000),
     faq: (Array.isArray(c.faq) ? c.faq : []).filter(isObj).map(f => ({
       q: str(f.q, '', 300).trim(), a: str(f.a, '', 3000).trim(),

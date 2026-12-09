@@ -26,7 +26,7 @@ type Turn = { role: 'user' | 'assistant'; content: string };
 interface Body { conversationId?: string; visitorId?: string; messages?: Turn[]; lang?: string; page?: string; channel?: string }
 
 /** Longest wait for an engine's first words before moving on to the next engine. */
-const FIRST_TEXT_MS = 20_000;
+const FIRST_TEXT_MS = 15_000;
 
 const memRate = new Map<string, { day: string; n: number }>();
 const hashIp = (ip: string) => createHash('sha256').update(`${ip}|${process.env.CHAT_SALT ?? 'hope-clinic-chat'}`).digest('hex').slice(0, 32);

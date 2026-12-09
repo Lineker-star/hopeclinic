@@ -220,6 +220,9 @@ html body { top: 0 !important; }
 /* AI assistant (Admin → AI Assistant) */
 @keyframes chat-pop { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
 .chat-pop { animation: chat-pop .22s ease-out both; }
+/* "Still thinking…" appears only if the answer takes longer than 6 s */
+@keyframes chat-slow { from { opacity: 0; max-height: 0; } to { opacity: 1; max-height: 3em; } }
+.chat-slow { opacity: 0; max-height: 0; overflow: hidden; animation: chat-slow .4s ease-out 6s forwards; }
 html[data-app="1"] .chat-fab { right: 16px; bottom: calc(80px + env(safe-area-inset-bottom)); }
 html[data-app="1"] .chat-fab > button { height: 52px; padding-left: 14px; padding-right: 14px; }
 html[data-app="1"] .chat-fab-label { display: none !important; }
