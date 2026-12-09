@@ -9,6 +9,7 @@ import Footer from '@/components/layout/Footer';
 import EmergencyFloat from '@/components/ui/EmergencyFloat';
 import CampaignPopup from '@/components/campaign/CampaignPopup';
 import PublicityManager from '@/components/publicity/PublicityManager';
+import ChatWidget from '@/components/chat/ChatWidget';
 import LanguageBridge from '@/components/layout/LanguageBridge';
 import ServiceWorker from '@/components/layout/ServiceWorker';
 import ClinicJsonLd from '@/components/seo/ClinicJsonLd';
@@ -96,6 +97,7 @@ export default async function LocaleLayout({
       <UpdateToast />
       <CampaignPopup />
       <PublicityManager />
+      <ChatWidget />
       <LanguageBridge locale={locale} />
       <ServiceWorker />
       <ClinicJsonLd />

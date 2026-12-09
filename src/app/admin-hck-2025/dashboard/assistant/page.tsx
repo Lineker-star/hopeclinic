@@ -1,0 +1,499 @@
+'use client';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Bot, KeyRound, Database, BookOpen, MessagesSquare, FlaskConical, Settings2, CheckCircle, AlertTriangle, Loader2,
+  RefreshCw, Trash2, Plus, ThumbsUp, ThumbsDown, Flag, Search, ChevronLeft, ChevronRight, Eye, X, Sparkles,
+} from 'lucide-react';
+import { Card, Field, Toggle, inputCls, useSetting, SaveButton, StatusMessage, StringList } from '@/components/admin/ui';
+import { useAdmin } from '@/components/admin/AdminContext';
+import ChatPanel from '@/components/chat/ChatPanel';
+import { useSiteInfo } from '@/hooks/useSiteSettings';
+import { CHAT_MODELS, DEFAULT_CHATBOT, normalizeChatbot, toPublicChat, type ChatbotConfig, type ChatLang, type FaqEntry } from '@/lib/chatbot';
+
+interface Status {
+  key: { configured: boolean; source: 'env' | 'admin' | null; hint: string | null };
+  tables: boolean; model: string; enabled: boolean;
+  knowledge: { stats: Record<string, number>; chars: number; text?: string };
+}
+interface ConvRow {
+  id: string; lang: string; page: string; channel: string; message_count: number; rating: number | null;
+  urgent: boolean; flagged: boolean; title: string | null; input_tokens: number; output_tokens: number; created_at: string; updated_at: string;
+}
+interface ConvStats {
+  conversations: number; messages: number; liked: number; disliked: number; urgent: number; french: number;
+  input_tokens: number; output_tokens: number; daily: { day: string; n: number }[];
+}
+
+type Tab = 'overview' | 'settings' | 'knowledge' | 'conversations' | 'test';
+const TABS: { id: Tab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { id: 'overview', label: 'Overview', icon: Bot },
+  { id: 'settings', label: 'Settings', icon: Settings2 },
+  { id: 'knowledge', label: 'Knowledge & FAQ', icon: BookOpen },
+  { id: 'conversations', label: 'Conversations', icon: MessagesSquare },
+  { id: 'test', label: 'Test chat', icon: FlaskConical },
+];
+
+const fmt = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+const STAT_LABEL: Record<string, string> = {
+  departments: 'Departments', doctors: 'Doctors', articles: 'Health articles', announcements: 'Active adverts', staff: 'Staff', characters: 'Characters',
+};
+
+/** Admin → AI Assistant: configure, feed, supervise and test the visitor chatbot. */
+export default function AssistantPage() {
+  const me = useAdmin();
+  const isSuper = me?.role === 'super_admin';
+  const info = useSiteInfo();
+  const setting = useSetting<ChatbotConfig>('chatbot', DEFAULT_CHATBOT);
+  const cfg = useMemo(() => normalizeChatbot(setting.value), [setting.value]);
+  const set = (patch: Partial<ChatbotConfig>) => setting.setValue({ ...cfg, ...patch });
+  const [tab, setTab] = useState<Tab>('overview');
+  const [status, setStatus] = useState<Status | null>(null);
+
+  const loadStatus = useCallback(async (preview = false) => {
+    const r = await fetch(`/api/admin/chatbot/status${preview ? '?preview=1' : ''}`, { cache: 'no-store' });
+    if (r.ok) setStatus(await r.json());
+  }, []);
+  useEffect(() => { void loadStatus(); }, [loadStatus]);
+
+  return (
+    <div className="space-y-6 max-w-6xl">
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#0F2340] to-[#1A5BA6] text-white flex items-center justify-center"><Bot className="w-6 h-6" /></span>
+        <div className="flex-1 min-w-0">
+          <h1 className="text-2xl font-bold text-[#0F2340]">AI Assistant</h1>
+          <p className="text-sm text-[#8896B3]">The chat bubble every visitor sees. It answers from everything on the website, explains health topics, prepares consultations and guides people around the site.</p>
+        </div>
+        <Toggle checked={cfg.enabled} onChange={v => { const next = { ...cfg, enabled: v }; setting.setValue(next); void setting.save(next); }} label={cfg.enabled ? 'On for visitors' : 'Off'} />
+      </div>
+
+      <div className="flex gap-1 overflow-x-auto border-b border-[#D1DCF5]">
+        {TABS.map(t => (
+          <button key={t.id} type="button" onClick={() => setTab(t.id)}
+            className={`flex items-center gap-2 px-4 py-2.5 text-sm font-semibold whitespace-nowrap border-b-2 -mb-px transition-colors ${tab === t.id ? 'border-[#0F2340] text-[#0F2340]' : 'border-transparent text-[#8896B3] hover:text-[#0F2340]'}`}>
+            <t.icon className="w-4 h-4" /> {t.label}
+          </button>
+        ))}
+      </div>
+
+      {setting.loading ? <p className="flex items-center gap-2 text-sm text-[#8896B3]"><Loader2 className="w-4 h-4 animate-spin" /> Loading…</p> : (
+        <>
+          {tab === 'overview' && <Overview status={status} isSuper={isSuper} reload={loadStatus} cfg={cfg} goTo={setTab} />}
+          {tab === 'settings' && <SettingsTab cfg={cfg} set={set} setting={setting} />}
+          {tab === 'knowledge' && <KnowledgeTab cfg={cfg} set={set} setting={setting} status={status} reload={loadStatus} />}
+          {tab === 'conversations' && <ConversationsTab />}
+          {tab === 'test' && <TestTab cfg={cfg} ai={Boolean(status?.key.configured)} phone={info.emergency_phone} />}
+        </>
+      )}
+    </div>
+  );
+}
+
+/* ───────────── Overview ───────────── */
+function Overview({ status, isSuper, reload, cfg, goTo }: { status: Status | null; isSuper: boolean; reload: (p?: boolean) => Promise<void>; cfg: ChatbotConfig; goTo: (t: Tab) => void }) {
+  const [key, setKey] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; msg: string } | null>(null);
+  const [stats, setStats] = useState<ConvStats | null>(null);
+
+  useEffect(() => {
+    fetch('/api/admin/chatbot/conversations?page=0', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).then(d => setStats(d?.stats ?? null)).catch(() => {});
+  }, []);
+
+  const saveKey = async () => {
+    setBusy(true); setMsg(null);
+    try {
+      const r = await fetch('/api/admin/chatbot/key', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ api_key: key }) });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) { setMsg({ ok: true, msg: `Key saved (${d.hint}). The assistant now answers with AI.` }); setKey(''); await reload(); }
+      else setMsg({ ok: false, msg: d.error ?? 'Could not save the key' });
+    } catch { setMsg({ ok: false, msg: 'Network error' }); } finally { setBusy(false); }
+  };
+  const removeKey = async () => {
+    if (!window.confirm('Remove the saved API key? The assistant will fall back to FAQ answers only.')) return;
+    setBusy(true);
+    await fetch('/api/admin/chatbot/key', { method: 'DELETE' }).catch(() => {});
+    setBusy(false); setMsg({ ok: true, msg: 'Key removed.' }); await reload();
+  };
+
+  const max = Math.max(1, ...(stats?.daily.map(d => d.n) ?? [1]));
+  const model = CHAT_MODELS.find(m => m.id === cfg.model);
+
+  return (
+    <div className="space-y-6">
+      <div className="grid gap-4 md:grid-cols-3">
+        <StatusTile ok={Boolean(status?.key.configured)} icon={KeyRound} title="AI brain"
+          text={!status ? 'Checking…' : status.key.configured ? `${model?.label ?? cfg.model} · key ${status.key.source === 'env' ? 'from hosting (Vercel)' : `saved here ${status.key.hint ?? ''}`}` : 'No API key yet — the assistant answers from your FAQ only.'} />
+        <StatusTile ok={Boolean(status?.tables)} icon={Database} title="Conversation history"
+          text={!status ? 'Checking…' : status.tables ? (cfg.save_conversations ? `Saved for ${cfg.retention_days} days` : 'Saving is turned off') : 'Database tables missing — run the chatbot migration in Supabase. The chat still works, but nothing is saved.'} />
+        <StatusTile ok={Boolean(status && status.knowledge.chars > 0)} icon={BookOpen} title="Knowledge"
+          text={status ? `${Math.round(status.knowledge.chars / 1000)}k characters from the website · ${cfg.faq.length} FAQ` : 'Checking…'} />
+      </div>
+
+      {stats && (
+        <Card title="Last 30 days" description="Visitor conversations (your own tests are not counted).">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            {[
+              ['Conversations', stats.conversations], ['Messages', stats.messages], ['Helpful 👍', stats.liked],
+              ['Not helpful 👎', stats.disliked], ['Possible emergencies', stats.urgent], ['In French', stats.french],
+            ].map(([l, v]) => (
+              <div key={l as string} className="rounded-lg bg-[#F4F7FD] p-3">
+                <p className="text-2xl font-bold text-[#0F2340]">{v as number}</p>
+                <p className="text-[11px] text-[#8896B3]">{l as string}</p>
+              </div>
+            ))}
+          </div>
+          <div>
+            <p className="text-xs font-semibold text-[#0F2340] mb-2">Conversations per day (14 days)</p>
+            <div className="flex items-end gap-1 h-24" role="img" aria-label="Conversations per day">
+              {stats.daily.map(d => (
+                <div key={d.day} className="flex-1 flex flex-col items-center gap-1 group" title={`${d.day}: ${d.n}`}>
+                  <div className="w-full rounded-t bg-[#1A5BA6] group-hover:bg-[#0F2340] transition-colors" style={{ height: `${Math.max(2, (d.n / max) * 80)}px` }} />
+                  <span className="text-[9px] text-[#8896B3]">{d.day.slice(8)}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <p className="text-[11px] text-[#8896B3]">AI usage: {(stats.input_tokens / 1000).toFixed(0)}k tokens read · {(stats.output_tokens / 1000).toFixed(0)}k tokens written. Most of what is read is the website knowledge, which is cached and billed at a reduced rate.</p>
+        </Card>
+      )}
+
+      <Card title="Claude API key" description="The assistant uses Claude by Anthropic. Without a key it still answers from your FAQ and points visitors to the right pages.">
+        {status?.key.source === 'env' ? (
+          <p className="text-sm text-[#1A1A2E]">The key comes from the <code className="px-1 bg-[#F4F7FD] rounded">ANTHROPIC_API_KEY</code> setting on the hosting (Vercel). To change it, update it there.</p>
+        ) : isSuper ? (
+          <div className="space-y-3">
+            <Field label={status?.key.configured ? `Replace the saved key (${status.key.hint})` : 'Paste the API key'} hint="Create one at console.anthropic.com → API keys. It is stored privately and never shown again.">
+              <input type="password" autoComplete="off" value={key} onChange={e => setKey(e.target.value)} placeholder="sk-ant-…" className={inputCls} />
+            </Field>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" disabled={busy || !key.trim()} onClick={saveKey} className="inline-flex items-center gap-2 bg-[#0F2340] text-white px-5 py-2.5 rounded-lg text-sm font-semibold disabled:opacity-50">
+                {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />} Check and save
+              </button>
+              {status?.key.configured && <button type="button" disabled={busy} onClick={removeKey} className="inline-flex items-center gap-2 border border-[#C8102E]/30 text-[#C8102E] px-4 py-2.5 rounded-lg text-sm font-semibold"><Trash2 className="w-4 h-4" /> Remove key</button>}
+            </div>
+          </div>
+        ) : <p className="text-sm text-[#8896B3]">Only a super admin can set the API key.</p>}
+        <StatusMessage status={msg} />
+      </Card>
+
+      <div className="grid gap-4 md:grid-cols-3">
+        {([
+          ['settings', 'Adjust name, greeting, model and where it appears', Settings2],
+          ['knowledge', 'Add FAQ answers and special instructions', BookOpen],
+          ['test', 'Try the assistant before visitors do', FlaskConical],
+        ] as const).map(([t, l, I]) => (
+          <button key={t} type="button" onClick={() => goTo(t)} className="flex items-center gap-3 text-left bg-white border border-[#D1DCF5] rounded-xl p-4 hover:border-[#0F2340] transition-colors">
+            <I className="w-5 h-5 text-[#1A5BA6] shrink-0" /><span className="text-sm font-semibold text-[#0F2340]">{l}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function StatusTile({ ok, icon: I, title, text }: { ok: boolean; icon: React.ComponentType<{ className?: string }>; title: string; text: string }) {
+  return (
+    <div className={`rounded-xl border p-4 ${ok ? 'border-green-200 bg-green-50/60' : 'border-amber-200 bg-amber-50/60'}`}>
+      <div className="flex items-center gap-2 mb-1">
+        <I className={`w-4 h-4 ${ok ? 'text-green-700' : 'text-amber-700'}`} />
+        <p className="font-bold text-sm text-[#0F2340] flex-1">{title}</p>
+        {ok ? <CheckCircle className="w-4 h-4 text-green-600" /> : <AlertTriangle className="w-4 h-4 text-amber-600" />}
+      </div>
+      <p className="text-xs text-[#4A5878]">{text}</p>
+    </div>
+  );
+}
+
+/* ───────────── Settings ───────────── */
+function BiLang({ cfg, set, k, label, rows = 3, max }: { cfg: ChatbotConfig; set: (p: Partial<ChatbotConfig>) => void; k: 'greeting' | 'disclaimer'; label: string; rows?: number; max?: number }) {
+  return (
+    <div className="grid gap-3 md:grid-cols-2">
+      {(['en', 'fr'] as ChatLang[]).map(l => (
+        <Field key={l} label={`${label} (${l === 'en' ? 'English' : 'Français'})`}>
+          <textarea rows={rows} maxLength={max} value={cfg[k][l]} onChange={e => set({ [k]: { ...cfg[k], [l]: e.target.value } } as Partial<ChatbotConfig>)} className={inputCls} />
+        </Field>
+      ))}
+    </div>
+  );
+}
+
+type SettingHook = ReturnType<typeof useSetting<ChatbotConfig>>;
+
+function SettingsTab({ cfg, set, setting }: { cfg: ChatbotConfig; set: (p: Partial<ChatbotConfig>) => void; setting: SettingHook }) {
+  return (
+    <div className="space-y-6">
+      <Card title="Identity" description="How the assistant introduces itself.">
+        <Field label="Name"><input value={cfg.name} maxLength={40} onChange={e => set({ name: e.target.value })} className={inputCls} /></Field>
+        <BiLang cfg={cfg} set={set} k="greeting" label="Welcome message" />
+        <div className="grid gap-3 md:grid-cols-2">
+          {(['en', 'fr'] as ChatLang[]).map(l => (
+            <Field key={l} label={`Suggested questions (${l === 'en' ? 'English' : 'Français'})`} hint="Shown as buttons before the first message (up to 8).">
+              <StringList items={cfg.suggestions[l]} onChange={v => set({ suggestions: { ...cfg.suggestions, [l]: v.slice(0, 8) } })} placeholder="Add a question…" />
+            </Field>
+          ))}
+        </div>
+        <BiLang cfg={cfg} set={set} k="disclaimer" label="Notice under the chat" rows={2} max={300} />
+      </Card>
+
+      <Card title="AI model" description="Which Claude model answers. All three speak English and French.">
+        <div className="grid gap-3 md:grid-cols-3">
+          {CHAT_MODELS.map(m => (
+            <button key={m.id} type="button" onClick={() => set({ model: m.id })}
+              className={`text-left rounded-xl border-2 p-3 transition-colors ${cfg.model === m.id ? 'border-[#0F2340] bg-[#F4F7FD]' : 'border-[#D1DCF5] hover:border-[#8896B3]'}`}>
+              <p className="font-bold text-sm text-[#0F2340]">{m.label}</p>
+              <p className="text-xs text-[#8896B3]">{m.hint}</p>
+            </button>
+          ))}
+        </div>
+        <Field label="Thinking depth" hint="Low answers fastest and is right for most questions. Higher depth gives more careful answers but is slower and costs more.">
+          <select value={cfg.effort} onChange={e => set({ effort: e.target.value as ChatbotConfig['effort'] })} className={inputCls}>
+            <option value="low">Low — fast (recommended)</option>
+            <option value="medium">Medium</option>
+            <option value="high">High — most careful</option>
+          </select>
+        </Field>
+      </Card>
+
+      <Card title="What it helps with">
+        <div className="space-y-3">
+          <Toggle checked={cfg.features.preconsultation} onChange={v => set({ features: { ...cfg.features, preconsultation: v } })} label="Pre-consultation: asks about symptoms, suggests the right department and prepares the booking" />
+          <Toggle checked={cfg.features.health_education} onChange={v => set({ features: { ...cfg.features, health_education: v } })} label="Health education: explains illnesses, prevention, nutrition, medicines in general terms" />
+          <Toggle checked={cfg.features.site_guide} onChange={v => set({ features: { ...cfg.features, site_guide: v } })} label="Site guide: gives links to the right pages and explains how to use the site and app" />
+        </div>
+        <p className="text-[11px] text-[#8896B3]">Always on: clinic information, emergency guidance (it tells people to call immediately when symptoms sound serious), and it never gives a diagnosis or a prescription.</p>
+      </Card>
+
+      <Card title="Where it appears">
+        <div className="space-y-3">
+          <Toggle checked={cfg.show_on.website} onChange={v => set({ show_on: { ...cfg.show_on, website: v } })} label="Website" />
+          <Toggle checked={cfg.show_on.app} onChange={v => set({ show_on: { ...cfg.show_on, app: v } })} label="Installed mobile app" />
+          <Toggle checked={cfg.show_on.booking_page} onChange={v => set({ show_on: { ...cfg.show_on, booking_page: v } })} label="Also on the booking page (off keeps the form uncluttered)" />
+        </div>
+        <Field label="Greeting bubble after (seconds)" hint="Shows a small “Hi! Ask me…” bubble next to the chat button once per visit. 0 = never.">
+          <input type="number" min={0} max={600} value={cfg.auto_open_seconds} onChange={e => set({ auto_open_seconds: Number(e.target.value) })} className={`${inputCls} max-w-[160px]`} />
+        </Field>
+      </Card>
+
+      <Card title="Limits and privacy">
+        <div className="grid gap-3 md:grid-cols-2">
+          <Field label="Messages per visitor per day" hint="Protects against abuse and runaway costs."><input type="number" min={5} max={1000} value={cfg.daily_limit} onChange={e => set({ daily_limit: Number(e.target.value) })} className={inputCls} /></Field>
+          <Field label="Keep conversations for (days)" hint="Older conversations are deleted automatically every night."><input type="number" min={1} max={730} value={cfg.retention_days} onChange={e => set({ retention_days: Number(e.target.value) })} className={inputCls} /></Field>
+        </div>
+        <Toggle checked={cfg.save_conversations} onChange={v => set({ save_conversations: v })} label="Save conversations so staff can review them (visitors are told in the chat)" />
+      </Card>
+
+      <div className="flex flex-wrap items-center gap-3 sticky bottom-0 bg-[#F4F7FD]/90 backdrop-blur py-3">
+        <SaveButton saving={setting.saving} onClick={() => setting.save(cfg)} />
+        <button type="button" onClick={() => { if (window.confirm('Restore the default settings? FAQ and instructions are kept.')) set({ ...DEFAULT_CHATBOT, faq: cfg.faq, instructions: cfg.instructions, enabled: cfg.enabled }); }} className="text-sm text-[#8896B3] hover:text-[#0F2340]">Restore defaults</button>
+        <StatusMessage status={setting.status} />
+      </div>
+    </div>
+  );
+}
+
+/* ───────────── Knowledge & FAQ ───────────── */
+function KnowledgeTab({ cfg, set, setting, status, reload }: { cfg: ChatbotConfig; set: (p: Partial<ChatbotConfig>) => void; setting: SettingHook; status: Status | null; reload: (p?: boolean) => Promise<void> }) {
+  const [refreshing, setRefreshing] = useState(false);
+  const [preview, setPreview] = useState(false);
+  const [filter, setFilter] = useState('');
+  const faq = cfg.faq;
+  const setFaq = (f: FaqEntry[]) => set({ faq: f });
+  const shown = faq.map((f, i) => ({ f, i })).filter(({ f }) => !filter || `${f.q} ${f.a} ${f.tags ?? ''}`.toLowerCase().includes(filter.toLowerCase()));
+
+  const refresh = async () => {
+    setRefreshing(true);
+    await fetch('/api/admin/chatbot/status', { method: 'POST' }).catch(() => {});
+    await reload(preview);
+    setRefreshing(false);
+  };
+
+  return (
+    <div className="space-y-6">
+      <Card title="What the assistant knows" description="Read automatically from the website: clinic details and hours, about page, departments, services, doctors, staff, booking rules, payments, the campaign and adverts, network clinics, partners and all blog articles. Update those pages and the assistant follows (within 5 minutes, or press Refresh).">
+        <div className="flex flex-wrap gap-2">
+          {status && Object.entries(status.knowledge.stats).map(([k, v]) => (
+            <span key={k} className="text-xs font-semibold bg-[#F4F7FD] text-[#0F2340] rounded-full px-3 py-1">{STAT_LABEL[k] ?? k}: {v}</span>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={refresh} disabled={refreshing} className="inline-flex items-center gap-2 border border-[#D1DCF5] px-4 py-2 rounded-lg text-sm font-semibold text-[#0F2340] hover:border-[#0F2340]">
+            <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} /> Refresh now
+          </button>
+          <button type="button" onClick={async () => { const next = !preview; setPreview(next); if (next) await reload(true); }} className="inline-flex items-center gap-2 border border-[#D1DCF5] px-4 py-2 rounded-lg text-sm font-semibold text-[#0F2340] hover:border-[#0F2340]">
+            <Eye className="w-4 h-4" /> {preview ? 'Hide' : 'Show'} the full text
+          </button>
+        </div>
+        {preview && status?.knowledge.text && (
+          <pre className="max-h-[420px] overflow-auto whitespace-pre-wrap text-[11px] leading-relaxed bg-[#0F2340] text-white/90 rounded-lg p-4">{status.knowledge.text}</pre>
+        )}
+      </Card>
+
+      <Card title="Special instructions" description="Anything extra the assistant should know or do — e.g. “Mention the free screening on Saturdays”, “Prices of consultations: …”, “Do not discuss …”.">
+        <textarea rows={6} maxLength={6000} value={cfg.instructions} onChange={e => set({ instructions: e.target.value })} className={inputCls} placeholder="Write in English or French. One idea per line is easiest." />
+        <p className="text-[11px] text-[#8896B3]">{cfg.instructions.length} / 6000</p>
+      </Card>
+
+      <Card title={`Frequently asked questions (${faq.length})`} description="Your exact answers. The assistant uses them first, and they are the only answers when no API key is set.">
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => setFaq([{ q: '', a: '', lang: 'all', tags: '' }, ...faq])} className="inline-flex items-center gap-2 bg-[#0F2340] text-white px-4 py-2 rounded-lg text-sm font-semibold"><Plus className="w-4 h-4" /> Add a question</button>
+          {faq.length > 4 && (
+            <label className="relative flex-1 min-w-[180px]">
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#8896B3]" />
+              <input value={filter} onChange={e => setFilter(e.target.value)} placeholder="Search the FAQ…" className={`${inputCls} pl-9`} />
+            </label>
+          )}
+        </div>
+        {!faq.length && <p className="text-sm text-[#8896B3]">No FAQ yet. Add the questions patients ask most at the reception — opening hours on holidays, prices, what to bring, insurance…</p>}
+        <div className="space-y-3">
+          {shown.map(({ f, i }) => (
+            <div key={i} className="rounded-xl border border-[#D1DCF5] p-3 space-y-2 bg-[#FAFBFE]">
+              <div className="flex gap-2">
+                <input value={f.q} maxLength={300} onChange={e => setFaq(faq.map((x, j) => (j === i ? { ...x, q: e.target.value } : x)))} placeholder="Question" className={`${inputCls} font-semibold`} />
+                <select value={f.lang} onChange={e => setFaq(faq.map((x, j) => (j === i ? { ...x, lang: e.target.value as FaqEntry['lang'] } : x)))} className={`${inputCls} w-auto`} aria-label="Language">
+                  <option value="all">EN + FR</option><option value="en">English</option><option value="fr">Français</option>
+                </select>
+                <button type="button" onClick={() => setFaq(faq.filter((_, j) => j !== i))} className="w-10 shrink-0 flex items-center justify-center rounded-lg text-[#C8102E] hover:bg-red-50" aria-label="Delete"><Trash2 className="w-4 h-4" /></button>
+              </div>
+              <textarea rows={3} maxLength={3000} value={f.a} onChange={e => setFaq(faq.map((x, j) => (j === i ? { ...x, a: e.target.value } : x)))} placeholder="Answer (links like [Book](/booking) work)" className={inputCls} />
+              <input value={f.tags ?? ''} maxLength={200} onChange={e => setFaq(faq.map((x, j) => (j === i ? { ...x, tags: e.target.value } : x)))} placeholder="Other words people use (optional): price, cost, tarif…" className={`${inputCls} text-xs`} />
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      <div className="flex flex-wrap items-center gap-3 sticky bottom-0 bg-[#F4F7FD]/90 backdrop-blur py-3">
+        <SaveButton saving={setting.saving} onClick={() => setting.save(normalizeChatbot(cfg))} />
+        <StatusMessage status={setting.status} />
+      </div>
+    </div>
+  );
+}
+
+/* ───────────── Conversations ───────────── */
+function ConversationsTab() {
+  const [filter, setFilter] = useState('all');
+  const [q, setQ] = useState('');
+  const [query, setQuery] = useState('');
+  const [page, setPage] = useState(0);
+  const [data, setData] = useState<{ rows: ConvRow[]; total: number } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setError(null);
+    const r = await fetch(`/api/admin/chatbot/conversations?filter=${filter}&page=${page}&q=${encodeURIComponent(query)}`, { cache: 'no-store' });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok) setData(d); else { setData({ rows: [], total: 0 }); setError(d.error ?? 'Could not load conversations'); }
+  }, [filter, page, query]);
+  useEffect(() => { void load(); }, [load]);
+
+  const flag = async (row: ConvRow) => {
+    await fetch(`/api/admin/chatbot/conversations/${row.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ flagged: !row.flagged }) });
+    void load();
+  };
+  const remove = async (id: string) => {
+    if (!window.confirm('Delete this conversation for good?')) return;
+    await fetch(`/api/admin/chatbot/conversations/${id}`, { method: 'DELETE' });
+    setOpenId(null); void load();
+  };
+
+  const pages = Math.max(1, Math.ceil((data?.total ?? 0) / 30));
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        {[['all', 'All'], ['urgent', '⚠️ Possible emergencies'], ['flagged', '🚩 Flagged'], ['disliked', '👎 Not helpful'], ['liked', '👍 Helpful'], ['test', '🧪 Admin tests']].map(([id, label]) => (
+          <button key={id} type="button" onClick={() => { setFilter(id); setPage(0); }} className={`px-3 py-1.5 rounded-full text-xs font-semibold border ${filter === id ? 'bg-[#0F2340] text-white border-[#0F2340]' : 'bg-white text-[#0F2340] border-[#D1DCF5]'}`}>{label}</button>
+        ))}
+        <form onSubmit={e => { e.preventDefault(); setQuery(q); setPage(0); }} className="relative flex-1 min-w-[200px]">
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#8896B3]" />
+          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search words in messages…" className={`${inputCls} pl-9`} />
+        </form>
+      </div>
+      {error && <p className="text-sm text-[#C8102E] flex items-center gap-2"><AlertTriangle className="w-4 h-4" /> {error}. If the chatbot tables are missing, run the migration in Supabase.</p>}
+      <div className="bg-white rounded-xl border border-[#D1DCF5] divide-y divide-[#EEF2FA]">
+        {!data && <p className="p-4 text-sm text-[#8896B3] flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Loading…</p>}
+        {data && !data.rows.length && <p className="p-6 text-sm text-center text-[#8896B3]">No conversations here yet.</p>}
+        {data?.rows.map(r => (
+          <button key={r.id} type="button" onClick={() => setOpenId(r.id)} className="w-full text-left flex items-center gap-3 px-4 py-3 hover:bg-[#F8FAFE]">
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-[#0F2340] truncate">{r.urgent && '⚠️ '}{r.flagged && '🚩 '}{r.title || '(no text)'}</p>
+              <p className="text-[11px] text-[#8896B3]">{fmt(r.updated_at)} · {r.message_count} messages · {r.lang.toUpperCase()} · {r.channel === 'app' ? 'App' : r.channel === 'admin-test' ? 'Test' : 'Website'} · {r.page}</p>
+            </div>
+            {r.rating === 1 && <ThumbsUp className="w-4 h-4 text-green-600 shrink-0" />}
+            {r.rating === -1 && <ThumbsDown className="w-4 h-4 text-[#C8102E] shrink-0" />}
+            <ChevronRight className="w-4 h-4 text-[#8896B3] shrink-0" />
+          </button>
+        ))}
+      </div>
+      {pages > 1 && (
+        <div className="flex items-center justify-center gap-3 text-sm">
+          <button type="button" disabled={page === 0} onClick={() => setPage(p => p - 1)} className="p-2 rounded-lg border border-[#D1DCF5] disabled:opacity-40" aria-label="Previous"><ChevronLeft className="w-4 h-4" /></button>
+          <span>{page + 1} / {pages}</span>
+          <button type="button" disabled={page + 1 >= pages} onClick={() => setPage(p => p + 1)} className="p-2 rounded-lg border border-[#D1DCF5] disabled:opacity-40" aria-label="Next"><ChevronRight className="w-4 h-4" /></button>
+        </div>
+      )}
+      {openId && <Transcript id={openId} onClose={() => setOpenId(null)} onFlag={flag} onDelete={remove} rows={data?.rows ?? []} />}
+    </div>
+  );
+}
+
+function Transcript({ id, onClose, onFlag, onDelete, rows }: { id: string; onClose: () => void; onFlag: (r: ConvRow) => void; onDelete: (id: string) => void; rows: ConvRow[] }) {
+  const [d, setD] = useState<{ conversation: ConvRow; messages: { id: number; role: string; content: string; created_at: string }[] } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetch(`/api/admin/chatbot/conversations/${id}`, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).then(x => { if (alive) setD(x); }).catch(() => {});
+    return () => { alive = false; };
+  }, [id]);
+  const row = rows.find(r => r.id === id) ?? d?.conversation;
+  return (
+    <div className="fixed inset-0 z-[100] bg-black/40 flex justify-end" onClick={onClose}>
+      <div className="w-full max-w-xl h-full bg-[#F6F8FC] flex flex-col shadow-2xl" onClick={e => e.stopPropagation()} role="dialog" aria-label="Conversation">
+        <div className="flex items-center gap-2 px-4 py-3 bg-white border-b border-[#D1DCF5]">
+          <p className="flex-1 font-bold text-[#0F2340] truncate">{row?.title ?? 'Conversation'}</p>
+          {row && <button type="button" onClick={() => onFlag(row)} className={`p-2 rounded-lg ${row.flagged ? 'text-[#C8102E] bg-red-50' : 'text-[#8896B3] hover:bg-[#F4F7FD]'}`} title="Flag for follow-up"><Flag className="w-4 h-4" /></button>}
+          <button type="button" onClick={() => onDelete(id)} className="p-2 rounded-lg text-[#8896B3] hover:text-[#C8102E] hover:bg-red-50" title="Delete"><Trash2 className="w-4 h-4" /></button>
+          <button type="button" onClick={onClose} className="p-2 rounded-lg text-[#8896B3] hover:bg-[#F4F7FD]" aria-label="Close"><X className="w-5 h-5" /></button>
+        </div>
+        {row && <p className="px-4 py-2 text-[11px] text-[#8896B3] bg-white border-b border-[#EEF2FA]">{fmt(row.created_at)} · {row.lang.toUpperCase()} · {row.channel} · started on {row.page} · {row.input_tokens + row.output_tokens} tokens</p>}
+        <div className="flex-1 overflow-y-auto p-4 space-y-3">
+          {!d && <Loader2 className="w-5 h-5 animate-spin text-[#8896B3]" />}
+          {d?.messages.map(m => (
+            <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : ''}`}>
+              <div className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-[13px] leading-relaxed whitespace-pre-wrap break-words ${m.role === 'user' ? 'bg-[#0F2340] text-white rounded-tr-md' : 'bg-white border border-[#E3E9F7] text-[#1F2A3D] rounded-tl-md'}`}>
+                {m.content}
+                <p className={`text-[10px] mt-1 ${m.role === 'user' ? 'text-white/60' : 'text-[#8896B3]'}`}>{fmt(m.created_at)}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ───────────── Test chat ───────────── */
+function TestTab({ cfg, ai, phone }: { cfg: ChatbotConfig; ai: boolean; phone: string }) {
+  const [lang, setLang] = useState<ChatLang>('en');
+  const [n, setN] = useState(0);
+  return (
+    <div className="grid gap-6 lg:grid-cols-[1fr_400px]">
+      <Card title="Try it yourself" description="This chat uses the saved settings (save first after changes). Test conversations are kept apart from visitor ones and do not count toward limits.">
+        <div className="flex gap-2">
+          {(['en', 'fr'] as ChatLang[]).map(l => (
+            <button key={l} type="button" onClick={() => { setLang(l); setN(x => x + 1); }} className={`px-3 py-1.5 rounded-full text-xs font-semibold border ${lang === l ? 'bg-[#0F2340] text-white border-[#0F2340]' : 'bg-white border-[#D1DCF5] text-[#0F2340]'}`}>{l === 'en' ? 'English' : 'Français'}</button>
+          ))}
+        </div>
+        <ul className="text-sm text-[#4A5878] space-y-1.5 list-disc pl-5">
+          <li>Ask about opening hours, a doctor, a service, the campaign.</li>
+          <li>Describe symptoms (“my child has had a fever for 3 days”) to see the pre-consultation and the booking link.</li>
+          <li>Try an emergency (“chest pain and difficulty breathing”) — it must tell you to call immediately.</li>
+          <li>Ask something off-topic — it should politely steer back to health.</li>
+        </ul>
+        {!ai && <p className="flex items-center gap-2 text-sm text-amber-700"><Sparkles className="w-4 h-4" /> No API key yet: you will see FAQ-only answers.</p>}
+      </Card>
+      <div className="h-[640px] rounded-3xl overflow-hidden border border-[#D1DCF5] shadow-xl">
+        <ChatPanel key={`${lang}-${n}`} config={toPublicChat(cfg, ai)} lang={lang} channel="admin-test" page="/admin-test" emergencyPhone={phone} className="h-full" />
+      </div>
+    </div>
+  );
+}

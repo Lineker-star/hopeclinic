@@ -8,6 +8,7 @@ import { safeEqual } from '@/lib/admin/auth';
 import { ACTIVE_STATUSES, CLINIC_LOCATION, addDaysISO, clinicNow, googleCalendarUrl } from '@/lib/booking';
 import { sendReminder } from '@/lib/email';
 import { smsPatient } from '@/lib/sms';
+import { getChatbotConfig } from '@/lib/chatbot-server';
 import { pushToAppointment, appointmentPush } from '@/lib/push';
 
 /**
@@ -95,6 +96,14 @@ async function runBackup() {
   return { file, bytes: body.length, counts, removed: old.length, errors };
 }
 
+/** Delete chat conversations older than the retention set in Admin → AI Assistant. */
+async function runChatCleanup() {
+  const cfg = await getChatbotConfig();
+  const cutoff = new Date(Date.now() - cfg.retention_days * 86_400_000).toISOString();
+  const { error, count } = await supabaseAdmin.from('chat_conversations').delete({ count: 'exact' }).lt('updated_at', cutoff);
+  return error ? { skipped: error.message } : { deleted: count ?? 0, retention_days: cfg.retention_days };
+}
+
 export async function GET(req: NextRequest) {
   const who = await authorised(req);
   if (!who) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -102,6 +111,7 @@ export async function GET(req: NextRequest) {
   const result: Record<string, unknown> = { ranBy: who, at: new Date().toISOString() };
   if (only !== 'backup') { try { result.reminders = await runReminders(); } catch (e) { result.reminders = { error: String(e) }; } }
   if (only !== 'reminders') { try { result.backup = await runBackup(); } catch (e) { result.backup = { error: String(e) }; } }
+  if (!only) { try { result.chat = await runChatCleanup(); } catch (e) { result.chat = { error: String(e) }; } }
   if (who === 'admin') await audit('run_daily_job', 'cron', only ?? 'all', JSON.stringify(result).slice(0, 400));
   return NextResponse.json(result, { headers: { 'Cache-Control': 'no-store' } });
 }

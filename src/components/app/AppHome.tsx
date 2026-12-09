@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import {
   CalendarPlus, CalendarCheck, Phone, MessageCircle, Stethoscope, HeartPulse, MapPin, Mail, ChevronRight, Clock,
-  Sparkles, BellRing, Newspaper, Info, Megaphone,
+  Sparkles, BellRing, Newspaper, Megaphone, Bot,
 } from 'lucide-react';
 import { APP, appLang } from '@/lib/app-i18n';
 import { useSiteInfo, useCampaign } from '@/hooks/useSiteSettings';
@@ -92,8 +92,8 @@ export default function AppHome() {
     { href: maps, label: t.quick.map, icon: MapPin, tint: 'text-[#B45309] bg-[#FEF3C7]', ext: true },
     { href: `${lp}/blog`, label: t.tiles.news, icon: Newspaper, tint: 'text-[#0E7490] bg-[#E0F7FA]' },
     { href: `${lp}/contact`, label: t.quick.contact, icon: Mail, tint: 'text-[#1B3A6B] bg-[#E8EEFB]' },
-    { href: `${lp}/about`, label: t.tiles.about, icon: Info, tint: 'text-[#475569] bg-[#EEF2F7]' },
-  ], [lp, t, info, maps]);
+    { href: '#assistant', label: lang === 'fr' ? 'Assistant IA' : 'Ask AI', icon: Bot, tint: 'text-white bg-gradient-to-br from-[#0F2340] to-[#1A5BA6]', chat: true },
+  ] as { href: string; label: string; icon: typeof Bot; tint: string; ext?: boolean; chat?: boolean }[], [lp, t, info, maps, lang]);
 
   const fmt = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
   const tap = () => haptic();
@@ -180,6 +180,7 @@ export default function AppHome() {
               </>
             );
             const cls = 'flex flex-col items-center gap-1.5 rounded-2xl bg-white py-2.5 px-1 shadow-sm border border-[#E3E9F7] active:scale-95 transition-transform';
+            if (q.chat) return <button key={q.label} type="button" onClick={() => { tap(); window.dispatchEvent(new CustomEvent('hc:open-chat', { detail: {} })); }} className={cls}>{inner}</button>;
             return q.ext
               ? <a key={q.label} href={q.href} onClick={tap} target={q.href.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer" className={cls}>{inner}</a>
               : <Link key={q.label} href={q.href} onClick={tap} className={cls}>{inner}</Link>;

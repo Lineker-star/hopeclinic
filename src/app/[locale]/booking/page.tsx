@@ -83,7 +83,7 @@ export default function BookingPage() {
   useEffect(() => {
     try {
       const raw = sessionStorage.getItem(DRAFT_KEY);
-      const hasLinkPrefill = /[?&](doctor|department|campaign)=/.test(window.location.search);
+      const hasLinkPrefill = /[?&](doctor|department|campaign|reason)=/.test(window.location.search);
       if (raw && !hasLinkPrefill) {
         const d = JSON.parse(raw) as { selected?: typeof EMPTY; step?: number };
         if (d.selected) setSelected({ ...EMPTY, ...d.selected });
@@ -119,12 +119,14 @@ export default function BookingPage() {
     })();
   }, []);
 
-  // Prefill from links: /booking?doctor=…, ?department=…, ?campaign=…
+  // Prefill from links: /booking?doctor=…, ?department=…, ?campaign=…, ?reason=… (AI assistant pre-consultation)
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     const doctor = q.get('doctor');
     const department = q.get('department');
     const camp = q.get('campaign');
+    const reason = (q.get('reason') ?? '').slice(0, 600);
+    if (reason) setSelected(s => ({ ...s, reason }));
     if (!doctor && !department && !camp) return;
     setSelected(s => ({
       ...s,

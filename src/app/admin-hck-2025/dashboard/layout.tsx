@@ -9,7 +9,7 @@ import {
   LayoutDashboard, Home, Rss, Info, Building2, Stethoscope,
   UserCheck, Users, FileText, Image as ImageIcon, Star,
   Calendar, Mail, MapPin, Handshake, Settings, Shield,
-  LogOut, Menu, Bell, ChevronDown, ChevronRight, Megaphone, Sparkles, AlertTriangle, ExternalLink, CalendarClock, CalendarDays, BarChart3, History, KeyRound, Wallet, BellRing,
+  LogOut, Menu, Bell, ChevronDown, ChevronRight, Megaphone, Sparkles, AlertTriangle, ExternalLink, CalendarClock, CalendarDays, BarChart3, History, KeyRound, Wallet, BellRing, Bot,
 } from 'lucide-react';
 
 /* ─── Nav definition ─── */
@@ -21,6 +21,7 @@ const BASE = '/admin-hck-2025/dashboard';
 
 const NAV: NavItem[] = [
   { label: 'Dashboard', href: BASE, icon: LayoutDashboard },
+  { label: 'AI Assistant', href: `${BASE}/assistant`, icon: Bot },
   {
     label: 'Website Content', icon: Home,
     children: [

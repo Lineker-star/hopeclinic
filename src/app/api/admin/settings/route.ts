@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
 import { requireAdmin, dbError } from '@/lib/admin/crud';
 import { normalizeRules } from '@/lib/booking';
+import { normalizeChatbot } from '@/lib/chatbot';
 import { invalidateBookingRules } from '@/lib/booking-server';
 import { audit } from '@/lib/admin/audit';
 
@@ -29,7 +30,7 @@ export async function POST(req: NextRequest) {
     const { key, value } = await req.json() as { key?: string; value?: unknown };
     if (!key || !/^[a-z0-9_]{2,60}$/.test(key)) return NextResponse.json({ error: 'Invalid key' }, { status: 400 });
     if (value === undefined) return NextResponse.json({ error: 'value is required' }, { status: 400 });
-    const stored = key === 'booking_rules' ? normalizeRules(value) : value;
+    const stored = key === 'booking_rules' ? normalizeRules(value) : key === 'chatbot' ? normalizeChatbot(value) : value;
     const { data, error } = await supabaseAdmin.from('site_settings')
       .upsert({ key, value: stored, updated_at: new Date().toISOString() }, { onConflict: 'key' })
       .select().single();

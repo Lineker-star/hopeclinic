@@ -216,3 +216,12 @@ html[data-app="1"] .app-tabbar a:active span:first-child { transform: scale(.92)
 .goog-te-banner-frame, iframe.skiptranslate, .VIpgJd-ZVi9od-ORHb-OEVmcd, .VIpgJd-ZVi9od-aZ2wEe-wOHMyf, #goog-gt-tt, .goog-te-balloon-frame { display: none !important; }
 html body { top: 0 !important; }
 .goog-text-highlight { background: none !important; box-shadow: none !important; }
+
+/* AI assistant (Admin → AI Assistant) */
+@keyframes chat-pop { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
+.chat-pop { animation: chat-pop .22s ease-out both; }
+html[data-app="1"] .chat-fab { right: 16px; bottom: calc(80px + env(safe-area-inset-bottom)); }
+html[data-app="1"] .chat-fab > button { height: 52px; padding-left: 14px; padding-right: 14px; }
+html[data-app="1"] .chat-fab-label { display: none !important; }
+@media (min-width: 1024px) { html[data-app="1"] .chat-fab { bottom: 24px; } }
+@media print { .chat-fab { display: none !important; } }
