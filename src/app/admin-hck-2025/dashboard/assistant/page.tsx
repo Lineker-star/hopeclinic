@@ -350,7 +350,7 @@ function SettingsTab({ cfg, set, setting, status }: { cfg: ChatbotConfig; set: (
         </ol>
         <Toggle checked={cfg.fallback} onChange={v => set({ fallback: v })} label="Switch to the next engine automatically when one fails or runs out (recommended)" />
         <ModelPicker which="gemini" label="Gemini model" value={cfg.gemini_model} onChange={v => set({ gemini_model: v })}
-          hint="“gemini-flash-latest” is Google’s current fast model. Free-tier limits differ a lot by model: “Flash-Lite” models usually allow many more free requests per day." />
+          hint="Recommended: gemini-3.5-flash-lite (fast, generous free tier). Some models never answer on free keys — if “Last problem” says “No answer within 20 seconds”, pick another model." />
         <ModelPicker which="openrouter" label="OpenRouter model" value={cfg.openrouter_model} onChange={v => set({ openrouter_model: v })}
           hint="“openrouter/free” picks a free model automatically. Models marked “free” cost nothing (limited requests per day)." />
         <div className="rounded-xl border border-[#D1DCF5] p-3 space-y-3 bg-[#FAFBFE]">

@@ -25,6 +25,9 @@ async function siteInfo(): Promise<SiteInfo> {
 type Turn = { role: 'user' | 'assistant'; content: string };
 interface Body { conversationId?: string; visitorId?: string; messages?: Turn[]; lang?: string; page?: string; channel?: string }
 
+/** Longest wait for an engine's first words before moving on to the next engine. */
+const FIRST_TEXT_MS = 20_000;
+
 const memRate = new Map<string, { day: string; n: number }>();
 const hashIp = (ip: string) => createHash('sha256').update(`${ip}|${process.env.CHAT_SALT ?? 'hope-clinic-chat'}`).digest('hex').slice(0, 32);
 const uuid = (v: unknown) => (typeof v === 'string' && /^[0-9a-f-]{36}$/i.test(v) ? v : null);
@@ -141,9 +144,15 @@ export async function POST(req: Request) {
 
       if (order.length) {
         const kb = await buildKnowledge();
-        const input: StreamInput = { system: systemPrompt(cfg, kb.text), context: contextNote(lang, page, channel === 'app'), turns, signal: req.signal };
-        const onText = (t: string) => { answer += t; send({ t: 'd', v: t }); };
+        const base = { system: systemPrompt(cfg, kb.text), context: contextNote(lang, page, channel === 'app'), turns };
         for (const p of order) {
+          // Stall guard: an engine that sends no text within FIRST_TEXT_MS is dropped for the next one,
+          // so a hanging model never keeps the visitor waiting for a minute.
+          const guard = new AbortController();
+          let stalled = false;
+          const timer = setTimeout(() => { stalled = true; guard.abort(); }, FIRST_TEXT_MS);
+          const input: StreamInput = { ...base, signal: AbortSignal.any([req.signal, guard.signal]) };
+          const onText = (t: string) => { clearTimeout(timer); answer += t; send({ t: 'd', v: t }); };
           try {
             const r = p === 'claude' ? await streamClaude(keys.claude!, cfg.model, cfg.effort, input, onText)
               : p === 'gemini' ? await streamGemini(keys.gemini!, cfg.gemini_model, input, onText)
@@ -156,6 +165,12 @@ export async function POST(req: Request) {
             break;
           } catch (err) {
             if (req.signal.aborted) break;
+            if (stalled && !answer.trim()) {
+              console.error(`[chat] ${p}: no answer within ${FIRST_TEXT_MS / 1000} s`);
+              coolDown(p, 'busy');
+              void logEngineFailure(p, { kind: 'busy', message: `No answer within ${FIRST_TEXT_MS / 1000} seconds — the model may be overloaded or unavailable on this key. Try another model.` });
+              continue;
+            }
             if (err instanceof ProviderError) {
               console.error(`[chat] ${err.message}`);
               if (err.kind !== 'other') coolDown(p, err.kind);
@@ -166,7 +181,7 @@ export async function POST(req: Request) {
             }
             // Text already shown: finish with the offline links instead of starting over with the other engine
             if (answer.trim()) { used = p; addOffline(); break; }
-          }
+          } finally { clearTimeout(timer); }
         }
       }
       if (!answer.trim()) addOffline();

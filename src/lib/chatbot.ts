@@ -28,7 +28,7 @@ export interface ChatbotConfig {
   openrouter_model: string;
   /** Any other OpenAI-compatible service (Requesty, Groq, CoArena…): https base URL ending in /v1, model id, display name. */
   custom: { label: string; base_url: string; model: string };
-  /** Gemini model id, e.g. gemini-flash-latest (Admin → AI Assistant lists the ones the key can use). */
+  /** Gemini model id, e.g. gemini-3.5-flash-lite (Admin → AI Assistant lists the ones the key can use). */
   gemini_model: string;
   /** Extra instructions from the admin (tone, topics to push, things to avoid). */
   instructions: string;
@@ -70,7 +70,7 @@ export const DEFAULT_CHATBOT: ChatbotConfig = {
   fallback: true,
   openrouter_model: 'openrouter/free',
   custom: { label: 'Other AI service', base_url: '', model: '' },
-  gemini_model: 'gemini-flash-latest',
+  gemini_model: 'gemini-3.5-flash-lite',
   instructions: '',
   faq: [],
   features: { preconsultation: true, health_education: true, site_guide: true },

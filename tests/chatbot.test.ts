@@ -69,13 +69,13 @@ test('engine settings: main engine, fallback and Gemini model are validated', ()
   const d = normalizeChatbot({});
   assert.equal(d.primary, 'claude');
   assert.equal(d.fallback, true);
-  assert.equal(d.gemini_model, 'gemini-flash-latest');
+  assert.equal(d.gemini_model, 'gemini-3.5-flash-lite');
   const c = normalizeChatbot({ primary: 'gemini', fallback: false, gemini_model: 'models/gemini-3.6-flash' });
   assert.equal(c.primary, 'gemini');
   assert.equal(c.fallback, false);
   assert.equal(c.gemini_model, 'gemini-3.6-flash');
   assert.equal(normalizeChatbot({ primary: 'gpt', gemini_model: '../../x' }).primary, 'claude');
-  assert.equal(normalizeChatbot({ gemini_model: '../../x' }).gemini_model, 'gemini-flash-latest');
+  assert.equal(normalizeChatbot({ gemini_model: '../../x' }).gemini_model, 'gemini-3.5-flash-lite');
 });
 
 test('engine order: complete, de-duplicated, follows the old "primary" setting', async () => {
