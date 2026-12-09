@@ -21,7 +21,8 @@ export async function getChatbotConfig(): Promise<ChatbotConfig> {
 export type KeyInfo = { key: string | null; source: 'env' | 'admin' | null };
 const SECRET: Record<ChatProvider, { env: string; row: string; ok: (k: string) => boolean }> = {
   claude: { env: 'ANTHROPIC_API_KEY', row: 'anthropic', ok: k => k.startsWith('sk-ant-') },
-  gemini: { env: 'GEMINI_API_KEY', row: 'gemini', ok: k => /^[A-Za-z0-9_-]{30,}$/.test(k) },
+  // Google issues both the older "AIza…" keys and newer "AQ.…" keys (with dots)
+  gemini: { env: 'GEMINI_API_KEY', row: 'gemini', ok: k => /^[A-Za-z0-9._-]{30,200}$/.test(k) },
 };
 const keyCache: Partial<Record<ChatProvider, { at: number; info: KeyInfo }>> = {};
 

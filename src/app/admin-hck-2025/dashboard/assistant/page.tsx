@@ -13,7 +13,7 @@ import { CHAT_MODELS, DEFAULT_CHATBOT, normalizeChatbot, toPublicChat, type Chat
 type KeyState = { configured: boolean; source: 'env' | 'admin' | null; hint: string | null };
 const ENGINE: Record<ChatProvider, { name: string; env: string; placeholder: string; where: string; url: string }> = {
   claude: { name: 'Claude (Anthropic)', env: 'ANTHROPIC_API_KEY', placeholder: 'sk-ant-…', where: 'console.anthropic.com → API keys (paid, prepaid credit)', url: 'https://console.anthropic.com/settings/keys' },
-  gemini: { name: 'Gemini (Google)', env: 'GEMINI_API_KEY', placeholder: 'AIza…', where: 'aistudio.google.com → Get API key (has a free tier with daily limits)', url: 'https://aistudio.google.com/apikey' },
+  gemini: { name: 'Gemini (Google)', env: 'GEMINI_API_KEY', placeholder: 'AIza… or AQ.…', where: 'aistudio.google.com → Get API key (has a free tier with daily limits)', url: 'https://aistudio.google.com/apikey' },
 };
 const anyKey = (s: Status | null) => Boolean(s && (s.keys.claude.configured || s.keys.gemini.configured));
 
