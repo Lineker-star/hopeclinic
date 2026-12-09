@@ -7,6 +7,7 @@
 export type ChatLang = 'en' | 'fr';
 export type ChatModel = 'claude-opus-5-5' | 'claude-sonnet-5-5' | 'claude-haiku-5-5';
 export type ChatEffort = 'low' | 'medium' | 'high';
+export type ChatProvider = 'claude' | 'gemini';
 
 export interface FaqEntry { q: string; a: string; lang: 'en' | 'fr' | 'all'; tags?: string }
 
@@ -17,6 +18,11 @@ export interface ChatbotConfig {
   suggestions: Record<ChatLang, string[]>;
   model: ChatModel;
   effort: ChatEffort;
+  /** Which AI answers first; the other takes over when it fails or runs out of quota (if fallback is on). */
+  primary: ChatProvider;
+  fallback: boolean;
+  /** Gemini model id, e.g. gemini-flash-latest (Admin → AI Assistant lists the ones the key can use). */
+  gemini_model: string;
   /** Extra instructions from the admin (tone, topics to push, things to avoid). */
   instructions: string;
   /** Admin-written answers the assistant must prefer (and the only source when no AI key is set). */
@@ -52,6 +58,9 @@ export const DEFAULT_CHATBOT: ChatbotConfig = {
   },
   model: 'claude-opus-5-5',
   effort: 'low',
+  primary: 'claude',
+  fallback: true,
+  gemini_model: 'gemini-flash-latest',
   instructions: '',
   faq: [],
   features: { preconsultation: true, health_education: true, site_guide: true },
@@ -93,6 +102,9 @@ export function normalizeChatbot(raw: unknown): ChatbotConfig {
     suggestions: { en: list(sug.en, D.suggestions.en), fr: list(sug.fr, D.suggestions.fr) },
     model: pick(c.model, CHAT_MODELS.map(m => m.id), D.model),
     effort: pick(c.effort, ['low', 'medium', 'high'] as const, D.effort),
+    primary: pick(c.primary, ['claude', 'gemini'] as const, D.primary),
+    fallback: bool(c.fallback, D.fallback),
+    gemini_model: typeof c.gemini_model === 'string' && /^[a-z0-9][a-z0-9.\-]{2,63}$/.test(c.gemini_model.replace(/^models\//, '')) ? c.gemini_model.replace(/^models\//, '') : D.gemini_model,
     instructions: str(c.instructions, D.instructions, 6000),
     faq: (Array.isArray(c.faq) ? c.faq : []).filter(isObj).map(f => ({
       q: str(f.q, '', 300).trim(), a: str(f.a, '', 3000).trim(),

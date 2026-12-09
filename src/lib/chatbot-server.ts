@@ -6,7 +6,7 @@ import { normalizePublicity, isShowing, pubPhase } from '@/lib/publicity';
 import { departments as SEED_DEPTS } from '@/data/departments';
 import { doctors as SEED_DOCTORS } from '@/data/doctors';
 import { blogPosts as SEED_POSTS } from '@/data/blog-posts';
-import { normalizeChatbot, type ChatbotConfig, type ChatLang } from '@/lib/chatbot';
+import { normalizeChatbot, type ChatbotConfig, type ChatLang, type ChatProvider } from '@/lib/chatbot';
 
 /* ───────────── Configuration and API key ───────────── */
 
@@ -18,23 +18,37 @@ export async function getChatbotConfig(): Promise<ChatbotConfig> {
   } catch { return normalizeChatbot({}); }
 }
 
-let keyCache: { at: number; key: string | null; source: 'env' | 'admin' | null } | null = null;
-/** Claude API key: the ANTHROPIC_API_KEY env var, else the one saved in Admin → AI Assistant (app_secrets). */
-export async function getApiKey(fresh = false): Promise<{ key: string | null; source: 'env' | 'admin' | null }> {
-  if (process.env.ANTHROPIC_API_KEY) return { key: process.env.ANTHROPIC_API_KEY, source: 'env' };
-  if (!fresh && keyCache && Date.now() - keyCache.at < 60_000) return keyCache;
+export type KeyInfo = { key: string | null; source: 'env' | 'admin' | null };
+const SECRET: Record<ChatProvider, { env: string; row: string; ok: (k: string) => boolean }> = {
+  claude: { env: 'ANTHROPIC_API_KEY', row: 'anthropic', ok: k => k.startsWith('sk-ant-') },
+  gemini: { env: 'GEMINI_API_KEY', row: 'gemini', ok: k => /^[A-Za-z0-9_-]{30,}$/.test(k) },
+};
+const keyCache: Partial<Record<ChatProvider, { at: number; info: KeyInfo }>> = {};
+
+/** API key for a provider: the environment variable on the host, else the one saved in Admin → AI Assistant (app_secrets). */
+export async function getProviderKey(p: ChatProvider, fresh = false): Promise<KeyInfo> {
+  const env = process.env[SECRET[p].env];
+  if (env) return { key: env, source: 'env' };
+  const c = keyCache[p];
+  if (!fresh && c && Date.now() - c.at < 60_000) return c.info;
   let key: string | null = null;
   if (isAdminDbConfigured()) {
     try {
-      const { data } = await supabaseAdmin.from('app_secrets').select('value').eq('key', 'anthropic').maybeSingle();
+      const { data } = await supabaseAdmin.from('app_secrets').select('value').eq('key', SECRET[p].row).maybeSingle();
       const v = (data?.value as { api_key?: unknown } | null)?.api_key;
-      if (typeof v === 'string' && v.startsWith('sk-ant-')) key = v;
+      if (typeof v === 'string' && SECRET[p].ok(v)) key = v;
     } catch { /* no key */ }
   }
-  keyCache = { at: Date.now(), key, source: key ? 'admin' : null };
-  return keyCache;
+  const info: KeyInfo = { key, source: key ? 'admin' : null };
+  keyCache[p] = { at: Date.now(), info };
+  return info;
 }
-export const forgetApiKey = () => { keyCache = null; };
+export const secretRow = (p: ChatProvider) => SECRET[p].row;
+export const keyLooksValid = (p: ChatProvider, k: string) => SECRET[p].ok(k);
+/** Claude key (kept for older callers). */
+export const getApiKey = (fresh = false) => getProviderKey('claude', fresh);
+export const forgetApiKey = () => { delete keyCache.claude; delete keyCache.gemini; };
+
 
 /* ───────────── Knowledge base (everything the site knows) ───────────── */
 

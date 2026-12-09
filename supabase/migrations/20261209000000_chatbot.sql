@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS chat_conversations (
   title          text,                             -- first visitor message, shortened
   input_tokens   int  NOT NULL DEFAULT 0,
   output_tokens  int  NOT NULL DEFAULT 0,
+  provider       text,
   created_at     timestamptz NOT NULL DEFAULT now(),
   updated_at     timestamptz NOT NULL DEFAULT now()
 );

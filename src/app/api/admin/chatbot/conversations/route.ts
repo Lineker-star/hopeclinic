@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
   const size = 30;
   try {
     let query = supabaseAdmin.from('chat_conversations')
-      .select('id, lang, page, channel, message_count, rating, urgent, flagged, title, input_tokens, output_tokens, created_at, updated_at', { count: 'exact' })
+      .select('id, lang, page, channel, message_count, rating, urgent, flagged, title, input_tokens, output_tokens, provider, created_at, updated_at', { count: 'exact' })
       .neq('channel', 'admin-test')
       .order('updated_at', { ascending: false })
       .range(page * size, page * size + size - 1);
@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
     if (filter === 'liked') query = query.eq('rating', 1);
     if (filter === 'disliked') query = query.eq('rating', -1);
     if (filter === 'test') query = supabaseAdmin.from('chat_conversations')
-      .select('id, lang, page, channel, message_count, rating, urgent, flagged, title, input_tokens, output_tokens, created_at, updated_at', { count: 'exact' })
+      .select('id, lang, page, channel, message_count, rating, urgent, flagged, title, input_tokens, output_tokens, provider, created_at, updated_at', { count: 'exact' })
       .eq('channel', 'admin-test').order('updated_at', { ascending: false }).range(page * size, page * size + size - 1);
     if (q) {
       // conversations with a message containing the text
@@ -42,7 +42,7 @@ export async function GET(req: NextRequest) {
 
     const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
     const { data: recent } = await supabaseAdmin.from('chat_conversations')
-      .select('message_count, rating, urgent, input_tokens, output_tokens, created_at, lang')
+      .select('message_count, rating, urgent, input_tokens, output_tokens, created_at, lang, provider')
       .gte('created_at', since).neq('channel', 'admin-test').limit(5000);
     const r = recent ?? [];
     const days: Record<string, number> = {};
@@ -55,6 +55,7 @@ export async function GET(req: NextRequest) {
       disliked: r.filter(c => c.rating === -1).length,
       urgent: r.filter(c => c.urgent).length,
       french: r.filter(c => c.lang === 'fr').length,
+      providers: { claude: r.filter(c => c.provider === 'claude').length, gemini: r.filter(c => c.provider === 'gemini').length, offline: r.filter(c => c.provider === 'offline').length },
       input_tokens: r.reduce((s, c) => s + (c.input_tokens ?? 0), 0),
       output_tokens: r.reduce((s, c) => s + (c.output_tokens ?? 0), 0),
       daily: Object.entries(days).map(([day, n]) => ({ day, n })),

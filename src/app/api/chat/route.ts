@@ -1,11 +1,11 @@
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 import { createHash } from 'node:crypto';
-import Anthropic from '@anthropic-ai/sdk';
 import { supabaseAdmin, isAdminDbConfigured } from '@/lib/supabase';
 import { isAdminRequest } from '@/lib/admin/crud';
-import { getChatbotConfig, getApiKey, buildKnowledge, systemPrompt, contextNote } from '@/lib/chatbot-server';
-import { matchFaq, looksUrgent, builtinAnswer, MAX_MESSAGE_CHARS, MAX_TURNS_SENT, type ChatLang, type ChatbotConfig } from '@/lib/chatbot';
+import { getChatbotConfig, getProviderKey, buildKnowledge, systemPrompt, contextNote } from '@/lib/chatbot-server';
+import { streamClaude, streamGemini, ProviderError, isCooling, coolDown, clearCooling, type StreamInput } from '@/lib/chat-providers';
+import { matchFaq, looksUrgent, builtinAnswer, MAX_MESSAGE_CHARS, MAX_TURNS_SENT, type ChatLang, type ChatbotConfig, type ChatProvider } from '@/lib/chatbot';
 import { DEFAULT_SITE_INFO, type SiteInfo } from '@/lib/site-settings';
 
 let infoCache: { at: number; v: SiteInfo } | null = null;
@@ -114,7 +114,14 @@ export async function POST(req: Request) {
     } catch { convId = null; }
   }
 
-  const [{ key }, info] = await Promise.all([getApiKey(), siteInfo()]);
+  const [claudeKey, geminiKey, info] = await Promise.all([getProviderKey('claude'), getProviderKey('gemini'), siteInfo()]);
+  const keys: Record<ChatProvider, string | null> = { claude: claudeKey.key, gemini: geminiKey.key };
+  // Engines to try, in order: the primary, then the other one (if fallback is on). Skip engines that
+  // recently ran out of quota or had a bad key — unless that would leave nothing to try.
+  const other: ChatProvider = cfg.primary === 'claude' ? 'gemini' : 'claude';
+  const candidates = [cfg.primary, ...(cfg.fallback ? [other] : [])].filter(p => keys[p]);
+  const ready = candidates.filter(p => !isCooling(p));
+  const order = ready.length ? ready : candidates.slice(0, 1);
   const enc = new TextEncoder();
 
   const stream = new ReadableStream<Uint8Array>({
@@ -124,57 +131,48 @@ export async function POST(req: Request) {
       send({ t: 'start', conversationId: convId, urgent });
       let answer = '';
       let usage = { input: 0, output: 0 };
-      try {
-        if (!key) {
-          answer = offlineAnswer(last.content, cfg, lang, urgent, info);
-          send({ t: 'd', v: answer });
-        } else {
-          const kb = await buildKnowledge();
-          const client = new Anthropic({ apiKey: key, maxRetries: 1, timeout: 55_000 });
-          const fallback = cfg.model !== 'claude-haiku-5-5';
-          const s = client.beta.messages.stream({
-            model: cfg.model,
-            max_tokens: 4096,
-            output_config: { effort: cfg.effort },
-            system: [
-              { type: 'text', text: systemPrompt(cfg, kb.text), cache_control: { type: 'ephemeral' } },
-              { type: 'text', text: contextNote(lang, page, channel === 'app') },
-            ],
-            messages: turns,
-            ...(fallback ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const } : {}),
-          }, { signal: req.signal });
-          for await (const ev of s) {
-            if (ev.type === 'content_block_delta' && ev.delta.type === 'text_delta') {
-              answer += ev.delta.text;
-              send({ t: 'd', v: ev.delta.text });
-            }
-          }
-          const final = await s.finalMessage();
-          usage = { input: (final.usage.input_tokens ?? 0) + (final.usage.cache_read_input_tokens ?? 0) + (final.usage.cache_creation_input_tokens ?? 0), output: final.usage.output_tokens ?? 0 };
-          if (final.stop_reason === 'refusal' || !answer.trim()) {
-            const sep = answer.trim() ? '\n\n' : '';
-            const extra = offlineAnswer(last.content, cfg, lang, urgent, info);
-            send({ t: 'd', v: sep + extra });
-            answer += sep + extra;
-          }
-        }
-      } catch (err) {
-        if (err instanceof Anthropic.AuthenticationError) console.error('[chat] Claude API key rejected');
-        else if (err instanceof Anthropic.RateLimitError) console.error('[chat] Claude rate limit');
-        else if (err instanceof Anthropic.APIError) console.error(`[chat] Claude API error ${err.status}`);
-        else if (!(err instanceof Error && err.name === 'AbortError')) console.error('[chat] failed', err);
+      let used: ChatProvider | 'offline' = 'offline';
+      const addOffline = () => {
         const sep = answer.trim() ? '\n\n' : '';
         const extra = offlineAnswer(last.content, cfg, lang, urgent, info);
         send({ t: 'd', v: sep + extra });
         answer += sep + extra;
+      };
+
+      if (order.length) {
+        const kb = await buildKnowledge();
+        const input: StreamInput = { system: systemPrompt(cfg, kb.text), context: contextNote(lang, page, channel === 'app'), turns, signal: req.signal };
+        const onText = (t: string) => { answer += t; send({ t: 'd', v: t }); };
+        for (const p of order) {
+          try {
+            const r = p === 'claude'
+              ? await streamClaude(keys.claude!, cfg.model, cfg.effort, input, onText)
+              : await streamGemini(keys.gemini!, cfg.gemini_model, input, onText);
+            usage = { input: r.input, output: r.output };
+            used = p;
+            clearCooling(p);
+            if (r.refused || !answer.trim()) addOffline();
+            break;
+          } catch (err) {
+            if (req.signal.aborted) break;
+            if (err instanceof ProviderError) {
+              console.error(`[chat] ${err.message}`);
+              if (err.kind !== 'other') coolDown(p, err.kind);
+            } else console.error('[chat] failed', err);
+            // Text already shown: finish with the offline links instead of starting over with the other engine
+            if (answer.trim()) { used = p; addOffline(); break; }
+          }
+        }
       }
+      if (!answer.trim()) addOffline();
+
       if (save && convId && answer) {
         try {
           await supabaseAdmin.from('chat_messages').insert({ conversation_id: convId, role: 'assistant', content: answer.slice(0, 20000) });
           const { data: c } = await supabaseAdmin.from('chat_conversations').select('message_count, input_tokens, output_tokens, urgent').eq('id', convId).single();
           await supabaseAdmin.from('chat_conversations').update({
             message_count: (c?.message_count ?? 0) + 2, input_tokens: (c?.input_tokens ?? 0) + usage.input, output_tokens: (c?.output_tokens ?? 0) + usage.output,
-            urgent: Boolean(c?.urgent) || urgent, updated_at: new Date().toISOString(),
+            urgent: Boolean(c?.urgent) || urgent, provider: used, updated_at: new Date().toISOString(),
           }).eq('id', convId);
         } catch { /* logging must never break the chat */ }
       }

@@ -8,19 +8,31 @@ import { Card, Field, Toggle, inputCls, useSetting, SaveButton, StatusMessage, S
 import { useAdmin } from '@/components/admin/AdminContext';
 import ChatPanel from '@/components/chat/ChatPanel';
 import { useSiteInfo } from '@/hooks/useSiteSettings';
-import { CHAT_MODELS, DEFAULT_CHATBOT, normalizeChatbot, toPublicChat, type ChatbotConfig, type ChatLang, type FaqEntry } from '@/lib/chatbot';
+import { CHAT_MODELS, DEFAULT_CHATBOT, normalizeChatbot, toPublicChat, type ChatbotConfig, type ChatLang, type FaqEntry, type ChatProvider } from '@/lib/chatbot';
+
+type KeyState = { configured: boolean; source: 'env' | 'admin' | null; hint: string | null };
+const ENGINE: Record<ChatProvider, { name: string; env: string; placeholder: string; where: string; url: string }> = {
+  claude: { name: 'Claude (Anthropic)', env: 'ANTHROPIC_API_KEY', placeholder: 'sk-ant-…', where: 'console.anthropic.com → API keys (paid, prepaid credit)', url: 'https://console.anthropic.com/settings/keys' },
+  gemini: { name: 'Gemini (Google)', env: 'GEMINI_API_KEY', placeholder: 'AIza…', where: 'aistudio.google.com → Get API key (has a free tier with daily limits)', url: 'https://aistudio.google.com/apikey' },
+};
+const anyKey = (s: Status | null) => Boolean(s && (s.keys.claude.configured || s.keys.gemini.configured));
 
 interface Status {
-  key: { configured: boolean; source: 'env' | 'admin' | null; hint: string | null };
+  key: KeyState;
+  keys: Record<ChatProvider, KeyState>;
+  cooling: { provider: ChatProvider; cooling: boolean; kind: string | null; minutes: number }[];
+  primary: ChatProvider; fallback: boolean; gemini_model: string;
+  geminiModels: { id: string; label: string }[] | null;
   tables: boolean; model: string; enabled: boolean;
   knowledge: { stats: Record<string, number>; chars: number; text?: string };
 }
 interface ConvRow {
   id: string; lang: string; page: string; channel: string; message_count: number; rating: number | null;
-  urgent: boolean; flagged: boolean; title: string | null; input_tokens: number; output_tokens: number; created_at: string; updated_at: string;
+  urgent: boolean; flagged: boolean; title: string | null; provider?: string | null; input_tokens: number; output_tokens: number; created_at: string; updated_at: string;
 }
 interface ConvStats {
   conversations: number; messages: number; liked: number; disliked: number; urgent: number; french: number;
+  providers?: Record<'claude' | 'gemini' | 'offline', number>;
   input_tokens: number; output_tokens: number; daily: { day: string; n: number }[];
 }
 
@@ -81,7 +93,7 @@ export default function AssistantPage() {
           {tab === 'settings' && <SettingsTab cfg={cfg} set={set} setting={setting} />}
           {tab === 'knowledge' && <KnowledgeTab cfg={cfg} set={set} setting={setting} status={status} reload={loadStatus} />}
           {tab === 'conversations' && <ConversationsTab />}
-          {tab === 'test' && <TestTab cfg={cfg} ai={Boolean(status?.key.configured)} phone={info.emergency_phone} />}
+          {tab === 'test' && <TestTab cfg={cfg} ai={anyKey(status)} phone={info.emergency_phone} />}
         </>
       )}
     </div>
@@ -90,39 +102,26 @@ export default function AssistantPage() {
 
 /* ───────────── Overview ───────────── */
 function Overview({ status, isSuper, reload, cfg, goTo }: { status: Status | null; isSuper: boolean; reload: (p?: boolean) => Promise<void>; cfg: ChatbotConfig; goTo: (t: Tab) => void }) {
-  const [key, setKey] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ ok: boolean; msg: string } | null>(null);
   const [stats, setStats] = useState<ConvStats | null>(null);
 
   useEffect(() => {
     fetch('/api/admin/chatbot/conversations?page=0', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).then(d => setStats(d?.stats ?? null)).catch(() => {});
   }, []);
 
-  const saveKey = async () => {
-    setBusy(true); setMsg(null);
-    try {
-      const r = await fetch('/api/admin/chatbot/key', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ api_key: key }) });
-      const d = await r.json().catch(() => ({}));
-      if (r.ok) { setMsg({ ok: true, msg: `Key saved (${d.hint}). The assistant now answers with AI.` }); setKey(''); await reload(); }
-      else setMsg({ ok: false, msg: d.error ?? 'Could not save the key' });
-    } catch { setMsg({ ok: false, msg: 'Network error' }); } finally { setBusy(false); }
-  };
-  const removeKey = async () => {
-    if (!window.confirm('Remove the saved API key? The assistant will fall back to FAQ answers only.')) return;
-    setBusy(true);
-    await fetch('/api/admin/chatbot/key', { method: 'DELETE' }).catch(() => {});
-    setBusy(false); setMsg({ ok: true, msg: 'Key removed.' }); await reload();
-  };
-
   const max = Math.max(1, ...(stats?.daily.map(d => d.n) ?? [1]));
   const model = CHAT_MODELS.find(m => m.id === cfg.model);
+  const engineLabel = (p: ChatProvider) => (p === 'claude' ? model?.label ?? cfg.model : `Gemini · ${cfg.gemini_model}`);
+  const brain = !status ? 'Checking…' : !anyKey(status) ? 'No AI key yet — the assistant answers from your FAQ and the clinic details only.'
+    : (() => {
+      const first = status.keys[cfg.primary].configured ? cfg.primary : (cfg.primary === 'claude' ? 'gemini' : 'claude');
+      const second: ChatProvider = first === 'claude' ? 'gemini' : 'claude';
+      return `${engineLabel(first)} answers${cfg.fallback && status.keys[second].configured ? `, ${engineLabel(second)} takes over if it fails` : ''}.`;
+    })();
 
   return (
     <div className="space-y-6">
       <div className="grid gap-4 md:grid-cols-3">
-        <StatusTile ok={Boolean(status?.key.configured)} icon={KeyRound} title="AI brain"
-          text={!status ? 'Checking…' : status.key.configured ? `${model?.label ?? cfg.model} · key ${status.key.source === 'env' ? 'from hosting (Vercel)' : `saved here ${status.key.hint ?? ''}`}` : 'No API key yet — the assistant answers from your FAQ only.'} />
+        <StatusTile ok={anyKey(status)} icon={KeyRound} title="AI brain" text={brain} />
         <StatusTile ok={Boolean(status?.tables)} icon={Database} title="Conversation history"
           text={!status ? 'Checking…' : status.tables ? (cfg.save_conversations ? `Saved for ${cfg.retention_days} days` : 'Saving is turned off') : 'Database tables missing — run the chatbot migration in Supabase. The chat still works, but nothing is saved.'} />
         <StatusTile ok={Boolean(status && status.knowledge.chars > 0)} icon={BookOpen} title="Knowledge"
@@ -135,6 +134,7 @@ function Overview({ status, isSuper, reload, cfg, goTo }: { status: Status | nul
             {[
               ['Conversations', stats.conversations], ['Messages', stats.messages], ['Helpful 👍', stats.liked],
               ['Not helpful 👎', stats.disliked], ['Possible emergencies', stats.urgent], ['In French', stats.french],
+              ...(stats.providers ? [['Answered by Claude', stats.providers.claude], ['Answered by Gemini', stats.providers.gemini], ['Without AI (FAQ)', stats.providers.offline]] : []),
             ].map(([l, v]) => (
               <div key={l as string} className="rounded-lg bg-[#F4F7FD] p-3">
                 <p className="text-2xl font-bold text-[#0F2340]">{v as number}</p>
@@ -157,23 +157,13 @@ function Overview({ status, isSuper, reload, cfg, goTo }: { status: Status | nul
         </Card>
       )}
 
-      <Card title="Claude API key" description="The assistant uses Claude by Anthropic. Without a key it still answers from your FAQ and points visitors to the right pages.">
-        {status?.key.source === 'env' ? (
-          <p className="text-sm text-[#1A1A2E]">The key comes from the <code className="px-1 bg-[#F4F7FD] rounded">ANTHROPIC_API_KEY</code> setting on the hosting (Vercel). To change it, update it there.</p>
-        ) : isSuper ? (
-          <div className="space-y-3">
-            <Field label={status?.key.configured ? `Replace the saved key (${status.key.hint})` : 'Paste the API key'} hint="Create one at console.anthropic.com → API keys. It is stored privately and never shown again.">
-              <input type="password" autoComplete="off" value={key} onChange={e => setKey(e.target.value)} placeholder="sk-ant-…" className={inputCls} />
-            </Field>
-            <div className="flex flex-wrap gap-2">
-              <button type="button" disabled={busy || !key.trim()} onClick={saveKey} className="inline-flex items-center gap-2 bg-[#0F2340] text-white px-5 py-2.5 rounded-lg text-sm font-semibold disabled:opacity-50">
-                {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />} Check and save
-              </button>
-              {status?.key.configured && <button type="button" disabled={busy} onClick={removeKey} className="inline-flex items-center gap-2 border border-[#C8102E]/30 text-[#C8102E] px-4 py-2.5 rounded-lg text-sm font-semibold"><Trash2 className="w-4 h-4" /> Remove key</button>}
-            </div>
-          </div>
-        ) : <p className="text-sm text-[#8896B3]">Only a super admin can set the API key.</p>}
-        <StatusMessage status={msg} />
+      <Card title="AI engines" description="Add one or both. The main engine answers; if it fails, runs out of credit or hits its daily limit, the other takes over automatically. With no key at all, the assistant still answers from your FAQ and the clinic details.">
+        <div className="grid gap-4 lg:grid-cols-2">
+          {(['claude', 'gemini'] as ChatProvider[]).map(p => (
+            <KeyBox key={p} p={p} status={status} isSuper={isSuper} reload={reload} primary={cfg.primary === p} />
+          ))}
+        </div>
+        <button type="button" onClick={() => goTo('settings')} className="text-sm font-semibold text-[#1A5BA6] hover:underline">Choose the main engine and switching in Settings →</button>
       </Card>
 
       <div className="grid gap-4 md:grid-cols-3">
@@ -187,6 +177,63 @@ function Overview({ status, isSuper, reload, cfg, goTo }: { status: Status | nul
           </button>
         ))}
       </div>
+    </div>
+  );
+}
+
+function KeyBox({ p, status, isSuper, reload, primary }: { p: ChatProvider; status: Status | null; isSuper: boolean; reload: (p?: boolean) => Promise<void>; primary: boolean }) {
+  const E = ENGINE[p];
+  const st = status?.keys[p];
+  const cool = status?.cooling.find(c => c.provider === p);
+  const [key, setKey] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; msg: string } | null>(null);
+  const save = async () => {
+    setBusy(true); setMsg(null);
+    try {
+      const r = await fetch('/api/admin/chatbot/key', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provider: p, api_key: key }) });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) { setMsg({ ok: true, msg: `Key saved (${d.hint}).` }); setKey(''); await reload(); }
+      else setMsg({ ok: false, msg: d.error ?? 'Could not save the key' });
+    } catch { setMsg({ ok: false, msg: 'Network error' }); } finally { setBusy(false); }
+  };
+  const remove = async () => {
+    if (!window.confirm(`Remove the saved ${E.name} key?`)) return;
+    setBusy(true);
+    await fetch(`/api/admin/chatbot/key?provider=${p}`, { method: 'DELETE' }).catch(() => {});
+    setBusy(false); setMsg({ ok: true, msg: 'Key removed.' }); await reload();
+  };
+  return (
+    <div className={`rounded-xl border p-4 space-y-3 ${st?.configured ? 'border-green-200 bg-green-50/40' : 'border-[#D1DCF5]'}`}>
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="font-bold text-[#0F2340] flex-1">{E.name}</p>
+        {primary && <span className="text-[10px] font-bold uppercase tracking-wider bg-[#0F2340] text-white rounded-full px-2 py-0.5">Main</span>}
+        {st?.configured
+          ? <span className="text-[11px] font-semibold text-green-700 flex items-center gap-1"><CheckCircle className="w-3.5 h-3.5" /> {st.source === 'env' ? 'Key on hosting' : `Key ${st.hint}`}</span>
+          : <span className="text-[11px] font-semibold text-[#8896B3]">No key</span>}
+      </div>
+      {cool?.cooling && (
+        <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 flex items-center gap-1.5">
+          <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> {cool.kind === 'quota' ? 'Out of credit or daily limit reached' : cool.kind === 'auth' ? 'Key rejected' : 'Not responding'} — paused for ~{cool.minutes} min, the other engine is answering.
+        </p>
+      )}
+      {st?.source === 'env' ? (
+        <p className="text-xs text-[#4A5878]">Set by <code className="px-1 bg-white rounded">{E.env}</code> on the hosting (Vercel). Change it there.</p>
+      ) : isSuper ? (
+        <>
+          <Field label={st?.configured ? 'Replace the key' : 'Paste the API key'} hint={`Get one at ${E.where}. Stored privately and never shown again.`}>
+            <input type="password" autoComplete="off" value={key} onChange={e => setKey(e.target.value)} placeholder={E.placeholder} className={inputCls} />
+          </Field>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={busy || !key.trim()} onClick={save} className="inline-flex items-center gap-2 bg-[#0F2340] text-white px-4 py-2 rounded-lg text-sm font-semibold disabled:opacity-50">
+              {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />} Check and save
+            </button>
+            {st?.configured && <button type="button" disabled={busy} onClick={remove} className="inline-flex items-center gap-2 border border-[#C8102E]/30 text-[#C8102E] px-3 py-2 rounded-lg text-sm font-semibold"><Trash2 className="w-4 h-4" /> Remove</button>}
+            <a href={E.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center px-3 py-2 text-sm font-semibold text-[#1A5BA6] hover:underline">Get a key ↗</a>
+          </div>
+        </>
+      ) : <p className="text-xs text-[#8896B3]">Only a super admin can set keys.</p>}
+      <StatusMessage status={msg} />
     </div>
   );
 }
@@ -205,6 +252,39 @@ function StatusTile({ ok, icon: I, title, text }: { ok: boolean; icon: React.Com
 }
 
 /* ───────────── Settings ───────────── */
+function GeminiModel({ cfg, set }: { cfg: ChatbotConfig; set: (p: Partial<ChatbotConfig>) => void }) {
+  const [models, setModels] = useState<{ id: string; label: string }[] | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const load = async () => {
+    setLoading(true); setNote(null);
+    const r = await fetch('/api/admin/chatbot/status?models=1', { cache: 'no-store' }).catch(() => null);
+    const d = r?.ok ? await r.json() as Status : null;
+    setLoading(false);
+    if (!d?.keys.gemini.configured) { setNote('Add a Gemini key on the Overview tab first.'); return; }
+    if (!d.geminiModels?.length) { setNote('Could not list the models for this key. You can still type a model name.'); return; }
+    setModels(d.geminiModels);
+  };
+  return (
+    <Field label="Gemini model" hint="“gemini-flash-latest” always points to Google’s current fast model. Free-tier limits differ by model — check aistudio.google.com.">
+      <div className="flex flex-wrap gap-2">
+        {models ? (
+          <select value={cfg.gemini_model} onChange={e => set({ gemini_model: e.target.value })} className={`${inputCls} flex-1 min-w-[220px]`}>
+            {!models.some(m => m.id === cfg.gemini_model) && <option value={cfg.gemini_model}>{cfg.gemini_model}</option>}
+            {models.map(m => <option key={m.id} value={m.id}>{m.label} ({m.id})</option>)}
+          </select>
+        ) : (
+          <input value={cfg.gemini_model} onChange={e => set({ gemini_model: e.target.value.trim() })} className={`${inputCls} flex-1 min-w-[220px]`} />
+        )}
+        <button type="button" onClick={load} disabled={loading} className="inline-flex items-center gap-2 border border-[#D1DCF5] px-3 py-2 rounded-lg text-sm font-semibold text-[#0F2340] hover:border-[#0F2340]">
+          {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />} List available models
+        </button>
+      </div>
+      {note && <span className="block text-[11px] text-amber-700 mt-1">{note}</span>}
+    </Field>
+  );
+}
+
 function BiLang({ cfg, set, k, label, rows = 3, max }: { cfg: ChatbotConfig; set: (p: Partial<ChatbotConfig>) => void; k: 'greeting' | 'disclaimer'; label: string; rows?: number; max?: number }) {
   return (
     <div className="grid gap-3 md:grid-cols-2">
@@ -235,7 +315,21 @@ function SettingsTab({ cfg, set, setting }: { cfg: ChatbotConfig; set: (p: Parti
         <BiLang cfg={cfg} set={set} k="disclaimer" label="Notice under the chat" rows={2} max={300} />
       </Card>
 
-      <Card title="AI model" description="Which Claude model answers. All three speak English and French.">
+      <Card title="AI engines" description="Which engine answers first, and whether the other one takes over when it fails, runs out of credit or reaches its daily limit. Keys are added on the Overview tab.">
+        <div className="grid gap-3 md:grid-cols-2">
+          {(['claude', 'gemini'] as ChatProvider[]).map(p => (
+            <button key={p} type="button" onClick={() => set({ primary: p })}
+              className={`text-left rounded-xl border-2 p-3 transition-colors ${cfg.primary === p ? 'border-[#0F2340] bg-[#F4F7FD]' : 'border-[#D1DCF5] hover:border-[#8896B3]'}`}>
+              <p className="font-bold text-sm text-[#0F2340]">{cfg.primary === p ? '● ' : '○ '}Main engine: {ENGINE[p].name}</p>
+              <p className="text-xs text-[#8896B3]">{p === 'claude' ? 'Careful, precise answers; paid per use.' : 'Free tier available (daily limits); paid tier for more.'}</p>
+            </button>
+          ))}
+        </div>
+        <Toggle checked={cfg.fallback} onChange={v => set({ fallback: v })} label="Switch to the other engine automatically when the main one fails or runs out (recommended)" />
+        <GeminiModel cfg={cfg} set={set} />
+      </Card>
+
+      <Card title="Claude model" description="Used when Claude answers. All three speak English and French.">
         <div className="grid gap-3 md:grid-cols-3">
           {CHAT_MODELS.map(m => (
             <button key={m.id} type="button" onClick={() => set({ model: m.id })}
@@ -417,7 +511,7 @@ function ConversationsTab() {
           <button key={r.id} type="button" onClick={() => setOpenId(r.id)} className="w-full text-left flex items-center gap-3 px-4 py-3 hover:bg-[#F8FAFE]">
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold text-[#0F2340] truncate">{r.urgent && '⚠️ '}{r.flagged && '🚩 '}{r.title || '(no text)'}</p>
-              <p className="text-[11px] text-[#8896B3]">{fmt(r.updated_at)} · {r.message_count} messages · {r.lang.toUpperCase()} · {r.channel === 'app' ? 'App' : r.channel === 'admin-test' ? 'Test' : 'Website'} · {r.page}</p>
+              <p className="text-[11px] text-[#8896B3]">{fmt(r.updated_at)} · {r.message_count} messages · {r.lang.toUpperCase()} · {r.channel === 'app' ? 'App' : r.channel === 'admin-test' ? 'Test' : 'Website'}{r.provider ? ` · ${r.provider === 'offline' ? 'FAQ' : r.provider === 'claude' ? 'Claude' : 'Gemini'}` : ''} · {r.page}</p>
             </div>
             {r.rating === 1 && <ThumbsUp className="w-4 h-4 text-green-600 shrink-0" />}
             {r.rating === -1 && <ThumbsDown className="w-4 h-4 text-[#C8102E] shrink-0" />}
