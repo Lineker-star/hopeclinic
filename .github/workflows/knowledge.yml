@@ -1,0 +1,37 @@
+name: Ministry knowledge refresh
+
+# Every Monday 03:00 UTC, or by hand (Run workflow): reads the public pages of the ministry sites
+# (robots.txt and terms respected, one page per second at most), rebuilds the assistant's index and
+# sends it to the site. No secret is needed: the site checks the identity token GitHub gives this job.
+on:
+  schedule:
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Accept an index much smaller than the previous one
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  id-token: write # identity token for /api/knowledge/*
+
+concurrency:
+  group: knowledge
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium-headless-shell
+      - run: npm run knowledge:crawl
+      - run: npm run knowledge:ingest -- ${{ inputs.force && '--force' || '' }}
