@@ -413,6 +413,7 @@ function SettingsTab({ cfg, set, setting, status }: { cfg: ChatbotConfig; set: (
           <Toggle checked={cfg.features.preconsultation} onChange={v => set({ features: { ...cfg.features, preconsultation: v } })} label="Pre-consultation: asks about symptoms, suggests the right department and prepares the booking" />
           <Toggle checked={cfg.features.health_education} onChange={v => set({ features: { ...cfg.features, health_education: v } })} label="Health education: explains illnesses, prevention, nutrition, medicines in general terms" />
           <Toggle checked={cfg.features.site_guide} onChange={v => set({ features: { ...cfg.features, site_guide: v } })} label="Site guide: gives links to the right pages and explains how to use the site and app" />
+          <Toggle checked={cfg.features.ministry} onChange={v => set({ features: { ...cfg.features, ministry: v } })} label="Ministry and faith: answers about CMFI, the ZTF Foundation, Mercy Works and the Christian faith with links to the sources, and offers prayer (see Ministry Knowledge)" />
         </div>
         <p className="text-[11px] text-brand-muted">Always on: clinic information, emergency guidance (it tells people to call immediately when symptoms sound serious), and it never gives a diagnosis or a prescription.</p>
       </Card>
@@ -646,7 +647,7 @@ function TestTab({ cfg, ai, phone }: { cfg: ChatbotConfig; ai: boolean; phone: s
         {!ai && <p className="flex items-center gap-2 text-sm text-amber-700"><Sparkles className="w-4 h-4" /> No API key yet: you will see FAQ-only answers.</p>}
       </Card>
       <div className="h-[640px] rounded-3xl overflow-hidden border border-brand-blue-100 shadow-xl">
-        <ChatPanel key={`${lang}-${n}`} config={toPublicChat(cfg, ai)} lang={lang} channel="admin-test" page="/admin-test" emergencyPhone={phone} className="h-full" />
+        <ChatPanel key={`${lang}-${n}`} config={toPublicChat(cfg, ai)} lang={lang} channel="admin-test" page="/admin-test" emergencyPhone={phone} whatsapp={phone} className="h-full" />
       </div>
     </div>
   );

@@ -13,8 +13,8 @@ const ChatPanel = dynamic(() => import('./ChatPanel'), { ssr: false });
 export const openChat = (text?: string) => window.dispatchEvent(new CustomEvent('hc:open-chat', { detail: { text } }));
 
 const TEASE = {
-  en: (name: string) => `Hi! I’m ${name}. Ask me anything about the clinic or your health.`,
-  fr: (name: string) => `Bonjour ! Je suis ${name}. Posez-moi vos questions sur la clinique ou votre santé.`,
+  en: (name: string) => `Hi! I’m ${name}. Ask me about the clinic, your health or faith.`,
+  fr: (name: string) => `Bonjour ! Je suis ${name}. Posez-moi vos questions sur la clinique, la santé ou la foi.`,
 };
 
 /**
@@ -115,6 +115,7 @@ export default function ChatWidget() {
             channel={app ? 'app' : 'web'}
             page={pathname}
             emergencyPhone={info.emergency_phone}
+            whatsapp={info.whatsapp}
             onClose={close}
             onNavigate={() => { if (window.innerWidth < 640) close(); }}
             initialText={initial}
