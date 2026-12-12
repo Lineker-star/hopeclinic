@@ -1,6 +1,8 @@
 'use client';
 import { useEffect, useState, useCallback } from 'react';
 import { Plus, Trash2, GripVertical, Eye, EyeOff, RefreshCw, CheckCircle, AlertCircle } from 'lucide-react';
+import { useCampaign } from '@/hooks/useSiteSettings';
+import { isExpiredCampaignNews } from '@/lib/site-settings';
 
 interface NewsItem {
   id: string;
@@ -11,6 +13,7 @@ interface NewsItem {
 }
 
 export default function NewsBarManager() {
+  const { campaign } = useCampaign();
   const [items,    setItems]    = useState<NewsItem[]>([]);
   const [loading,  setLoading]  = useState(true);
   const [newText,  setNewText]  = useState('');
@@ -158,13 +161,13 @@ export default function NewsBarManager() {
     setSaving(false);
   };
 
-  const activeCount = items.filter(i => i.is_active).length;
+  const activeCount = items.filter(i => i.is_active && !isExpiredCampaignNews(i.content, campaign)).length;
 
   return (
     <div className="max-w-3xl mx-auto">
       {/* Toast */}
       {toast && (
-        <div className={`fixed top-4 right-4 z-50 flex items-center gap-2 px-4 py-3 rounded-xl shadow-xl text-sm font-semibold ${toast.ok ? 'bg-green-600 text-white' : 'bg-red-600 text-white'}`}>
+        <div className={`fixed top-4 right-4 z-50 flex items-center gap-2 px-4 py-3 rounded-xl shadow-xl text-sm font-semibold ${toast.ok ? 'bg-green-700 text-white' : 'bg-red-600 text-white'}`}>
           {toast.ok ? <CheckCircle className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
           {toast.msg}
         </div>
@@ -231,8 +234,8 @@ export default function NewsBarManager() {
             {items.map((item, idx) => (
               <div key={item.id}
                 className={`flex items-center gap-3 px-4 py-3.5 transition-colors ${!item.is_active ? 'opacity-50 bg-surface-soft' : 'hover:bg-surface-soft'}`}>
-                <GripVertical className="w-4 h-4 text-brand-blue-100 flex-shrink-0 cursor-grab" />
-                <span className="text-brand-blue-100 text-xs w-5 text-center flex-shrink-0">{idx + 1}</span>
+                <GripVertical className="w-4 h-4 text-brand-muted flex-shrink-0 cursor-grab" />
+                <span className="text-brand-muted text-xs w-5 text-center flex-shrink-0">{idx + 1}</span>
 
                 {editId === item.id ? (
                   <div className="flex-1 flex gap-2">
@@ -257,6 +260,9 @@ export default function NewsBarManager() {
                     onClick={() => { setEditId(item.id); setEditText(item.content); }}
                     title="Click to edit">
                     {item.content}
+                    {item.is_active && isExpiredCampaignNews(item.content, campaign) && (
+                      <span className="ml-2 inline-block text-xs font-semibold px-2 py-0.5 rounded-full bg-brand-yellow-50 text-brand-ink border border-brand-yellow-400">Hidden: campaign ended</span>
+                    )}
                   </p>
                 )}
 

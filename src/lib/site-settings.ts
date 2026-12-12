@@ -144,6 +144,16 @@ export function campaignStatus(c: Pick<CampaignConfig, 'enabled' | 'start_date' 
   return { live: true, phase: 'ongoing' as const, daysLeft: Math.round((+end - +today) / dayMs) + 1, daysToStart: 0 };
 }
 
+/**
+ * True for an announcement that still invites people to book for the main campaign after it has ended.
+ * Such announcements are hidden automatically, like the campaign pop-up. Recaps without a booking call stay.
+ */
+export function isExpiredCampaignNews(text: string, c: Pick<CampaignConfig, 'enabled' | 'start_date' | 'end_date' | 'title' | 'title_accent'>, now = new Date()) {
+  const name = `${c.title} ${c.title_accent}`.trim().toLowerCase();
+  return Boolean(name) && campaignStatus(c, now).phase === 'ended'
+    && text.toLowerCase().includes(name) && /\bbook\b|réserve|rendez-vous/i.test(text);
+}
+
 export function telHref(phone: string) {
   return `tel:${phone.replace(/[^\d+]/g, '')}`;
 }

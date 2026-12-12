@@ -1,6 +1,6 @@
 import 'server-only';
 import { supabaseAdmin, isAdminDbConfigured } from '@/lib/supabase';
-import { DEFAULT_SITE_INFO, DEFAULT_CAMPAIGN, DEFAULT_ABOUT, DEFAULT_PAYMENTS, campaignStatus, APK_DOWNLOAD_PATH, type SiteInfo, type CampaignConfig } from '@/lib/site-settings';
+import { DEFAULT_SITE_INFO, DEFAULT_CAMPAIGN, DEFAULT_ABOUT, DEFAULT_PAYMENTS, campaignStatus, isExpiredCampaignNews, APK_DOWNLOAD_PATH, type SiteInfo, type CampaignConfig } from '@/lib/site-settings';
 import { normalizeRules } from '@/lib/booking';
 import { normalizePublicity, isShowing, pubPhase } from '@/lib/publicity';
 import { departments as SEED_DEPTS } from '@/data/departments';
@@ -171,7 +171,7 @@ export async function buildKnowledge(fresh = false): Promise<{ text: string; sta
   const camp: CampaignConfig = { ...DEFAULT_CAMPAIGN, ...((set.campaign_popup as Partial<CampaignConfig>) ?? {}) };
   const st = campaignStatus(camp);
   h('Main health campaign');
-  out.push(`${camp.title} ${camp.title_accent} — ${camp.subtitle}. Dates: ${camp.start_date} to ${camp.end_date} (status today: ${st.live ? 'LIVE' : st.phase}). Theme: ${camp.theme} (${camp.theme_translation}). Location: ${camp.location} — ${camp.location_detail}. Highlight: ${camp.highlight} ${camp.highlight_accent}. ${camp.badge_text}. Specialties: ${camp.services.join(', ')}. Phones: ${camp.phones.join(', ')}. Book a campaign consultation: /booking?campaign=${camp.campaign_id}.`);
+  out.push(`${camp.title} ${camp.title_accent} — ${camp.subtitle}. Dates: ${camp.start_date} to ${camp.end_date} (status today: ${st.live ? 'LIVE' : st.phase}). Theme: ${camp.theme} (${camp.theme_translation}). Location: ${camp.location} — ${camp.location_detail}. Highlight: ${camp.highlight} ${camp.highlight_accent}. ${camp.badge_text}. Specialties: ${camp.services.join(', ')}. Phones: ${camp.phones.join(', ')}.${st.live ? ` Book a campaign consultation: /booking?campaign=${camp.campaign_id}.` : ' Campaign bookings are closed.'}`);
 
   // Announcements (Admin → Publicities)
   const ads = pubs.map(normalizePublicity).filter(p => p.status === 'active' && isShowing(pubPhase(p)));
@@ -207,7 +207,7 @@ export async function buildKnowledge(fresh = false): Promise<{ text: string; sta
   const LC = locations.filter(r => r.is_active !== false);
   if (LC.length) { h('Hope Clinics network (/hope-clinics-network)'); out.push(LC.map(r => `${s(r.name)} — ${[s(r.city), s(r.country)].filter(Boolean).join(', ')}${r.status ? ` (${s(r.status)})` : ''}${r.year_founded ? `, since ${s(r.year_founded)}` : ''}`).join('; ')); }
   if (partners.length) { h('Partners'); out.push(partners.map(r => s(r.name)).filter(Boolean).join(', ')); }
-  const NB = news.filter(r => r.is_active !== false).map(r => s(r.text ?? r.message ?? r.content)).filter(Boolean);
+  const NB = news.filter(r => r.is_active !== false).map(r => s(r.text ?? r.message ?? r.content)).filter(t => t && !isExpiredCampaignNews(t, camp));
   if (NB.length) { h('News ticker'); out.push(NB.join(' · ')); }
 
   // Blog / health education

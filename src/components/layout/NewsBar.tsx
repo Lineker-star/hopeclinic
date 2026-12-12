@@ -1,12 +1,13 @@
 'use client';
 import { useCallback } from 'react';
 import { useSupabaseRealtime } from '@/hooks/useSupabaseRealtime';
+import { useCampaign } from '@/hooks/useSiteSettings';
 import { listOrFallback } from '@/lib/public-api';
+import { isExpiredCampaignNews } from '@/lib/site-settings';
 
 interface NewsItem { id: string; content: string; is_active: boolean; order_index: number }
 
 const DEFAULTS: NewsItem[] = [
-  { id: 'd0', content: '🩺 CAMPAGNE DE SANTÉ — 1 to 10 December 2026 at Koumé-Bertoua · 13 specialties + geriatric consultations · Book now!', is_active: true, order_index: 0 },
   { id: 'd1', content: '🏥 Hope Clinic Koumé — 10 Years of Excellence | 68,791 Patients Treated', is_active: true, order_index: 1 },
   { id: 'd2', content: '🌍 23 Health Campaigns | 15,726+ patients reached', is_active: true, order_index: 2 },
   { id: 'd3', content: '👶 Mother & Child Pavilion (B4) fully operational with Neonatal ICU', is_active: true, order_index: 3 },
@@ -21,7 +22,8 @@ export default function NewsBar() {
   }, []);
   const { data: items } = useSupabaseRealtime<NewsItem[]>('news_bar', fetchNews, DEFAULTS);
 
-  const visible = items.filter(i => i.is_active && i.content?.trim());
+  const { campaign } = useCampaign();
+  const visible = items.filter(i => i.is_active && i.content?.trim() && !isExpiredCampaignNews(i.content, campaign));
   if (visible.length === 0) return null;
   const doubled = [...visible, ...visible];
 
