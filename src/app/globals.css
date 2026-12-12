@@ -1,44 +1,65 @@
 @import "tailwindcss";
 
-/* ─── Hope Clinic Design System ─── */
+/* ─── Hope Clinic design tokens — the single source of truth for colour ───
+   Bright blue carries the structure, yellow the actions, rose the compassion accents,
+   red is kept for emergencies and errors only. Raw hex copies for places CSS variables
+   cannot reach (emails, QR codes, maps, manifest) live in src/lib/brand.ts. */
+:root {
+  --brand-blue-50: #EAF4FF;
+  --brand-blue-100: #D6E9FF;
+  --brand-blue-500: #1E88FF;   /* decoration and large shapes: white body text fails AA here */
+  --brand-blue-600: #1769E0;   /* buttons, links, bands (white text 5.1:1) */
+  --brand-blue-700: #0F4FB8;   /* hover, pressed, text on white */
+  --brand-yellow-50: #FFF9DB;
+  --brand-yellow-300: #FFE45C;
+  --brand-yellow-400: #FFD60A;
+  --brand-yellow-500: #FFC400;
+  --brand-ink: #0B2A55;        /* headings, and all text on yellow */
+  --brand-body: #3A4F72;
+  --brand-muted: #566A8C;
+  --brand-white: #FFFFFF;
+  --brand-rose-100: #FFE4EC;
+  --brand-rose-300: #FF9DB9;
+  --brand-rose-500: #FF5C8A;
+  --brand-red-500: #DC2B26;    /* #E5322D darkened a touch so white text passes AA */
+  --brand-red-600: #B9211C;
+  --surface-soft: #F5FAFF;
+  --success: #22C55E;          /* success and the Android button only */
+  --success-ink: #06361B;
+  --background: var(--surface-soft);
+  --foreground: var(--brand-ink);
+}
+
 @theme inline {
-  /* PRIMARY — Deep Navy (darkened for contrast) */
-  --color-primary:       #0F2340;   /* Was #1B3A6B — now darker */
-  --color-primary-mid:   #1B3A6B;
-  --color-primary-light: #2952A3;
-  --color-primary-pale:  #EBF0FB;
+  --color-brand-blue-50: var(--brand-blue-50);
+  --color-brand-blue-100: var(--brand-blue-100);
+  --color-brand-blue-500: var(--brand-blue-500);
+  --color-brand-blue-600: var(--brand-blue-600);
+  --color-brand-blue-700: var(--brand-blue-700);
+  --color-brand-yellow-50: var(--brand-yellow-50);
+  --color-brand-yellow-300: var(--brand-yellow-300);
+  --color-brand-yellow-400: var(--brand-yellow-400);
+  --color-brand-yellow-500: var(--brand-yellow-500);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-body: var(--brand-body);
+  --color-brand-muted: var(--brand-muted);
+  --color-brand-rose-100: var(--brand-rose-100);
+  --color-brand-rose-300: var(--brand-rose-300);
+  --color-brand-rose-500: var(--brand-rose-500);
+  --color-brand-red-500: var(--brand-red-500);
+  --color-brand-red-600: var(--brand-red-600);
+  --color-surface-soft: var(--surface-soft);
+  --color-success: var(--success);
+  --color-success-ink: var(--success-ink);
 
-  /* ACCENT — Crimson (emergency / urgent only) */
-  --color-red:           #C8102E;
-  --color-red-light:     #FF4444;
+  --shadow-brand: 0 10px 30px -12px rgb(23 105 224 / 0.28);
+  --shadow-brand-lg: 0 22px 50px -18px rgb(23 105 224 / 0.38);
 
-  /* ACCENT — African Gold */
-  --color-gold:          #D4A017;
-  --color-gold-light:    #F5C842;
-  --color-gold-pale:     #FFF8E1;
-
-  /* NEUTRALS */
-  --color-off-white:     #F8FAFF;
-  --color-site-light:    #F0F4FF;
-  --color-border:        #D1DCF5;
-  --color-text:          #1A1A2E;
-  --color-text-secondary:#4A5568;
-  --color-text-muted:    #8896B3;
-
-  /* System */
-  --color-success:       #16A34A;
-  --color-warning:       #D97706;
-  --color-error:         #DC2626;
-
-  /* Fonts */
   --font-display: 'Cormorant Garamond', Georgia, serif;
   --font-body:    'Nunito', 'Lato', sans-serif;
 }
 
-:root {
-  --background: #F8FAFF;
-  --foreground: #1A1A2E;
-}
+:root { color-scheme: light; }
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
@@ -85,24 +106,72 @@ h1, h2, h3, h4, h5, h6 {
 .fade-in-up { animation: fadeInUp 0.6s ease-out forwards; }
 .pulse-red  { animation: pulse-red 1.5s ease-in-out infinite; }
 
-/* Glass / overlays */
-.glass          { backdrop-filter: blur(12px); background: rgba(15, 35, 64, 0.92); }
-.hero-overlay   { background: linear-gradient(135deg, rgba(15,35,64,0.80) 0%, rgba(15,35,64,0.45) 100%); }
-.african-pattern {
-  background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23D4A017' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+/* ─── Brand surfaces ─── */
+/* "+" tiles, white on blue and yellow on yellow */
+.pattern-blue   { background-color: var(--brand-blue-600); background-image: url('/images/patterns/plus-blue.svg'); }
+.pattern-yellow { background-color: var(--brand-yellow-400); background-image: url('/images/patterns/plus-yellow.svg'); }
+/* Faint blue "+" for light sections */
+.pattern-soft   { background-image: url('/images/patterns/plus-soft.svg'); }
+
+/* Bright blue band: the lighter blue glows in the corners, text sits on blue-600 (AA) */
+.brand-band {
+  background:
+    radial-gradient(38rem 26rem at 100% -10%, var(--brand-blue-500) 0%, transparent 70%),
+    radial-gradient(34rem 24rem at 0% 110%, var(--brand-blue-700) 0%, transparent 70%),
+    var(--brand-blue-600);
+}
+/* Light, airy wash: white → pale blue → a hint of rose */
+.brand-wash { background: linear-gradient(135deg, var(--brand-white) 0%, var(--brand-blue-50) 58%, var(--brand-rose-100) 125%); }
+
+/* Photo banners: blue veil, dense behind the centred white text (AA), brighter at the edges */
+.hero-overlay { background: radial-gradient(ellipse 62% 95% at 50% 52%, rgb(15 79 184 / 0.88) 0%, rgb(19 92 204 / 0.8) 58%, rgb(30 136 255 / 0.42) 100%); }
+
+/* Small section label */
+.brand-kicker {
+  display: inline-block; padding: 0.25rem 0.85rem; border-radius: 999px;
+  background: var(--brand-yellow-400); color: var(--brand-ink);
+  font-size: 0.8125rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
 }
 
-/* Gold heading underline */
+/* Small label above a heading on light sections */
+.brand-eyebrow {
+  display: inline-flex; align-items: center; gap: 0.6rem; color: var(--brand-blue-700);
+  font-size: 0.8125rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+}
+.brand-eyebrow::before { content: ''; width: 0.6rem; height: 0.6rem; border-radius: 999px; background: var(--brand-yellow-400); box-shadow: 0 0 0 3px var(--brand-rose-100); }
+
+/* Heading underline */
 .gold-underline::after {
-  content: ''; display: block; width: 48px; height: 3px;
-  background: #D4A017; border-radius: 2px; margin-top: 8px;
+  content: ''; display: block; width: 56px; height: 4px;
+  background: linear-gradient(90deg, var(--brand-yellow-400) 0 72%, var(--brand-rose-300) 72%); border-radius: 4px; margin-top: 8px;
 }
 .gold-underline-center::after { margin-left: auto; margin-right: auto; }
 
+/* Keyboard focus: yellow + blue double ring, visible on white, blue and yellow alike */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--brand-yellow-400); outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--brand-blue-700);
+}
+
+/* Garden photo behind the app section */
+@keyframes garden-zoom { from { transform: scale(1); } to { transform: scale(1.04); } }
+.garden-zoom { animation: garden-zoom 20s ease-in-out infinite alternate; }
+.garden-veil { background: linear-gradient(90deg, rgb(255 255 255 / 0.94) 0%, rgb(255 255 255 / 0.82) 38%, rgb(23 105 224 / 0.18) 70%, rgb(23 105 224 / 0) 100%); }
+.garden-fade { background: linear-gradient(0deg, var(--brand-white) 0%, rgb(255 255 255 / 0) 100%); }
+@media (max-width: 1023px) {
+  .garden-veil { background: linear-gradient(0deg, rgb(255 255 255 / 0) 0, rgb(255 255 255 / 0) 58vw, rgb(255 255 255 / 0.96) 75vw); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  .garden-zoom, .animate-marquee { animation: none !important; }
+}
+
 /* Scrollbar */
 ::-webkit-scrollbar       { width: 5px; }
-::-webkit-scrollbar-track { background: #EBF0FB; }
-::-webkit-scrollbar-thumb { background: #0F2340; border-radius: 3px; }
+::-webkit-scrollbar-track { background: var(--brand-blue-50); }
+::-webkit-scrollbar-thumb { background: var(--brand-blue-600); border-radius: 3px; }
 
 /* Clamp */
 .line-clamp-2 { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
@@ -112,26 +181,26 @@ h1, h2, h3, h4, h5, h6 {
 [dir="rtl"] .rtl-flip { transform: scaleX(-1); }
 
 /* Admin layout helpers */
-.admin-sidebar-link.active { background: rgba(212,160,23,0.15); color: #D4A017; }
+.admin-sidebar-link.active { background: var(--brand-yellow-400); color: var(--brand-ink); }
 
 /* Blog article typography (no typography plugin installed) */
-.article { color: #4A5568; font-size: 1.05rem; line-height: 1.8; }
+.article { color: var(--brand-body); font-size: 1.05rem; line-height: 1.8; }
 .article > * + * { margin-top: 1em; }
-.article h2, .article h3, .article h4 { color: #0F2340; font-weight: 700; line-height: 1.3; margin-top: 1.6em; font-family: 'Cormorant Garamond', serif; }
+.article h2, .article h3, .article h4 { color: var(--brand-ink); font-weight: 700; line-height: 1.3; margin-top: 1.6em; font-family: 'Cormorant Garamond', serif; }
 .article h2 { font-size: 1.75rem; }
 .article h3 { font-size: 1.4rem; }
 .article h4, .article h5, .article h6 { font-size: 1.15rem; }
-.article a { color: #C8102E; text-decoration: underline; text-underline-offset: 2px; }
-.article strong { color: #1A1A2E; }
+.article a { color: var(--brand-blue-600); text-decoration: underline; text-underline-offset: 2px; }
+.article strong { color: var(--brand-ink); }
 .article ul { list-style: disc; padding-left: 1.4em; }
 .article ol { list-style: decimal; padding-left: 1.4em; }
 .article li + li { margin-top: 0.35em; }
-.article blockquote { border-left: 4px solid #D4A017; padding: 0.5em 1em; background: #FFF9E8; border-radius: 0 0.5rem 0.5rem 0; font-style: italic; }
-.article hr { border: 0; border-top: 1px solid #D1DCF5; margin: 2em 0; }
+.article blockquote { border-left: 4px solid var(--brand-yellow-400); padding: 0.5em 1em; background: var(--brand-yellow-50); border-radius: 0 0.5rem 0.5rem 0; font-style: italic; }
+.article hr { border: 0; border-top: 1px solid var(--brand-blue-100); margin: 2em 0; }
 .article img { border-radius: 0.75rem; max-width: 100%; height: auto; }
 .article table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-.article th, .article td { border: 1px solid #E2E8F0; padding: 0.5em 0.75em; text-align: left; }
-.article th { background: #F8FAFF; color: #0F2340; }
+.article th, .article td { border: 1px solid var(--brand-blue-100); padding: 0.5em 0.75em; text-align: left; }
+.article th { background: var(--surface-soft); color: var(--brand-ink); }
 
 /* Phones: 16px form text stops iOS Safari from zooming in when a field is tapped */
 @media (max-width: 640px) {
