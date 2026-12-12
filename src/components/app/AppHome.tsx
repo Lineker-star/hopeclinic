@@ -1,4 +1,5 @@
 'use client';
+import { BRAND } from '@/lib/brand';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -57,7 +58,7 @@ export default function AppHome() {
     const loadContent = async () => {
       const d = await fetchList<Record<string, unknown>>('departments');
       if (d?.length) setDepts(d.filter(r => r.is_active !== false).map(r => ({
-        id: str(r.id), slug: str(r.slug), color: str(r.color) || '#0F2340',
+        id: str(r.id), slug: str(r.slug), color: str(r.color) || BRAND.blue600,
         name: (lang === 'fr' ? frName(r.name_translations) ?? DEPARTMENTS_FR[str(r.slug)]?.name : undefined) ?? str(r.name),
       })));
     };
@@ -85,32 +86,32 @@ export default function AppHome() {
 
   const maps = `https://www.google.com/maps/dir/?api=1&destination=${info.map_lat},${info.map_lng}`;
   const tiles = useMemo(() => [
-    { href: `${lp}/doctors`, label: t.quick.doctors, icon: Stethoscope, tint: 'text-[#1B3A6B] bg-[#E8EEFB]' },
+    { href: `${lp}/doctors`, label: t.quick.doctors, icon: Stethoscope, tint: 'text-brand-blue-700 bg-brand-blue-50' },
     { href: `${lp}/services`, label: t.quick.services, icon: Sparkles, tint: 'text-[#7C3AED] bg-[#F1EAFE]' },
-    { href: telHref(info.emergency_phone), label: t.emergency, icon: HeartPulse, tint: 'text-[#C8102E] bg-[#FDE8EB]', ext: true },
+    { href: telHref(info.emergency_phone), label: t.emergency, icon: HeartPulse, tint: 'text-brand-red-500 bg-brand-rose-100', ext: true },
     { href: waHref(info.whatsapp), label: t.whatsapp, icon: MessageCircle, tint: 'text-[#128C4B] bg-[#E3F9EC]', ext: true },
     { href: maps, label: t.quick.map, icon: MapPin, tint: 'text-[#B45309] bg-[#FEF3C7]', ext: true },
     { href: `${lp}/blog`, label: t.tiles.news, icon: Newspaper, tint: 'text-[#0E7490] bg-[#E0F7FA]' },
-    { href: `${lp}/contact`, label: t.quick.contact, icon: Mail, tint: 'text-[#1B3A6B] bg-[#E8EEFB]' },
-    { href: '#assistant', label: lang === 'fr' ? 'Assistant IA' : 'Ask AI', icon: Bot, tint: 'text-white bg-gradient-to-br from-[#0F2340] to-[#1A5BA6]', chat: true },
+    { href: `${lp}/contact`, label: t.quick.contact, icon: Mail, tint: 'text-brand-blue-700 bg-brand-blue-50' },
+    { href: '#assistant', label: lang === 'fr' ? 'Assistant IA' : 'Ask AI', icon: Bot, tint: 'text-white bg-gradient-to-br from-brand-blue-600 to-brand-blue-700', chat: true },
   ] as { href: string; label: string; icon: typeof Bot; tint: string; ext?: boolean; chat?: boolean }[], [lp, t, info, maps, lang]);
 
   const fmt = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
   const tap = () => haptic();
 
   return (
-    <div className="app-screen bg-[#F4F7FD] min-h-full pb-4" translate={lang === 'fr' ? 'no' : undefined}>
+    <div className="app-screen bg-surface-soft min-h-full pb-4" translate={lang === 'fr' ? 'no' : undefined}>
       {/* Greeting */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#0F2340] via-[#16305A] to-[#1B3A6B] text-white px-5 pt-4 pb-14 rounded-b-[28px]">
-        <div className="absolute -top-16 -right-10 w-56 h-56 rounded-full bg-[#C8102E]/25 blur-3xl" aria-hidden />
+      <section className="relative overflow-hidden brand-band text-white px-5 pt-4 pb-14 rounded-b-[28px]">
+        <div className="absolute -top-16 -right-10 w-56 h-56 rounded-full bg-brand-yellow-400/30 blur-3xl mix-blend-screen" aria-hidden />
         <div className="relative max-w-3xl mx-auto flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[13px] text-white/70">{clock ? t.greeting(clock.hour) : t.greeting(10)} 👋</p>
+            <p className="text-[13px] text-brand-blue-50">{clock ? t.greeting(clock.hour) : t.greeting(10)} 👋</p>
             <h2 className="text-[22px] font-bold leading-tight" style={{ fontFamily: 'Cormorant Garamond, serif' }}>{t.welcome}</h2>
           </div>
           {clock && (
-            <span className={`shrink-0 mt-1 inline-flex items-center gap-1.5 text-[11px] font-bold rounded-full px-2.5 py-1 ${clock.open ? 'bg-emerald-400/15 text-emerald-200' : 'bg-amber-400/15 text-amber-200'}`}>
-              <span className={`w-1.5 h-1.5 rounded-full ${clock.open ? 'bg-emerald-400' : 'bg-amber-400'}`} />
+            <span className={`shrink-0 mt-1 inline-flex items-center gap-1.5 text-[11px] font-bold rounded-full px-2.5 py-1 ${clock.open ? 'bg-white text-emerald-800' : 'bg-white text-amber-800'}`}>
+              <span className={`w-1.5 h-1.5 rounded-full ${clock.open ? 'bg-emerald-500' : 'bg-amber-500'}`} />
               {clock.open ? t.openNow : t.today}
             </span>
           )}
@@ -120,23 +121,23 @@ export default function AppHome() {
       <div className="max-w-3xl mx-auto px-4 -mt-10 space-y-3 relative">
         {/* Next appointment (or opening hours) */}
         {next ? (
-          <Link href={`${lp}/my-appointments?ref=${encodeURIComponent(next.reference)}`} onClick={tap} className="flex items-center gap-3 bg-white rounded-2xl p-3 shadow-md border border-[#E3E9F7] active:scale-[.99] transition-transform">
-            <div className="w-12 h-14 rounded-xl bg-[#0F2340] text-white flex flex-col items-center justify-center shrink-0">
-              <span className="text-[9px] uppercase text-[#D4A017] font-bold">{new Date(`${next.date}T12:00:00Z`).toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', { month: 'short', timeZone: 'UTC' })}</span>
+          <Link href={`${lp}/my-appointments?ref=${encodeURIComponent(next.reference)}`} onClick={tap} className="flex items-center gap-3 bg-white rounded-2xl p-3 shadow-md border border-brand-blue-100 active:scale-[.99] transition-transform">
+            <div className="w-12 h-14 rounded-xl bg-brand-blue-600 text-white flex flex-col items-center justify-center shrink-0">
+              <span className="text-[9px] uppercase text-white font-bold">{new Date(`${next.date}T12:00:00Z`).toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', { month: 'short', timeZone: 'UTC' })}</span>
               <span className="text-xl font-black leading-none">{next.date.slice(8, 10)}</span>
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[#8896B3]">{t.upcoming}</p>
-              <p className="font-bold text-[#0F2340] capitalize truncate text-sm">{fmt(next.date)} · {next.time}</p>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-brand-muted">{t.upcoming}</p>
+              <p className="font-bold text-brand-ink capitalize truncate text-sm">{fmt(next.date)} · {next.time}</p>
               <span className={`inline-block text-[10px] font-bold rounded-full px-2 py-0.5 ${next.status === 'CONFIRMED' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>{t.status[next.status] ?? next.status}</span>
             </div>
-            {next.notify ? <BellRing className="w-5 h-5 text-emerald-600 shrink-0" aria-label={t.notifyOn} /> : <ChevronRight className="w-5 h-5 text-[#B8C4DE] shrink-0" />}
+            {next.notify ? <BellRing className="w-5 h-5 text-emerald-600 shrink-0" aria-label={t.notifyOn} /> : <ChevronRight className="w-5 h-5 text-brand-muted shrink-0" />}
           </Link>
         ) : (
-          <div className="flex items-center gap-3 bg-white rounded-2xl px-4 py-3 shadow-md border border-[#E3E9F7]">
-            <Clock className="w-5 h-5 text-[#1B3A6B] shrink-0" />
-            <p className="flex-1 text-xs text-[#4A5568] leading-snug">
-              <span className="font-bold text-[#0F2340]">{clock?.open ? t.openNow : t.closedNow}</span>
+          <div className="flex items-center gap-3 bg-white rounded-2xl px-4 py-3 shadow-md border border-brand-blue-100">
+            <Clock className="w-5 h-5 text-brand-blue-700 shrink-0" />
+            <p className="flex-1 text-xs text-brand-body leading-snug">
+              <span className="font-bold text-brand-ink">{clock?.open ? t.openNow : t.closedNow}</span>
               {clock?.open ? ' · 08:00–17:00' : ''}<br />{t.noUpcoming}
             </p>
           </div>
@@ -144,11 +145,11 @@ export default function AppHome() {
 
         {/* Primary actions */}
         <div className="grid grid-cols-2 gap-3">
-          <Link href={`${lp}/booking`} onClick={tap} className="relative overflow-hidden flex items-center gap-3 rounded-2xl p-3.5 bg-gradient-to-br from-[#C8102E] to-[#E8485F] text-white shadow-lg shadow-[#C8102E]/25 active:scale-[.98] transition-transform">
-            <span className="w-11 h-11 rounded-xl bg-white/20 flex items-center justify-center shrink-0"><CalendarPlus className="w-6 h-6" /></span>
+          <Link href={`${lp}/booking`} onClick={tap} className="relative overflow-hidden flex items-center gap-3 rounded-2xl p-3.5 bg-gradient-to-br from-brand-yellow-400 to-brand-yellow-500 text-brand-ink shadow-lg shadow-brand-yellow-500/30 active:scale-[.98] transition-transform">
+            <span className="w-11 h-11 rounded-xl bg-white/60 flex items-center justify-center shrink-0"><CalendarPlus className="w-6 h-6" /></span>
             <span className="text-sm font-bold leading-tight">{t.quick.book}</span>
           </Link>
-          <Link href={`${lp}/my-appointments`} onClick={tap} className="relative overflow-hidden flex items-center gap-3 rounded-2xl p-3.5 bg-gradient-to-br from-[#0F2340] to-[#1B3A6B] text-white shadow-lg shadow-[#0F2340]/25 active:scale-[.98] transition-transform">
+          <Link href={`${lp}/my-appointments`} onClick={tap} className="relative overflow-hidden flex items-center gap-3 rounded-2xl p-3.5 bg-gradient-to-br from-brand-blue-600 to-brand-blue-700 text-white shadow-lg shadow-brand-blue-600/25 active:scale-[.98] transition-transform">
             <span className="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center shrink-0"><CalendarCheck className="w-6 h-6" /></span>
             <span className="text-sm font-bold leading-tight">{t.quick.visits}</span>
           </Link>
@@ -157,14 +158,14 @@ export default function AppHome() {
         {/* Health campaign */}
         {live && (
           <Link href={`${lp}/booking?campaign=${encodeURIComponent(campaign.campaign_id)}`} onClick={tap}
-            className="flex items-center gap-3 rounded-2xl bg-gradient-to-r from-[#1027C9] to-[#3B5BFF] text-white p-2.5 pr-3 shadow-lg active:scale-[.99] transition-transform">
+            className="flex items-center gap-3 rounded-2xl bg-gradient-to-r from-brand-blue-700 to-brand-blue-600 text-white p-2.5 pr-3 shadow-lg active:scale-[.99] transition-transform">
             <span className="relative w-12 h-14 rounded-xl overflow-hidden bg-white/15 shrink-0">
               {campaign.flyer_url ? <Image src={campaign.flyer_url} alt="" fill sizes="48px" className="object-cover object-top" /> : <Megaphone className="w-6 h-6 m-3" />}
             </span>
             <span className="flex-1 min-w-0">
-              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#FFD966]">{t.campaignLive}</span>
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-white">{t.campaignLive}</span>
               <span className="block font-bold leading-tight truncate">{campaign.title} {campaign.title_accent}</span>
-              <span className="block text-[11px] text-white/80 truncate">{campaign.subtitle}</span>
+              <span className="block text-[11px] text-brand-blue-50 truncate">{campaign.subtitle}</span>
             </span>
             <ChevronRight className="w-5 h-5 shrink-0" />
           </Link>
@@ -176,10 +177,10 @@ export default function AppHome() {
             const inner = (
               <>
                 <span className={`w-11 h-11 rounded-2xl flex items-center justify-center ${q.tint}`}><q.icon className="w-[22px] h-[22px]" /></span>
-                <span className="text-[11px] font-semibold text-[#1A1A2E] leading-tight text-center line-clamp-2">{q.label}</span>
+                <span className="text-[11px] font-semibold text-brand-ink leading-tight text-center line-clamp-2">{q.label}</span>
               </>
             );
-            const cls = 'flex flex-col items-center gap-1.5 rounded-2xl bg-white py-2.5 px-1 shadow-sm border border-[#E3E9F7] active:scale-95 transition-transform';
+            const cls = 'flex flex-col items-center gap-1.5 rounded-2xl bg-white py-2.5 px-1 shadow-sm border border-brand-blue-100 active:scale-95 transition-transform';
             if (q.chat) return <button key={q.label} type="button" onClick={() => { tap(); window.dispatchEvent(new CustomEvent('hc:open-chat', { detail: {} })); }} className={cls}>{inner}</button>;
             return q.ext
               ? <a key={q.label} href={q.href} onClick={tap} target={q.href.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer" className={cls}>{inner}</a>
@@ -190,13 +191,13 @@ export default function AppHome() {
         {/* Services: one swipeable row → book straight into that service */}
         <section>
           <div className="flex items-center justify-between mb-2 px-1">
-            <h3 className="text-sm font-bold text-[#0F2340]">{t.departments}</h3>
-            <Link href={`${lp}/services`} className="text-xs font-bold text-[#C8102E] flex items-center gap-0.5">{t.seeAll} <ChevronRight className="w-3.5 h-3.5" /></Link>
+            <h3 className="text-sm font-bold text-brand-ink">{t.departments}</h3>
+            <Link href={`${lp}/services`} className="text-xs font-bold text-brand-blue-700 flex items-center gap-0.5">{t.seeAll} <ChevronRight className="w-3.5 h-3.5" /></Link>
           </div>
           <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 pb-1">
             {depts.slice(0, 14).map(d => (
               <Link key={d.id} href={`${lp}/booking?department=${encodeURIComponent(d.slug)}`} onClick={tap}
-                className="shrink-0 inline-flex items-center gap-2 bg-white rounded-full pl-2 pr-3.5 py-2 text-xs font-semibold text-[#0F2340] border border-[#E3E9F7] shadow-sm active:scale-95 transition-transform">
+                className="shrink-0 inline-flex items-center gap-2 bg-white rounded-full pl-2 pr-3.5 py-2 text-xs font-semibold text-brand-ink border border-brand-blue-100 shadow-sm active:scale-95 transition-transform">
                 <span className="w-2.5 h-2.5 rounded-full" style={{ background: d.color }} />{d.name}
               </Link>
             ))}
@@ -204,9 +205,9 @@ export default function AppHome() {
         </section>
 
         {/* Emergency line */}
-        <a href={telHref(info.emergency_phone)} className="flex items-center gap-3 bg-[#C8102E] text-white rounded-2xl px-3.5 py-2.5 shadow-lg shadow-[#C8102E]/25 active:scale-[.99] transition-transform">
+        <a href={telHref(info.emergency_phone)} className="flex items-center gap-3 bg-brand-red-500 text-white rounded-2xl px-3.5 py-2.5 shadow-lg shadow-brand-red-500/25 active:scale-[.99] transition-transform">
           <span className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center"><Phone className="w-5 h-5" /></span>
-          <span className="flex-1 text-[11px] font-bold uppercase tracking-wider text-white/85">{t.quick.emergency}</span>
+          <span className="flex-1 text-[11px] font-bold uppercase tracking-wider text-white">{t.quick.emergency}</span>
           <span className="text-base font-black tabular-nums">{info.emergency_phone}</span>
         </a>
       </div>

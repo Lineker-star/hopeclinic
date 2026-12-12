@@ -133,13 +133,13 @@ export interface PubTheme {
 }
 
 export const PUB_THEMES: Record<string, PubTheme> = {
-  royal:    { label: 'Royal blue',  bg: 'linear-gradient(135deg,#0b1a8f 0%,#1027C9 45%,#0F2340 100%)', text: '#ffffff', muted: 'rgba(255,255,255,0.78)', panel: 'rgba(255,255,255,0.10)', accent: '#F5C842', accentText: '#0F2340' },
-  sunshine: { label: 'Sunshine',    bg: 'linear-gradient(160deg,#ffffff 0%,#EEF4FF 55%,#FFF6D6 100%)', text: '#0B2A8A', muted: '#3B4A75', panel: 'rgba(11,42,138,0.06)', accent: '#1A47D8', accentText: '#ffffff' },
+  royal:    { label: 'Royal blue',  bg: 'linear-gradient(135deg,#0F4FB8 0%,#1769E0 100%)', text: '#ffffff', muted: 'rgba(255,255,255,0.78)', panel: 'rgba(255,255,255,0.10)', accent: '#FFD60A', accentText: '#0B2A55' },
+  sunshine: { label: 'Sunshine',    bg: 'linear-gradient(160deg,#ffffff 0%,#EEF4FF 55%,#FFF3B8 100%)', text: '#0B2A55', muted: '#3A4F72', panel: 'rgba(23,105,224,0.07)', accent: '#1769E0', accentText: '#ffffff' },
   burgundy: { label: 'Burgundy',    bg: 'linear-gradient(135deg,#5b0b23 0%,#8A1538 50%,#3d0718 100%)', text: '#ffffff', muted: 'rgba(255,255,255,0.8)', panel: 'rgba(255,255,255,0.10)', accent: '#27B6F0', accentText: '#ffffff' },
-  crimson:  { label: 'Crimson',     bg: 'linear-gradient(135deg,#7a0717 0%,#C8102E 55%,#4a0410 100%)', text: '#ffffff', muted: 'rgba(255,255,255,0.8)', panel: 'rgba(255,255,255,0.12)', accent: '#FFD54A', accentText: '#4a0410' },
+  crimson:  { label: 'Crimson',     bg: 'linear-gradient(135deg,#7a0717 0%,#B9211C 55%,#4a0410 100%)', text: '#ffffff', muted: 'rgba(255,255,255,0.8)', panel: 'rgba(255,255,255,0.12)', accent: '#FFD54A', accentText: '#4a0410' },
   emerald:  { label: 'Emerald',     bg: 'linear-gradient(135deg,#064e3b 0%,#047857 50%,#022c22 100%)', text: '#ffffff', muted: 'rgba(255,255,255,0.8)', panel: 'rgba(255,255,255,0.10)', accent: '#FDE68A', accentText: '#064e3b' },
-  midnight: { label: 'Midnight',    bg: 'linear-gradient(135deg,#050d1c 0%,#0F2340 60%,#1B3A6B 100%)', text: '#ffffff', muted: 'rgba(255,255,255,0.75)', panel: 'rgba(255,255,255,0.08)', accent: '#D4A017', accentText: '#0F2340' },
-  light:    { label: 'Clean white', bg: '#ffffff', text: '#0F2340', muted: '#4A5568', panel: '#F4F7FD', accent: '#C8102E', accentText: '#ffffff' },
+  midnight: { label: 'Midnight',    bg: 'linear-gradient(135deg,#0B2A55 0%,#0F4FB8 100%)', text: '#ffffff', muted: 'rgba(255,255,255,0.75)', panel: 'rgba(255,255,255,0.08)', accent: '#FFD60A', accentText: '#0B2A55' },
+  light:    { label: 'Clean white', bg: '#ffffff', text: '#0B2A55', muted: '#3A4F72', panel: '#F5FAFF', accent: '#1769E0', accentText: '#ffffff' },
 };
 
 export const PUB_LAYOUTS: { value: PubLayout; label: string; hint: string; blocking: boolean }[] = [

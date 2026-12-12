@@ -1,4 +1,5 @@
 'use client';
+import { BRAND } from '@/lib/brand';
 import { useEffect, useRef } from 'react';
 import type { Map as LeafletMap, LayerGroup } from 'leaflet';
 import { useSupabaseRealtime } from '@/hooks/useSupabaseRealtime';
@@ -6,16 +7,16 @@ import { fetchClinics, SEED_CLINICS, type ClinicLocation } from '@/lib/network-d
 import { escapeHtml } from '@/lib/utils';
 
 const STATUS_COLORS: Record<string, string> = {
-  ACTIVE: '#16A34A',
-  PLANNED: '#2563EB',
-  IN_CONSTRUCTION: '#D97706',
-  HISTORICAL: '#6B7280',
+  ACTIVE: '#15803D',
+  PLANNED: '#1D4ED8',
+  IN_CONSTRUCTION: '#B45309',
+  HISTORICAL: '#4B5563',
 };
 
 function drawMarkers(L: typeof import('leaflet'), layer: import('leaflet').LayerGroup, clinics: ClinicLocation[]) {
   layer.clearLayers();
   clinics.forEach(clinic => {
-    const color = STATUS_COLORS[clinic.status] || '#C8102E';
+    const color = STATUS_COLORS[clinic.status] || BRAND.blue600;
     const size = clinic.isHq ? 28 : 20;
     const icon = L.divIcon({
       html: `<div style="width:${size}px;height:${size}px;background:${color};border-radius:50%;border:${clinic.isHq ? 3 : 2}px solid white;box-shadow:${clinic.isHq ? `0 0 0 3px ${color}40,` : ''}0 2px 6px rgba(0,0,0,.4)"></div>`,
@@ -28,9 +29,9 @@ function drawMarkers(L: typeof import('leaflet'), layer: import('leaflet').Layer
       .addTo(layer)
       .bindPopup(`
         <div style="font-family:sans-serif;min-width:180px;padding:4px">
-          <strong style="color:#C8102E;font-size:13px">${escapeHtml(clinic.name)}</strong><br>
-          <span style="color:#5A5A5A;font-size:11px">${escapeHtml(clinic.city)}, ${escapeHtml(clinic.country)}</span><br>
-          ${clinic.yearFounded ? `<span style="color:#D4A017;font-size:11px">Est. ${Number(clinic.yearFounded)}</span><br>` : ''}
+          <strong style="color:${BRAND.blue600};font-size:13px">${escapeHtml(clinic.name)}</strong><br>
+          <span style="color:${BRAND.body};font-size:11px">${escapeHtml(clinic.city)}, ${escapeHtml(clinic.country)}</span><br>
+          ${clinic.yearFounded ? `<span style="color:${BRAND.blue700};font-size:11px">Est. ${Number(clinic.yearFounded)}</span><br>` : ''}
           <span style="background:${color};color:white;font-size:10px;padding:2px 6px;border-radius:4px;display:inline-block;margin-top:4px">${escapeHtml(clinic.status.replace('_', ' '))}</span>
         </div>`);
   });

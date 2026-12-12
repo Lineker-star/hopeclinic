@@ -85,15 +85,15 @@ export default function GalleryPage() {
   const current = lightboxIdx !== null ? filtered[lightboxIdx] : null;
 
   return (
-    <div className="bg-[#F8FAFF] min-h-screen">
+    <div className="bg-surface-soft min-h-screen">
       <div className="page-hero relative py-20 bg-cover bg-center" style={{ backgroundImage: "url('/images/site/page-gallery.webp')" }}>
-        <div className="absolute inset-0 bg-[#0F2340]/80" />
+        <div className="absolute inset-0 hero-overlay" />
         <div className="relative z-10 text-center text-white max-w-3xl mx-auto px-4">
-          <span className="text-[#D4A017] font-semibold text-sm uppercase tracking-widest">10 Years in Pictures</span>
+          <span className="brand-kicker">10 Years in Pictures</span>
           <h1 className="text-4xl sm:text-5xl font-bold mt-2 mb-3" style={{ fontFamily: 'Cormorant Garamond, serif' }}>Gallery &amp; Media</h1>
-          <p className="text-white/80">Moments from our healing ministry in Koumé-Bertoua</p>
-          <nav className="flex items-center justify-center gap-2 mt-4 text-sm text-white/50" aria-label="Breadcrumb">
-            <Link href="/" className="hover:text-[#D4A017]">Home</Link><span>/</span><span className="text-[#D4A017]">Gallery</span>
+          <p className="text-brand-blue-50">Moments from our healing ministry in Koumé-Bertoua</p>
+          <nav className="flex items-center justify-center gap-2 mt-4 text-sm text-brand-blue-50" aria-label="Breadcrumb">
+            <Link href="/" className="hover:text-brand-yellow-300">Home</Link><span>/</span><span className="font-bold text-white">Gallery</span>
           </nav>
         </div>
       </div>
@@ -104,7 +104,7 @@ export default function GalleryPage() {
             {(['photos', 'videos'] as const).map(tab => (
               <button key={tab} onClick={() => setActiveTab(tab)}
                 className={`px-6 py-2.5 rounded-full text-sm font-semibold transition-all ${
-                  activeTab === tab ? 'bg-[#1B3A6B] text-white' : 'bg-white text-[#4A5568] border border-[#D1DCF5] hover:border-[#1B3A6B] hover:text-[#1B3A6B]'
+                  activeTab === tab ? 'bg-brand-blue-700 text-white' : 'bg-white text-brand-body border border-brand-blue-100 hover:border-brand-blue-600 hover:text-brand-blue-700'
                 }`}>
                 {tab === 'photos' ? `📷 ${photos.length} Photos` : `🎬 ${videos.length} Videos`}
               </button>
@@ -120,7 +120,7 @@ export default function GalleryPage() {
                 return (
                   <button key={cat.id} onClick={() => setActiveCategory(cat.id)}
                     className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
-                      activeCategory === cat.id ? 'bg-[#1B3A6B] text-white' : 'bg-white text-[#4A5568] border border-[#D1DCF5] hover:border-[#1B3A6B] hover:text-[#1B3A6B]'
+                      activeCategory === cat.id ? 'bg-brand-blue-700 text-white' : 'bg-white text-brand-body border border-brand-blue-100 hover:border-brand-blue-600 hover:text-brand-blue-700'
                     }`}>
                     {cat.label} <span className="opacity-60">({count})</span>
                   </button>
@@ -129,24 +129,24 @@ export default function GalleryPage() {
             </div>
 
             {loading && photos.length === 0 ? (
-              <p className="text-center text-[#8896B3] py-16">Loading…</p>
+              <p className="text-center text-brand-muted py-16">Loading…</p>
             ) : filtered.length === 0 ? (
-              <p className="text-center text-[#8896B3] py-16">No photos in this category yet.</p>
+              <p className="text-center text-brand-muted py-16">No photos in this category yet.</p>
             ) : (
               <div className="columns-1 sm:columns-2 lg:columns-3 xl:columns-4 gap-4">
                 {filtered.map((img, i) => (
                   <button key={img.id} type="button" onClick={() => setLightboxIdx(i)}
-                    className="group relative mb-4 block w-full break-inside-avoid overflow-hidden rounded-xl shadow-sm hover:shadow-xl transition-shadow focus:outline-none focus:ring-2 focus:ring-[#D4A017]"
+                    className="group relative mb-4 block w-full break-inside-avoid overflow-hidden rounded-xl shadow-sm hover:shadow-xl transition-shadow focus:outline-none focus:ring-2 focus:ring-brand-yellow-400"
                     aria-label={`Open photo: ${img.caption || 'Hope Clinic'}`}>
                     <div className={`relative w-full ${heights[i % heights.length]}`}>
                       <Image src={img.url} alt={img.caption} fill className="object-cover group-hover:scale-105 transition-transform duration-500"
                         sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw" />
                     </div>
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0F2340]/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-3">
+                    <div className="absolute inset-0 bg-gradient-to-t from-brand-blue-600/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-3">
                       <p className="text-white text-sm text-left font-medium">{img.caption}</p>
                     </div>
                     <span className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                      <ZoomIn className="w-4 h-4 text-[#0F2340]" />
+                      <ZoomIn className="w-4 h-4 text-brand-ink" />
                     </span>
                   </button>
                 ))}
@@ -163,12 +163,12 @@ export default function GalleryPage() {
                 <div className="relative h-52">
                   <Image src={videoThumb(v)} alt={v.caption} fill className="object-cover" sizes="(max-width: 640px) 100vw, 33vw" />
                   <div className="absolute inset-0 bg-black/30 group-hover:bg-black/45 transition-colors flex items-center justify-center">
-                    <span className="w-16 h-16 rounded-full bg-[#C8102E] flex items-center justify-center shadow-xl group-hover:scale-110 transition-transform">
+                    <span className="w-16 h-16 rounded-full bg-brand-yellow-400 text-brand-ink flex items-center justify-center shadow-xl group-hover:scale-110 transition-transform">
                       <Play className="w-7 h-7 text-white ml-1" />
                     </span>
                   </div>
                 </div>
-                <p className="p-4 font-semibold text-[#0F2340]">{v.caption || 'Video'}</p>
+                <p className="p-4 font-semibold text-brand-ink">{v.caption || 'Video'}</p>
               </button>
             ))}
           </div>
@@ -187,8 +187,8 @@ export default function GalleryPage() {
             <div className="relative w-full h-[75vh]">
               <Image src={current.url} alt={current.caption} fill className="object-contain" sizes="100vw" />
             </div>
-            <figcaption className="text-white/80 text-center mt-3 text-sm">
-              {current.caption} <span className="text-white/40 ml-2">{(lightboxIdx ?? 0) + 1} / {filtered.length}</span>
+            <figcaption className="text-brand-blue-50 text-center mt-3 text-sm">
+              {current.caption} <span className="text-brand-blue-50 ml-2">{(lightboxIdx ?? 0) + 1} / {filtered.length}</span>
             </figcaption>
           </figure>
           <button className="absolute right-2 sm:right-6 w-12 h-12 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center" onClick={e => { e.stopPropagation(); step(1); }} aria-label="Next photo">

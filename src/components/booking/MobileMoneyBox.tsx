@@ -81,50 +81,50 @@ export default function MobileMoneyBox({ lang, reference, email, campaign, payme
   };
 
   const num = (label: string, how: string, number: string, name: string) => (
-    <div className="bg-white rounded-lg border border-[#D1DCF5] p-3">
-      <p className="font-semibold text-[#0F2340]">{label}</p>
-      <p className="text-xs text-[#4A5568] mt-0.5">{how}</p>
+    <div className="bg-white rounded-lg border border-brand-blue-100 p-3">
+      <p className="font-semibold text-brand-ink">{label}</p>
+      <p className="text-xs text-brand-body mt-0.5">{how}</p>
       <div className="flex items-center gap-2 mt-1.5">
-        <span className="text-lg font-black tabular-nums tracking-wide text-[#0F2340]">{number}</span>
-        <button type="button" onClick={() => navigator.clipboard?.writeText(number.replace(/\s/g, ''))} className="p-1 rounded hover:bg-[#EBF0FB]" aria-label={t.copy}>
-          <Copy className="w-3.5 h-3.5 text-[#8896B3]" />
+        <span className="text-lg font-black tabular-nums tracking-wide text-brand-ink">{number}</span>
+        <button type="button" onClick={() => navigator.clipboard?.writeText(number.replace(/\s/g, ''))} className="p-1 rounded hover:bg-brand-blue-50" aria-label={t.copy}>
+          <Copy className="w-3.5 h-3.5 text-brand-muted" />
         </button>
       </div>
-      {name && <p className="text-xs text-[#8896B3]">{t.name} : {name}</p>}
+      {name && <p className="text-xs text-brand-muted">{t.name} : {name}</p>}
     </div>
   );
 
   return (
-    <div className="bg-[#FFF8E6] border border-[#F2D58A] rounded-xl p-4 text-left text-sm space-y-3">
-      <p className="font-bold text-[#0F2340] flex items-center gap-2"><Smartphone className="w-4 h-4" />{t.title}</p>
+    <div className="bg-brand-yellow-50 border border-brand-yellow-300 rounded-xl p-4 text-left text-sm space-y-3">
+      <p className="font-bold text-brand-ink flex items-center gap-2"><Smartphone className="w-4 h-4" />{t.title}</p>
       {fee > 0 && <p>{t.fee} : <strong>{fee.toLocaleString('fr-FR')} XAF</strong></p>}
       <div className="grid gap-2">
         {p.mtn_number && num("MTN Mobile Money", t.mtnHow, p.mtn_number, p.mtn_name)}
         {p.orange_number && num("Orange Money", t.orangeHow, p.orange_number, p.orange_name)}
       </div>
-      <p className="text-xs text-[#4A5568]">{t.noteRef(reference)} {lang === 'fr' ? p.note_fr : p.note_en}</p>
+      <p className="text-xs text-brand-body">{t.noteRef(reference)} {lang === 'fr' ? p.note_fr : p.note_en}</p>
 
       {paymentStatus === 'PENDING' || state === 'sent' ? (
         <p className="flex items-center gap-2 text-green-700"><CheckCircle className="w-4 h-4" />{state === 'sent' ? t.sent : t.pending}</p>
       ) : (
         <form onSubmit={submit} className="space-y-2">
-          <p className="text-xs font-semibold text-[#0F2340]">{t.reportQ}</p>
+          <p className="text-xs font-semibold text-brand-ink">{t.reportQ}</p>
           <div className="flex flex-wrap gap-2">
             <select aria-label={t.method} value={method} onChange={e => setMethod(e.target.value as 'mtn' | 'orange')}
-              className="border border-[#D1DCF5] rounded-lg px-2 py-2 text-sm bg-white">
+              className="border border-brand-blue-100 rounded-lg px-2 py-2 text-sm bg-white">
               {p.mtn_number && <option value="mtn">MTN MoMo</option>}
               {p.orange_number && <option value="orange">Orange Money</option>}
             </select>
             <input required minLength={4} maxLength={60} value={tx} onChange={e => setTx(e.target.value)} placeholder={t.txPh}
-              className="flex-1 min-w-[140px] border border-[#D1DCF5] rounded-lg px-3 py-2 text-sm" />
+              className="flex-1 min-w-[140px] border border-brand-blue-100 rounded-lg px-3 py-2 text-sm" />
             <input type="number" min={0} value={amount} onChange={e => setAmount(e.target.value)} placeholder={t.amountPh}
-              className="w-32 border border-[#D1DCF5] rounded-lg px-3 py-2 text-sm" />
+              className="w-32 border border-brand-blue-100 rounded-lg px-3 py-2 text-sm" />
             <button type="submit" disabled={state === 'sending'}
-              className="inline-flex items-center gap-1.5 bg-[#0F2340] text-white px-4 py-2 rounded-lg text-sm font-semibold disabled:opacity-60">
+              className="inline-flex items-center gap-1.5 bg-brand-blue-600 text-white px-4 py-2 rounded-lg text-sm font-semibold disabled:opacity-60">
               {state === 'sending' && <Loader2 className="w-4 h-4 animate-spin" />}{t.send}
             </button>
           </div>
-          {state === 'error' && <p className="text-xs text-[#C8102E]">{error}</p>}
+          {state === 'error' && <p className="text-xs text-brand-red-500">{error}</p>}
         </form>
       )}
     </div>

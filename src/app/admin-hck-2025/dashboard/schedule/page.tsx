@@ -63,10 +63,10 @@ export default function ScheduleManager() {
     <div className="space-y-6 max-w-4xl">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[#0F2340] flex items-center gap-2" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
+          <h1 className="text-2xl font-bold text-brand-ink flex items-center gap-2" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
             <CalendarClock className="w-6 h-6" /> Booking Schedule
           </h1>
-          <p className="text-sm text-[#8896B3]">Controls what patients can book online. Changes apply to new bookings within a minute. All times are clinic time (Bertoua).</p>
+          <p className="text-sm text-brand-muted">Controls what patients can book online. Changes apply to new bookings within a minute. All times are clinic time (Bertoua).</p>
         </div>
         <SaveButton saving={saving} onClick={() => save()} />
       </div>
@@ -78,7 +78,7 @@ export default function ScheduleManager() {
             const on = r.open_days.includes(i);
             return (
               <button key={d} type="button" onClick={() => set('open_days', on ? r.open_days.filter(x => x !== i) : [...r.open_days, i].sort())}
-                className={`px-4 py-2 rounded-lg border text-sm font-semibold ${on ? 'bg-[#0F2340] text-white border-[#0F2340]' : 'bg-white text-[#8896B3] border-[#D1DCF5]'}`}>
+                className={`px-4 py-2 rounded-lg border text-sm font-semibold ${on ? 'bg-brand-blue-600 text-white border-brand-blue-600' : 'bg-white text-brand-muted border-brand-blue-100'}`}>
                 {d}
               </button>
             );
@@ -93,22 +93,22 @@ export default function ScheduleManager() {
           <Field label="Every (min)"><input type="number" min={5} step={5} className={inputCls} value={gen.every} onChange={e => setGen({ ...gen, every: Math.max(5, Number(e.target.value) || 30) })} /></Field>
           <Field label="Break from"><input type="time" className={inputCls} value={gen.breakFrom} onChange={e => setGen({ ...gen, breakFrom: e.target.value })} /></Field>
           <Field label="Break until"><input type="time" className={inputCls} value={gen.breakTo} onChange={e => setGen({ ...gen, breakTo: e.target.value })} /></Field>
-          <button type="button" onClick={generate} className="flex items-center justify-center gap-1.5 bg-[#EBF0FB] text-[#0F2340] px-3 py-2 rounded-lg text-sm font-semibold hover:bg-[#D1DCF5]">
+          <button type="button" onClick={generate} className="flex items-center justify-center gap-1.5 bg-brand-blue-50 text-brand-ink px-3 py-2 rounded-lg text-sm font-semibold hover:bg-brand-blue-100">
             <Wand2 className="w-4 h-4" /> Generate
           </button>
         </div>
         <div className="flex flex-wrap gap-2">
           {r.slots.map(t => (
-            <span key={t} className="inline-flex items-center gap-1 bg-[#F8FAFF] border border-[#D1DCF5] rounded-lg pl-3 pr-1 py-1 text-sm">
+            <span key={t} className="inline-flex items-center gap-1 bg-surface-soft border border-brand-blue-100 rounded-lg pl-3 pr-1 py-1 text-sm">
               {t}
-              <button type="button" onClick={() => set('slots', r.slots.filter(x => x !== t))} className="p-1 text-[#8896B3] hover:text-[#C8102E]" aria-label={`Remove ${t}`}><Trash2 className="w-3.5 h-3.5" /></button>
+              <button type="button" onClick={() => set('slots', r.slots.filter(x => x !== t))} className="p-1 text-brand-muted hover:text-brand-red-500" aria-label={`Remove ${t}`}><Trash2 className="w-3.5 h-3.5" /></button>
             </span>
           ))}
         </div>
         <div className="flex gap-2 max-w-xs">
           <input type="time" className={inputCls} value={newSlot} onChange={e => setNewSlot(e.target.value)} />
           <button type="button" onClick={() => { if (newSlot && !r.slots.includes(newSlot)) set('slots', [...r.slots, newSlot].sort()); setNewSlot(''); }}
-            className="flex items-center gap-1 bg-[#0F2340] text-white px-3 rounded-lg text-sm font-semibold"><Plus className="w-4 h-4" /> Add</button>
+            className="flex items-center gap-1 bg-brand-blue-600 text-white px-3 rounded-lg text-sm font-semibold"><Plus className="w-4 h-4" /> Add</button>
         </div>
       </Card>
 
@@ -137,14 +137,14 @@ export default function ScheduleManager() {
           <div className="flex-1 min-w-[180px]"><Field label="Reason (shown to patients)"><input className={inputCls} value={closed.label} placeholder="e.g. Christmas" onChange={e => setClosed({ ...closed, label: e.target.value })} /></Field></div>
           <button type="button" disabled={!closed.date}
             onClick={() => { set('closed_dates', [...r.closed_dates.filter(c => c.date !== closed.date), closed]); setClosed({ date: '', label: '' }); }}
-            className="flex items-center gap-1 bg-[#0F2340] text-white px-3 py-2 rounded-lg text-sm font-semibold disabled:opacity-50"><Plus className="w-4 h-4" /> Add</button>
+            className="flex items-center gap-1 bg-brand-blue-600 text-white px-3 py-2 rounded-lg text-sm font-semibold disabled:opacity-50"><Plus className="w-4 h-4" /> Add</button>
         </div>
-        {upcomingClosed.length === 0 ? <p className="text-sm text-[#8896B3]">No closed days.</p> : (
-          <ul className="divide-y divide-[#EBF0FB]">
+        {upcomingClosed.length === 0 ? <p className="text-sm text-brand-muted">No closed days.</p> : (
+          <ul className="divide-y divide-brand-blue-100">
             {upcomingClosed.map(c => (
               <li key={c.date} className="flex items-center justify-between py-2 text-sm">
-                <span><strong>{new Date(`${c.date}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</strong>{c.label && <span className="text-[#8896B3]"> · {c.label}</span>}</span>
-                <button type="button" onClick={() => set('closed_dates', r.closed_dates.filter(x => x.date !== c.date))} className="p-1 text-[#8896B3] hover:text-[#C8102E]" aria-label="Remove"><Trash2 className="w-4 h-4" /></button>
+                <span><strong>{new Date(`${c.date}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</strong>{c.label && <span className="text-brand-muted"> · {c.label}</span>}</span>
+                <button type="button" onClick={() => set('closed_dates', r.closed_dates.filter(x => x.date !== c.date))} className="p-1 text-brand-muted hover:text-brand-red-500" aria-label="Remove"><Trash2 className="w-4 h-4" /></button>
               </li>
             ))}
           </ul>
@@ -166,15 +166,15 @@ export default function ScheduleManager() {
               set('doctor_leave', [...r.doctor_leave, { ...leave, doctor_name: doctors.find(d => d.id === leave.doctor_id)?.name ?? '' }]);
               setLeave({ doctor_id: '', from: '', to: '', note: '' });
             }}
-            className="flex items-center justify-center gap-1 bg-[#0F2340] text-white px-3 py-2 rounded-lg text-sm font-semibold disabled:opacity-50"><Plus className="w-4 h-4" /> Add</button>
+            className="flex items-center justify-center gap-1 bg-brand-blue-600 text-white px-3 py-2 rounded-lg text-sm font-semibold disabled:opacity-50"><Plus className="w-4 h-4" /> Add</button>
         </div>
         <Field label="Note (optional, shown to patients)"><input className={inputCls} value={leave.note} placeholder="e.g. on mission" onChange={e => setLeave({ ...leave, note: e.target.value })} /></Field>
-        {r.doctor_leave.length === 0 ? <p className="text-sm text-[#8896B3]">No leave planned.</p> : (
-          <ul className="divide-y divide-[#EBF0FB]">
+        {r.doctor_leave.length === 0 ? <p className="text-sm text-brand-muted">No leave planned.</p> : (
+          <ul className="divide-y divide-brand-blue-100">
             {r.doctor_leave.map((l, i) => (
               <li key={`${l.doctor_id}-${l.from}-${i}`} className="flex items-center justify-between py-2 text-sm">
-                <span><strong>{l.doctor_name || doctors.find(d => d.id === l.doctor_id)?.name || 'Doctor'}</strong> · {l.from} → {l.to}{l.note && <span className="text-[#8896B3]"> · {l.note}</span>}</span>
-                <button type="button" onClick={() => set('doctor_leave', r.doctor_leave.filter((_, j) => j !== i))} className="p-1 text-[#8896B3] hover:text-[#C8102E]" aria-label="Remove"><Trash2 className="w-4 h-4" /></button>
+                <span><strong>{l.doctor_name || doctors.find(d => d.id === l.doctor_id)?.name || 'Doctor'}</strong> · {l.from} → {l.to}{l.note && <span className="text-brand-muted"> · {l.note}</span>}</span>
+                <button type="button" onClick={() => set('doctor_leave', r.doctor_leave.filter((_, j) => j !== i))} className="p-1 text-brand-muted hover:text-brand-red-500" aria-label="Remove"><Trash2 className="w-4 h-4" /></button>
               </li>
             ))}
           </ul>
@@ -182,11 +182,11 @@ export default function ScheduleManager() {
       </Card>
 
       <Card title="Daily limit per service" description="Maximum online bookings per day for a department. Leave 0 for no limit.">
-        {departments.length === 0 ? <p className="text-sm text-[#8896B3]">No departments in the database yet.</p> : (
+        {departments.length === 0 ? <p className="text-sm text-brand-muted">No departments in the database yet.</p> : (
           <div className="grid sm:grid-cols-2 gap-3">
             {departments.map(d => (
-              <label key={d.id} className="flex items-center justify-between gap-3 text-sm border border-[#EBF0FB] rounded-lg px-3 py-2">
-                <span className="text-[#1A1A2E]">{d.name}</span>
+              <label key={d.id} className="flex items-center justify-between gap-3 text-sm border border-brand-blue-100 rounded-lg px-3 py-2">
+                <span className="text-brand-ink">{d.name}</span>
                 <input type="number" min={0} className={`${inputCls} w-24`} value={r.department_daily_limits[d.id] ?? 0}
                   onChange={e => set('department_daily_limits', { ...r.department_daily_limits, [d.id]: Number(e.target.value) || 0 })} />
               </label>
@@ -198,11 +198,11 @@ export default function ScheduleManager() {
       <Card title="Check a day" description="Shows what patients see for a date, using the saved schedule (save first).">
         <div className="flex flex-wrap gap-2 items-end">
           <Field label="Date"><input type="date" className={inputCls} value={preview.date} onChange={e => setPreview({ ...preview, date: e.target.value })} /></Field>
-          <button type="button" onClick={runPreview} className="flex items-center gap-1.5 bg-[#EBF0FB] text-[#0F2340] px-3 py-2 rounded-lg text-sm font-semibold hover:bg-[#D1DCF5]">
+          <button type="button" onClick={runPreview} className="flex items-center gap-1.5 bg-brand-blue-50 text-brand-ink px-3 py-2 rounded-lg text-sm font-semibold hover:bg-brand-blue-100">
             {preview.loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Eye className="w-4 h-4" />} Check
           </button>
         </div>
-        {preview.text && <p className="text-sm text-[#4A5568] bg-[#F8FAFF] rounded-lg p-3">{preview.text}</p>}
+        {preview.text && <p className="text-sm text-brand-body bg-surface-soft rounded-lg p-3">{preview.text}</p>}
       </Card>
     </div>
   );

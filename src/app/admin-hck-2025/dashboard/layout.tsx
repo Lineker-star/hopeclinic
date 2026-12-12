@@ -85,8 +85,8 @@ function Leaf({ item, onNav }: { item: NavLeaf; onNav?: () => void }) {
       onClick={onNav}
       className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-colors ${
         isActive
-          ? 'bg-[#D4A017]/20 text-[#D4A017] font-semibold'
-          : 'text-white/65 hover:text-white hover:bg-white/10'
+          ? 'bg-brand-yellow-400 text-brand-ink font-bold'
+          : 'text-brand-blue-50 hover:text-white hover:bg-white/10'
       }`}
     >
       <item.icon className="w-4 h-4 flex-shrink-0" />
@@ -105,7 +105,7 @@ function Group({ item, onNav }: { item: NavGroup; onNav?: () => void }) {
     <div>
       <button
         onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-white/65 hover:text-white hover:bg-white/10 transition-colors"
+        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-brand-blue-50 hover:text-white hover:bg-white/10 transition-colors"
       >
         <item.icon className="w-4 h-4 flex-shrink-0" />
         <span className="flex-1 text-left">{item.label}</span>
@@ -133,7 +133,7 @@ function SidebarContent({ onNav }: { onNav?: () => void }) {
   };
 
   return (
-    <div className="flex flex-col h-full bg-[#0F2340] text-white">
+    <div className="flex flex-col h-full bg-brand-blue-600 text-white">
       {/* Logo */}
       <div className="flex items-center gap-3 px-4 py-5 border-b border-white/10 flex-shrink-0">
         <div className="relative w-9 h-9 rounded-lg overflow-hidden bg-white p-0.5 flex-shrink-0">
@@ -144,7 +144,7 @@ function SidebarContent({ onNav }: { onNav?: () => void }) {
             style={{ fontFamily: 'Cormorant Garamond, serif' }}>
             HOPE CLINIC
           </p>
-          <p className="text-[#D4A017] text-[10px] font-semibold tracking-wider">ADMIN PORTAL</p>
+          <p className="text-white text-[10px] font-semibold tracking-wider">ADMIN PORTAL</p>
         </div>
       </div>
 
@@ -160,13 +160,13 @@ function SidebarContent({ onNav }: { onNav?: () => void }) {
       {/* Logout */}
       <div className="flex-shrink-0 px-2 py-3 border-t border-white/10 space-y-0.5">
         <a href="/" target="_blank" rel="noopener noreferrer"
-          className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm text-white/50 hover:text-white hover:bg-white/10 transition-colors">
+          className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm text-brand-blue-50 hover:text-white hover:bg-white/10 transition-colors">
           <ExternalLink className="w-4 h-4" />
           View Website
         </a>
         <button
           onClick={logout}
-          className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm text-white/50 hover:text-white hover:bg-red-600/20 transition-colors"
+          className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm text-brand-blue-50 hover:text-white hover:bg-brand-red-500 transition-colors"
         >
           <LogOut className="w-4 h-4" />
           Sign Out
@@ -221,7 +221,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   if (checking) {
     return (
-      <div className="min-h-screen bg-[#0F2340] flex items-center justify-center">
+      <div className="min-h-screen bg-brand-blue-600 flex items-center justify-center">
         <span className="w-8 h-8 border-2 border-white/20 border-t-white rounded-full animate-spin" />
       </div>
     );
@@ -229,7 +229,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   return (
     <AdminContext.Provider value={me}>
-    <div className="flex h-screen bg-[#F0F4FF] overflow-hidden">
+    <div className="flex h-screen bg-brand-blue-50 overflow-hidden">
 
       {/* Desktop sidebar */}
       <aside className="hidden lg:flex w-60 flex-shrink-0 flex-col shadow-xl">
@@ -253,36 +253,36 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
 
         {/* Top bar */}
-        <header className="bg-white border-b border-[#D1DCF5] px-4 sm:px-6 py-3 flex items-center justify-between flex-shrink-0 shadow-sm">
+        <header className="bg-white border-b border-brand-blue-100 px-4 sm:px-6 py-3 flex items-center justify-between flex-shrink-0 shadow-sm">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden p-2 rounded-lg text-[#0F2340] hover:bg-[#EBF0FB] transition-colors"
+              className="lg:hidden p-2 rounded-lg text-brand-ink hover:bg-brand-blue-50 transition-colors"
               aria-label="Open menu"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <span className="text-[#0F2340] font-semibold text-sm hidden sm:block">
+            <span className="text-brand-ink font-semibold text-sm hidden sm:block">
               Hope Clinic Admin
             </span>
           </div>
 
           <div className="flex items-center gap-3">
             <Link href={`${BASE}/appointments`} title={`${pending} pending appointment(s)`}
-              className="relative p-2 rounded-lg text-[#4A5568] hover:bg-[#EBF0FB] transition-colors" aria-label={`${pending} pending appointments`}>
+              className="relative p-2 rounded-lg text-brand-body hover:bg-brand-blue-50 transition-colors" aria-label={`${pending} pending appointments`}>
               <Calendar className="w-5 h-5" />
-              {pending > 0 && <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#D4A017] text-[#0F2340] text-[10px] font-bold flex items-center justify-center">{pending > 99 ? '99+' : pending}</span>}
+              {pending > 0 && <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-brand-yellow-400 text-brand-ink text-[10px] font-bold flex items-center justify-center">{pending > 99 ? '99+' : pending}</span>}
             </Link>
             <Link href={`${BASE}/contact`} title={`${unread} unread message(s)`}
-              className="relative p-2 rounded-lg text-[#4A5568] hover:bg-[#EBF0FB] transition-colors" aria-label={`${unread} unread messages`}>
+              className="relative p-2 rounded-lg text-brand-body hover:bg-brand-blue-50 transition-colors" aria-label={`${unread} unread messages`}>
               <Bell className="w-5 h-5" />
-              {unread > 0 && <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#C8102E] text-white text-[10px] font-bold flex items-center justify-center">{unread > 99 ? '99+' : unread}</span>}
+              {unread > 0 && <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-brand-red-500 text-white text-[10px] font-bold flex items-center justify-center">{unread > 99 ? '99+' : unread}</span>}
             </Link>
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-[#0F2340] flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
+              <div className="w-8 h-8 rounded-full bg-brand-blue-600 flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
                 {adminName.charAt(0).toUpperCase()}
               </div>
-              <span className="text-sm font-semibold text-[#0F2340] hidden sm:block">{adminName}</span>
+              <span className="text-sm font-semibold text-brand-ink hidden sm:block">{adminName}</span>
             </div>
           </div>
         </header>
@@ -308,10 +308,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             </div>
           )}
           {adminsOnly && me?.role !== 'super_admin' ? (
-            <div className="bg-white rounded-2xl border border-[#D1DCF5] p-10 text-center">
-              <Shield className="w-10 h-10 text-[#8896B3] mx-auto mb-3" />
-              <p className="font-semibold text-[#0F2340]">Super admin access required</p>
-              <p className="text-sm text-[#8896B3] mt-1">Ask a super administrator to manage admin accounts.</p>
+            <div className="bg-white rounded-2xl border border-brand-blue-100 p-10 text-center">
+              <Shield className="w-10 h-10 text-brand-muted mx-auto mb-3" />
+              <p className="font-semibold text-brand-ink">Super admin access required</p>
+              <p className="text-sm text-brand-muted mt-1">Ask a super administrator to manage admin accounts.</p>
             </div>
           ) : children}
         </main>

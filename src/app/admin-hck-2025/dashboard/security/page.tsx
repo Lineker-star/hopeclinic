@@ -60,14 +60,14 @@ export default function SecurityPage() {
   return (
     <div className="space-y-6 max-w-5xl">
       <div>
-        <h1 className="text-2xl font-bold text-[#0F2340] flex items-center gap-2" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
+        <h1 className="text-2xl font-bold text-brand-ink flex items-center gap-2" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
           <ShieldCheck className="w-6 h-6" /> Security
         </h1>
-        <p className="text-sm text-[#8896B3]">Two-step sign-in, activity log, backups and the daily reminder job.</p>
+        <p className="text-sm text-brand-muted">Two-step sign-in, activity log, backups and the daily reminder job.</p>
       </div>
 
       <Card title="Two-step sign-in" description="After your password, you also enter a 6-digit code from an app on your phone (Google Authenticator, Microsoft Authenticator, Authy…). A stolen password alone is then not enough.">
-        {!tf ? <Loader2 className="w-5 h-5 animate-spin text-[#8896B3]" /> : !tf.available ? (
+        {!tf ? <Loader2 className="w-5 h-5 animate-spin text-brand-muted" /> : !tf.available ? (
           <p className="text-sm text-amber-800 bg-amber-50 rounded-lg p-3 flex gap-2"><AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
             You are signed in with the bootstrap account from the Vercel settings, which can’t use two-step sign-in. Create a named super-admin account under <strong className="mx-1">Admin Users</strong>, sign in with it, then turn this on.</p>
         ) : tf.enabled ? (
@@ -81,43 +81,43 @@ export default function SecurityPage() {
         ) : setup ? (
           <div className="grid sm:grid-cols-[auto_1fr] gap-5 items-start">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={setup.qr} alt="QR code for your authenticator app" className="w-48 h-48 border border-[#D1DCF5] rounded-lg" />
-            <ol className="text-sm text-[#4A5568] space-y-2 list-decimal pl-5">
+            <img src={setup.qr} alt="QR code for your authenticator app" className="w-48 h-48 border border-brand-blue-100 rounded-lg" />
+            <ol className="text-sm text-brand-body space-y-2 list-decimal pl-5">
               <li>Open your authenticator app and add an account by scanning this QR code.</li>
-              <li>Can’t scan? Enter this key by hand: <code className="bg-[#F0F4FF] px-1.5 py-0.5 rounded text-xs break-all">{setup.secret}</code></li>
+              <li>Can’t scan? Enter this key by hand: <code className="bg-brand-blue-50 px-1.5 py-0.5 rounded text-xs break-all">{setup.secret}</code></li>
               <li>Type the 6-digit code the app shows:</li>
               <li className="list-none -ml-5 flex gap-2 max-w-xs">
                 <input className={inputCls} inputMode="numeric" placeholder="000000" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} />
-                <button type="button" disabled={tfBusy || code.length !== 6} onClick={() => tfAction('enable')} className="px-3 py-2 rounded-lg bg-[#0F2340] text-white text-sm font-semibold disabled:opacity-50">Turn on</button>
+                <button type="button" disabled={tfBusy || code.length !== 6} onClick={() => tfAction('enable')} className="px-3 py-2 rounded-lg bg-brand-blue-600 text-white text-sm font-semibold disabled:opacity-50">Turn on</button>
               </li>
             </ol>
           </div>
         ) : (
-          <button type="button" onClick={() => tfAction('setup')} disabled={tfBusy} className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0F2340] text-white text-sm font-semibold">
+          <button type="button" onClick={() => tfAction('setup')} disabled={tfBusy} className="flex items-center gap-2 px-4 py-2 rounded-lg bg-brand-blue-600 text-white text-sm font-semibold">
             {tfBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />} Set up two-step sign-in
           </button>
         )}
-        {tfMsg && <p className={`text-sm ${tfMsg.ok ? 'text-emerald-700' : 'text-[#C8102E]'}`}>{tfMsg.text}</p>}
+        {tfMsg && <p className={`text-sm ${tfMsg.ok ? 'text-emerald-700' : 'text-brand-red-500'}`}>{tfMsg.text}</p>}
       </Card>
 
       {superAdmin && (
         <>
           <Card title="Daily job" description="Runs automatically every evening (about 17:00 Bertoua time): sends reminders for tomorrow’s appointments, then saves a backup. Each patient gets one reminder only.">
             <div className="flex flex-wrap gap-2">
-              <button type="button" disabled={job.busy} onClick={() => runJob('reminders')} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[#EBF0FB] text-[#0F2340] text-sm font-semibold"><Play className="w-4 h-4" /> Send tomorrow’s reminders now</button>
-              <button type="button" disabled={job.busy} onClick={() => runJob('backup')} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[#EBF0FB] text-[#0F2340] text-sm font-semibold"><Download className="w-4 h-4" /> Back up now</button>
-              {job.busy && <Loader2 className="w-5 h-5 animate-spin text-[#8896B3]" />}
+              <button type="button" disabled={job.busy} onClick={() => runJob('reminders')} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-brand-blue-50 text-brand-ink text-sm font-semibold"><Play className="w-4 h-4" /> Send tomorrow’s reminders now</button>
+              <button type="button" disabled={job.busy} onClick={() => runJob('backup')} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-brand-blue-50 text-brand-ink text-sm font-semibold"><Download className="w-4 h-4" /> Back up now</button>
+              {job.busy && <Loader2 className="w-5 h-5 animate-spin text-brand-muted" />}
             </div>
-            {job.text && <p className="text-sm text-[#4A5568] bg-[#F8FAFF] rounded-lg p-3">{job.text}</p>}
+            {job.text && <p className="text-sm text-brand-body bg-surface-soft rounded-lg p-3">{job.text}</p>}
           </Card>
 
           <Card title="Backups" description="One file per day, kept 30 days, stored privately in Supabase. Passwords and two-step secrets are not included. Download links are valid for 10 minutes.">
-            {!backups ? <Loader2 className="w-5 h-5 animate-spin text-[#8896B3]" /> : backups.length === 0 ? <p className="text-sm text-[#8896B3]">No backups yet. The first one is made tonight, or click “Back up now”.</p> : (
-              <ul className="divide-y divide-[#EBF0FB] text-sm">
+            {!backups ? <Loader2 className="w-5 h-5 animate-spin text-brand-muted" /> : backups.length === 0 ? <p className="text-sm text-brand-muted">No backups yet. The first one is made tonight, or click “Back up now”.</p> : (
+              <ul className="divide-y divide-brand-blue-100 text-sm">
                 {backups.map(b => (
                   <li key={b.name} className="flex items-center justify-between py-2">
-                    <span>{b.name.replace('.json', '')} {b.size ? <span className="text-[#8896B3]">· {Math.round(b.size / 1024)} KB</span> : null}</span>
-                    {b.url && <a href={b.url} className="flex items-center gap-1 text-[#1B3A6B] font-semibold hover:underline"><Download className="w-4 h-4" /> Download</a>}
+                    <span>{b.name.replace('.json', '')} {b.size ? <span className="text-brand-muted">· {Math.round(b.size / 1024)} KB</span> : null}</span>
+                    {b.url && <a href={b.url} className="flex items-center gap-1 text-brand-blue-700 font-semibold hover:underline"><Download className="w-4 h-4" /> Download</a>}
                   </li>
                 ))}
               </ul>
@@ -125,17 +125,17 @@ export default function SecurityPage() {
           </Card>
 
           <Card title="Activity log" description="Who signed in and what they changed. Kept in the database; only super admins can see it.">
-            {!log ? <Loader2 className="w-5 h-5 animate-spin text-[#8896B3]" /> : log.length === 0 ? <p className="text-sm text-[#8896B3]">No activity yet.</p> : (
+            {!log ? <Loader2 className="w-5 h-5 animate-spin text-brand-muted" /> : log.length === 0 ? <p className="text-sm text-brand-muted">No activity yet.</p> : (
               <div className="overflow-x-auto max-h-[28rem] overflow-y-auto">
                 <table className="w-full text-sm">
-                  <thead className="sticky top-0 bg-white"><tr className="text-left text-[#8896B3] text-xs uppercase"><th className="py-2 pr-3">When</th><th className="py-2 pr-3">Who</th><th className="py-2 pr-3">Action</th><th className="py-2">Details</th></tr></thead>
-                  <tbody className="divide-y divide-[#EBF0FB]">
+                  <thead className="sticky top-0 bg-white"><tr className="text-left text-brand-muted text-xs uppercase"><th className="py-2 pr-3">When</th><th className="py-2 pr-3">Who</th><th className="py-2 pr-3">Action</th><th className="py-2">Details</th></tr></thead>
+                  <tbody className="divide-y divide-brand-blue-100">
                     {log.map(r => (
                       <tr key={r.id} className={r.action.includes('failed') ? 'bg-red-50/50' : ''}>
-                        <td className="py-2 pr-3 whitespace-nowrap text-xs text-[#4A5568]">{new Date(r.created_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</td>
+                        <td className="py-2 pr-3 whitespace-nowrap text-xs text-brand-body">{new Date(r.created_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</td>
                         <td className="py-2 pr-3 text-xs">{r.admin_email ?? '—'}</td>
-                        <td className="py-2 pr-3 whitespace-nowrap"><span className="flex items-center gap-1"><History className="w-3.5 h-3.5 text-[#8896B3]" />{ACTION_LABEL[r.action] ?? r.action}{r.entity && !['auth', 'cron', 'backups'].includes(r.entity) ? ` · ${r.entity.replace(/_/g, ' ')}` : ''}</span></td>
-                        <td className="py-2 text-xs text-[#4A5568] break-all">{r.summary}</td>
+                        <td className="py-2 pr-3 whitespace-nowrap"><span className="flex items-center gap-1"><History className="w-3.5 h-3.5 text-brand-muted" />{ACTION_LABEL[r.action] ?? r.action}{r.entity && !['auth', 'cron', 'backups'].includes(r.entity) ? ` · ${r.entity.replace(/_/g, ' ')}` : ''}</span></td>
+                        <td className="py-2 text-xs text-brand-body break-all">{r.summary}</td>
                       </tr>
                     ))}
                   </tbody>

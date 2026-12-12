@@ -57,7 +57,7 @@ export default function StatsSection() {
     }
   }, [map]);
   return (
-    <section className="bg-[#0F2340] text-white py-14">
+    <section className="brand-band text-white py-14">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -65,8 +65,8 @@ export default function StatsSection() {
           viewport={viewportOnce}
           transition={{ duration: 0.5 }}
           className="text-center mb-8">
-          <p className="text-[#D4A017] font-semibold text-sm uppercase tracking-widest">10 Years of Excellence</p>
-          <h2 className="text-2xl font-bold text-white mt-1" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
+          <p className="brand-kicker">10 Years of Excellence</p>
+          <h2 className="text-2xl sm:text-3xl font-bold text-white mt-3" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
             Our Impact in Numbers
           </h2>
         </motion.div>
@@ -79,12 +79,12 @@ export default function StatsSection() {
           className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-6 text-center">
           {stats.map(({ value, suffix, label }) => (
             <motion.div key={label} variants={fadeInUp} className="group">
-              <div className="text-3xl sm:text-4xl font-bold text-[#D4A017] mb-1 group-hover:text-white transition-colors"
+              <div className="text-3xl sm:text-4xl font-bold text-white mb-1 group-hover:text-brand-yellow-300 transition-colors"
                 style={{ fontFamily: 'Cormorant Garamond, serif' }}>
                 <Counter target={value} suffix={suffix} />
               </div>
-              <p className="text-white/60 text-xs font-medium leading-tight">{label}</p>
-              <div className="w-6 h-0.5 bg-[#D4A017]/30 mx-auto mt-2" />
+              <p className="text-brand-blue-50 text-xs font-medium leading-tight">{label}</p>
+              <div className="w-8 h-1 rounded-full bg-brand-yellow-400 mx-auto mt-2" />
             </motion.div>
           ))}
         </motion.div>

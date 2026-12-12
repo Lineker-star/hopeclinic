@@ -13,7 +13,7 @@ interface Post {
 }
 
 const CATEGORIES = ['Events & Campaigns', 'Health Awareness', 'Clinic News', 'Medical Achievements', 'Partnerships'];
-const inputCls   = 'w-full border border-[#D1DCF5] rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2340]/20 focus:border-[#0F2340]';
+const inputCls   = 'w-full border border-brand-blue-100 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue-600/20 focus:border-brand-blue-600';
 
 const DEFAULT: Post = { slug: '', title: '', excerpt: '', content: '', category: CATEGORIES[0], tags: [], is_published: false, is_featured: false, reading_time_minutes: 5 };
 
@@ -76,7 +76,7 @@ export default function BlogEditor() {
     setSaving(false);
   };
 
-  if (loading) return <div className="flex items-center justify-center py-20"><RefreshCw className="w-8 h-8 text-[#0F2340] animate-spin" /></div>;
+  if (loading) return <div className="flex items-center justify-center py-20"><RefreshCw className="w-8 h-8 text-brand-ink animate-spin" /></div>;
 
   return (
     <div className="max-w-4xl mx-auto">
@@ -89,12 +89,12 @@ export default function BlogEditor() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <button onClick={() => router.back()} className="p-2 rounded-lg hover:bg-[#EBF0FB] text-[#4A5568]"><ArrowLeft className="w-5 h-5" /></button>
+          <button onClick={() => router.back()} className="p-2 rounded-lg hover:bg-brand-blue-50 text-brand-body"><ArrowLeft className="w-5 h-5" /></button>
           <div>
-            <h1 className="text-2xl font-bold text-[#0F2340]" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
+            <h1 className="text-2xl font-bold text-brand-ink" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
               {isNew ? 'New Blog Post' : 'Edit Post'}
             </h1>
-            <p className="text-[#8896B3] text-sm">Changes sync to the blog page instantly</p>
+            <p className="text-brand-muted text-sm">Changes sync to the blog page instantly</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -104,7 +104,7 @@ export default function BlogEditor() {
             {form.is_published ? 'Published' : 'Draft'}
           </button>
           <button onClick={handleSave} disabled={saving}
-            className="flex items-center gap-2 bg-[#0F2340] text-white px-5 py-2 rounded-lg text-sm font-semibold hover:bg-[#1B3A6B] disabled:opacity-60">
+            className="flex items-center gap-2 bg-brand-blue-600 text-white px-5 py-2 rounded-lg text-sm font-semibold hover:bg-brand-blue-700 disabled:opacity-60">
             {saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             {saving ? 'Saving…' : 'Save & Publish'}
           </button>
@@ -114,23 +114,23 @@ export default function BlogEditor() {
       <div className="grid lg:grid-cols-3 gap-6">
         {/* Main content */}
         <div className="lg:col-span-2 space-y-5">
-          <div className="bg-white rounded-xl border border-[#D1DCF5] p-5">
+          <div className="bg-white rounded-xl border border-brand-blue-100 p-5">
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-[#0F2340] mb-1">Title *</label>
+                <label className="block text-xs font-semibold text-brand-ink mb-1">Title *</label>
                 <input value={form.title} onChange={e => { set('title', e.target.value); if (!form.id) set('slug', e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')); }}
                   className={inputCls} placeholder="Post title…" />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#0F2340] mb-1">Slug *</label>
+                <label className="block text-xs font-semibold text-brand-ink mb-1">Slug *</label>
                 <input value={form.slug} onChange={e => set('slug', e.target.value)} className={inputCls} placeholder="url-slug-here" />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#0F2340] mb-1">Excerpt (150-200 chars)</label>
+                <label className="block text-xs font-semibold text-brand-ink mb-1">Excerpt (150-200 chars)</label>
                 <textarea value={form.excerpt} onChange={e => set('excerpt', e.target.value)} rows={3} className={inputCls + ' resize-none'} />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#0F2340] mb-1">Content (Markdown supported)</label>
+                <label className="block text-xs font-semibold text-brand-ink mb-1">Content (Markdown supported)</label>
                 <textarea value={form.content} onChange={e => set('content', e.target.value)} rows={16}
                   className={inputCls + ' resize-y font-mono text-xs leading-relaxed'} placeholder="Write your article here…" />
               </div>
@@ -141,12 +141,12 @@ export default function BlogEditor() {
         {/* Sidebar */}
         <div className="space-y-4">
           {/* Cover image */}
-          <div className="bg-white rounded-xl border border-[#D1DCF5] p-4">
-            <label className="block text-xs font-semibold text-[#0F2340] mb-2">Cover Image</label>
+          <div className="bg-white rounded-xl border border-brand-blue-100 p-4">
+            <label className="block text-xs font-semibold text-brand-ink mb-2">Cover Image</label>
             {form.cover_image_url && <img src={form.cover_image_url} alt="" className="w-full h-32 object-cover rounded-lg mb-2" />}
             <input value={form.cover_image_url ?? ''} onChange={e => set('cover_image_url', e.target.value)}
               className={inputCls + ' mb-2'} placeholder="Image URL" />
-            <label className="flex items-center justify-center gap-2 cursor-pointer border-2 border-dashed border-[#D1DCF5] rounded-lg p-3 hover:border-[#0F2340] hover:bg-[#F8FAFF] transition-all text-sm text-[#4A5568]">
+            <label className="flex items-center justify-center gap-2 cursor-pointer border-2 border-dashed border-brand-blue-100 rounded-lg p-3 hover:border-brand-blue-600 hover:bg-surface-soft transition-all text-sm text-brand-body">
               {uploading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
               {uploading ? 'Uploading…' : 'Upload cover image'}
               <input type="file" accept="image/*" className="hidden" onChange={e => e.target.files?.[0] && uploadCover(e.target.files[0])} />
@@ -154,39 +154,39 @@ export default function BlogEditor() {
           </div>
 
           {/* Meta */}
-          <div className="bg-white rounded-xl border border-[#D1DCF5] p-4 space-y-3">
+          <div className="bg-white rounded-xl border border-brand-blue-100 p-4 space-y-3">
             <div>
-              <label className="block text-xs font-semibold text-[#0F2340] mb-1">Category</label>
+              <label className="block text-xs font-semibold text-brand-ink mb-1">Category</label>
               <select value={form.category} onChange={e => set('category', e.target.value)} className={inputCls + ' bg-white'}>
                 {CATEGORIES.map(c => <option key={c}>{c}</option>)}
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#0F2340] mb-1">Author Name</label>
+              <label className="block text-xs font-semibold text-brand-ink mb-1">Author Name</label>
               <input value={form.author_name ?? ''} onChange={e => set('author_name', e.target.value)} className={inputCls} placeholder="Dr. …" />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#0F2340] mb-1">Reading Time (min)</label>
+              <label className="block text-xs font-semibold text-brand-ink mb-1">Reading Time (min)</label>
               <input type="number" value={form.reading_time_minutes} onChange={e => set('reading_time_minutes', +e.target.value)} className={inputCls} />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#0F2340] mb-2">Tags</label>
+              <label className="block text-xs font-semibold text-brand-ink mb-2">Tags</label>
               <div className="flex flex-wrap gap-1.5 mb-2">
                 {form.tags.map(t => (
-                  <span key={t} className="flex items-center gap-1 bg-[#EBF0FB] text-[#0F2340] text-xs px-2 py-0.5 rounded-full">
-                    {t} <button type="button" onClick={() => removeTag(t)} className="text-[#8896B3] hover:text-[#C8102E]">×</button>
+                  <span key={t} className="flex items-center gap-1 bg-brand-blue-50 text-brand-ink text-xs px-2 py-0.5 rounded-full">
+                    {t} <button type="button" onClick={() => removeTag(t)} className="text-brand-muted hover:text-brand-red-500">×</button>
                   </span>
                 ))}
               </div>
               <div className="flex gap-1">
                 <input value={tagInput} onChange={e => setTagInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && addTag()}
                   placeholder="Add tag…" className={inputCls + ' flex-1 text-xs'} />
-                <button type="button" onClick={addTag} className="px-2 py-1.5 bg-[#EBF0FB] text-[#0F2340] rounded-lg text-xs font-semibold hover:bg-[#D1DCF5]">+</button>
+                <button type="button" onClick={addTag} className="px-2 py-1.5 bg-brand-blue-50 text-brand-ink rounded-lg text-xs font-semibold hover:bg-brand-blue-100">+</button>
               </div>
             </div>
             <label className="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" checked={form.is_featured} onChange={e => set('is_featured', e.target.checked)} className="w-4 h-4 accent-[#D4A017]" />
-              <span className="text-sm text-[#2D2D2D] flex items-center gap-1"><Star className="w-3 h-3 text-[#D4A017]" /> Featured post</span>
+              <input type="checkbox" checked={form.is_featured} onChange={e => set('is_featured', e.target.checked)} className="w-4 h-4 accent-brand-blue-600" />
+              <span className="text-sm text-brand-body flex items-center gap-1"><Star className="w-3 h-3 text-brand-yellow-500" /> Featured post</span>
             </label>
           </div>
         </div>

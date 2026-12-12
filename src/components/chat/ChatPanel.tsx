@@ -55,7 +55,7 @@ function inline(text: string, onLink: () => void, key: string): ReactNode[] {
     if (m[1] !== undefined) out.push(<strong key={`${key}b${i++}`} className="font-bold">{m[1]}</strong>);
     else {
       const href = safeHref(m[3]);
-      const cls = 'font-semibold text-[#1A5BA6] underline decoration-[#1A5BA6]/30 underline-offset-2 hover:decoration-[#1A5BA6]';
+      const cls = 'font-semibold text-brand-blue-700 underline decoration-brand-blue-700/30 underline-offset-2 hover:decoration-brand-blue-700';
       if (!href) out.push(m[2]);
       else if (href.startsWith('/')) out.push(<Link key={`${key}l${i++}`} href={href} onClick={onLink} className={cls}>{m[2]}</Link>);
       else out.push(<a key={`${key}l${i++}`} href={href} target={href.startsWith('tel:') ? undefined : '_blank'} rel="noopener noreferrer" className={cls}>{m[2]}</a>);
@@ -75,7 +75,7 @@ function Markdown({ text, onLink }: { text: string; onLink: () => void }) {
     const L = list; const k = `L${blocks.length}`;
     blocks.push(L.ordered
       ? <ol key={k} className="list-decimal pl-5 space-y-1">{L.items.map((it, j) => <li key={j}>{inline(it, onLink, `${k}-${j}`)}</li>)}</ol>
-      : <ul key={k} className="list-disc pl-5 space-y-1 marker:text-[#1A5BA6]">{L.items.map((it, j) => <li key={j}>{inline(it, onLink, `${k}-${j}`)}</li>)}</ul>);
+      : <ul key={k} className="list-disc pl-5 space-y-1 marker:text-brand-blue-700">{L.items.map((it, j) => <li key={j}>{inline(it, onLink, `${k}-${j}`)}</li>)}</ul>);
     list = null;
   };
   lines.forEach((raw, n) => {
@@ -92,8 +92,8 @@ function Markdown({ text, onLink }: { text: string; onLink: () => void }) {
     flush();
     if (!line.trim()) return;
     const h = /^#{1,4}\s+(.*)$/.exec(line);
-    if (h) { blocks.push(<p key={`h${n}`} className="font-bold text-[#0F2340]">{inline(h[1], onLink, `h${n}`)}</p>); return; }
-    if (/^-{3,}$/.test(line.trim())) { blocks.push(<hr key={`r${n}`} className="border-[#E3E9F7]" />); return; }
+    if (h) { blocks.push(<p key={`h${n}`} className="font-bold text-brand-ink">{inline(h[1], onLink, `h${n}`)}</p>); return; }
+    if (/^-{3,}$/.test(line.trim())) { blocks.push(<hr key={`r${n}`} className="border-brand-blue-100" />); return; }
     blocks.push(<p key={`p${n}`}>{inline(line, onLink, `p${n}`)}</p>);
   });
   flush();
@@ -220,16 +220,16 @@ export default function ChatPanel({ config, lang, channel, page, emergencyPhone,
   const lastIsAnswer = !busy && messages.length > 1 && messages[messages.length - 1].role === 'assistant';
 
   return (
-    <div className={`flex flex-col bg-[#F6F8FC] overflow-hidden ${className}`} translate="no">
+    <div className={`flex flex-col bg-surface-soft overflow-hidden ${className}`} translate="no">
       {/* Header */}
-      <div className="flex items-center gap-3 px-4 py-3 bg-gradient-to-r from-[#0F2340] to-[#1A3A6B] text-white shrink-0" style={{ paddingTop: 'max(12px, env(safe-area-inset-top))' }}>
+      <div className="flex items-center gap-3 px-4 py-3 bg-gradient-to-r from-brand-blue-600 to-brand-blue-700 text-white shrink-0" style={{ paddingTop: 'max(12px, env(safe-area-inset-top))' }}>
         <span className="relative w-10 h-10 rounded-full bg-white/15 flex items-center justify-center shrink-0">
           <Bot className="w-5 h-5" />
-          <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#0F2340]" aria-hidden />
+          <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 border-2 border-brand-blue-600" aria-hidden />
         </span>
         <div className="flex-1 min-w-0">
           <p className="font-bold leading-tight truncate">{config.name}</p>
-          <p className="text-[11px] text-white/70 truncate">{config.ai ? t.online : t.faqMode}</p>
+          <p className="text-[11px] text-brand-blue-50 truncate">{config.ai ? t.online : t.faqMode}</p>
         </div>
         {messages.length > 0 && (
           <button type="button" onClick={reset} className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-white/10" aria-label={t.newChat} title={t.newChat}>
@@ -244,9 +244,9 @@ export default function ChatPanel({ config, lang, channel, page, emergencyPhone,
       </div>
 
       {urgent && (
-        <div className="flex items-center gap-3 px-4 py-2.5 bg-[#C8102E] text-white text-sm shrink-0" role="alert">
+        <div className="flex items-center gap-3 px-4 py-2.5 bg-brand-red-500 text-white text-sm shrink-0" role="alert">
           <span className="flex-1 font-semibold">⚠️ {t.urgent}</span>
-          <a href={tel} className="flex items-center gap-1.5 bg-white text-[#C8102E] font-bold text-xs px-3 py-1.5 rounded-full shrink-0"><Phone className="w-3.5 h-3.5" /> {t.call}</a>
+          <a href={tel} className="flex items-center gap-1.5 bg-white text-brand-red-500 font-bold text-xs px-3 py-1.5 rounded-full shrink-0"><Phone className="w-3.5 h-3.5" /> {t.call}</a>
         </div>
       )}
 
@@ -255,32 +255,32 @@ export default function ChatPanel({ config, lang, channel, page, emergencyPhone,
         {messages.length === 0 && (
           <div className="space-y-4">
             <div className="flex gap-2">
-              <span className="w-7 h-7 rounded-full bg-[#0F2340] text-white flex items-center justify-center shrink-0 mt-0.5"><Sparkles className="w-3.5 h-3.5" /></span>
-              <div className="bg-white rounded-2xl rounded-tl-md px-3.5 py-2.5 text-[14px] leading-relaxed text-[#1F2A3D] shadow-sm border border-[#E3E9F7]">{config.greeting[lang]}</div>
+              <span className="w-7 h-7 rounded-full bg-brand-blue-600 text-white flex items-center justify-center shrink-0 mt-0.5"><Sparkles className="w-3.5 h-3.5" /></span>
+              <div className="bg-white rounded-2xl rounded-tl-md px-3.5 py-2.5 text-[14px] leading-relaxed text-brand-ink shadow-sm border border-brand-blue-100">{config.greeting[lang]}</div>
             </div>
             <div className="flex flex-wrap gap-2 pl-9">
               {config.suggestions[lang].map(s => (
                 <button key={s} type="button" onClick={() => void send(s)}
-                  className="text-left text-[13px] font-semibold text-[#1A5BA6] bg-white border border-[#1A5BA6]/25 hover:border-[#1A5BA6] hover:bg-[#EEF4FD] rounded-full px-3 py-1.5 transition-colors">
+                  className="text-left text-[13px] font-semibold text-brand-blue-700 bg-white border border-brand-blue-600/25 hover:border-brand-blue-600 hover:bg-surface-soft rounded-full px-3 py-1.5 transition-colors">
                   {s}
                 </button>
               ))}
             </div>
-            <p className="flex items-start gap-1.5 pl-9 text-[11px] text-[#6B7A90]"><ShieldCheck className="w-3.5 h-3.5 shrink-0 mt-px" />{config.disclaimer[lang]}{config.save_conversations ? ` ${t.privacy}` : ''}</p>
+            <p className="flex items-start gap-1.5 pl-9 text-[11px] text-brand-muted"><ShieldCheck className="w-3.5 h-3.5 shrink-0 mt-px" />{config.disclaimer[lang]}{config.save_conversations ? ` ${t.privacy}` : ''}</p>
           </div>
         )}
         {messages.map((m, i) => (
           <Fragment key={i}>
             {m.role === 'user' ? (
               <div className="flex justify-end">
-                <div className="max-w-[85%] bg-[#0F2340] text-white rounded-2xl rounded-tr-md px-3.5 py-2.5 text-[14px] leading-relaxed whitespace-pre-wrap break-words">{m.content}</div>
+                <div className="max-w-[85%] bg-brand-blue-600 text-white rounded-2xl rounded-tr-md px-3.5 py-2.5 text-[14px] leading-relaxed whitespace-pre-wrap break-words">{m.content}</div>
               </div>
             ) : (
               <div className="flex gap-2">
-                <span className="w-7 h-7 rounded-full bg-[#0F2340] text-white flex items-center justify-center shrink-0 mt-0.5"><Bot className="w-3.5 h-3.5" /></span>
-                <div className="max-w-[88%] min-w-0 bg-white rounded-2xl rounded-tl-md px-3.5 py-2.5 text-[14px] leading-relaxed text-[#1F2A3D] shadow-sm border border-[#E3E9F7]">
+                <span className="w-7 h-7 rounded-full bg-brand-blue-600 text-white flex items-center justify-center shrink-0 mt-0.5"><Bot className="w-3.5 h-3.5" /></span>
+                <div className="max-w-[88%] min-w-0 bg-white rounded-2xl rounded-tl-md px-3.5 py-2.5 text-[14px] leading-relaxed text-brand-ink shadow-sm border border-brand-blue-100">
                   {m.content ? <Markdown text={m.content} onLink={followed} /> : (
-                    <span className="flex flex-col gap-1.5 text-[#6B7A90]" aria-label={t.thinking}>
+                    <span className="flex flex-col gap-1.5 text-brand-muted" aria-label={t.thinking}>
                       <span className="inline-flex items-center gap-1.5">
                         <span className="w-1.5 h-1.5 rounded-full bg-current animate-bounce [animation-delay:-0.3s]" />
                         <span className="w-1.5 h-1.5 rounded-full bg-current animate-bounce [animation-delay:-0.15s]" />
@@ -295,7 +295,7 @@ export default function ChatPanel({ config, lang, channel, page, emergencyPhone,
           </Fragment>
         ))}
         {lastIsAnswer && conversationId && (
-          <div className="flex items-center gap-2 pl-9 text-[12px] text-[#6B7A90]">
+          <div className="flex items-center gap-2 pl-9 text-[12px] text-brand-muted">
             {rated ? <span>{t.thanks}</span> : (
               <>
                 <span>{t.helpful}</span>
@@ -308,7 +308,7 @@ export default function ChatPanel({ config, lang, channel, page, emergencyPhone,
       </div>
 
       {/* Composer */}
-      <form onSubmit={e => { e.preventDefault(); void send(input); }} className="shrink-0 border-t border-[#E3E9F7] bg-white px-3 pt-2.5" style={{ paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }}>
+      <form onSubmit={e => { e.preventDefault(); void send(input); }} className="shrink-0 border-t border-brand-blue-100 bg-white px-3 pt-2.5" style={{ paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }}>
         <div className="flex items-end gap-2">
           <textarea
             ref={inputRef}
@@ -318,19 +318,19 @@ export default function ChatPanel({ config, lang, channel, page, emergencyPhone,
             rows={1}
             placeholder={t.placeholder}
             aria-label={t.placeholder}
-            className="flex-1 resize-none max-h-32 min-h-[44px] rounded-2xl border border-[#D5DEEE] bg-[#F6F8FC] px-3.5 py-2.5 text-[15px] text-[#1F2A3D] placeholder:text-[#8A97AB] focus:outline-none focus:border-[#1A5BA6] focus:bg-white field-sizing-content"
+            className="flex-1 resize-none max-h-32 min-h-[44px] rounded-2xl border border-brand-blue-100 bg-surface-soft px-3.5 py-2.5 text-[15px] text-brand-ink placeholder:text-brand-muted focus:outline-none focus:border-brand-blue-600 focus:bg-white field-sizing-content"
           />
           {busy ? (
-            <button type="button" onClick={() => abortRef.current?.abort()} className="w-11 h-11 rounded-full bg-[#0F2340] text-white flex items-center justify-center shrink-0" aria-label={t.stop}>
+            <button type="button" onClick={() => abortRef.current?.abort()} className="w-11 h-11 rounded-full bg-brand-blue-600 text-white flex items-center justify-center shrink-0" aria-label={t.stop}>
               <Square className="w-4 h-4" fill="currentColor" />
             </button>
           ) : (
-            <button type="submit" disabled={!input.trim()} className="w-11 h-11 rounded-full bg-[#C8102E] text-white flex items-center justify-center shrink-0 disabled:opacity-40 active:scale-95 transition-transform" aria-label={t.send}>
+            <button type="submit" disabled={!input.trim()} className="w-11 h-11 rounded-full bg-brand-blue-600 text-white flex items-center justify-center shrink-0 disabled:opacity-40 active:scale-95 transition-transform" aria-label={t.send}>
               <Send className="w-4 h-4" />
             </button>
           )}
         </div>
-        <p className="text-[10px] text-center text-[#8A97AB] mt-1.5">{config.disclaimer[lang]}</p>
+        <p className="text-[10px] text-center text-brand-muted mt-1.5">{config.disclaimer[lang]}</p>
       </form>
     </div>
   );

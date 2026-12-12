@@ -78,7 +78,7 @@ function FloatingCrosses({ reduced }: { reduced: boolean }) {
       size: 10 + ((i * 7) % 16),
       delay: (i * 0.7) % 6,
       duration: 9 + ((i * 3) % 7),
-      color: i % 3 === 0 ? '#C8102E' : i % 3 === 1 ? '#D4A017' : '#ffffff',
+      color: i % 3 === 0 ? 'var(--brand-rose-300)' : i % 3 === 1 ? 'var(--brand-yellow-400)' : 'var(--brand-white)',
     })),
     [],
   );
@@ -120,10 +120,10 @@ function HeartbeatLine({ reduced }: { reduced: boolean }) {
       />
       <defs>
         <linearGradient id="hb" x1="0" x2="1">
-          <stop offset="0" stopColor="#D4A017" stopOpacity="0" />
-          <stop offset="0.35" stopColor="#F5C842" />
-          <stop offset="0.65" stopColor="#ff4d6a" />
-          <stop offset="1" stopColor="#ff4d6a" stopOpacity="0" />
+          <stop offset="0" stopColor="var(--brand-yellow-400)" stopOpacity="0" />
+          <stop offset="0.35" stopColor="var(--brand-yellow-300)" />
+          <stop offset="0.65" stopColor="var(--brand-rose-300)" />
+          <stop offset="1" stopColor="var(--brand-rose-300)" stopOpacity="0" />
         </linearGradient>
       </defs>
     </svg>
@@ -147,7 +147,7 @@ function TimeBox({ value, label }: { value: number; label: string }) {
           </motion.span>
         </AnimatePresence>
       </div>
-      <span className="mt-1 text-[10px] uppercase tracking-wider text-white/60">{label}</span>
+      <span className="mt-1 text-[10px] uppercase tracking-wider text-white/95">{label}</span>
     </div>
   );
 }
@@ -262,21 +262,21 @@ export default function CampaignPopup() {
           >
             <button
               onClick={() => { setOpen(true); }}
-              className="group relative flex items-center gap-2.5 rounded-full bg-gradient-to-r from-[#1027C9] to-[#0F2340] pl-2 pr-4 py-2 text-white shadow-2xl ring-2 ring-[#F5C842]/70 hover:scale-[1.03] transition-transform"
+              className="group relative flex items-center gap-2.5 rounded-full bg-gradient-to-r from-brand-blue-700 to-brand-blue-600 pl-2 pr-4 py-2 text-white shadow-2xl ring-2 ring-brand-yellow-400/70 hover:scale-[1.03] transition-transform"
               aria-label={`Open: ${c.title} ${c.title_accent}`}
             >
-              {!reduced && <span className="absolute inset-0 rounded-full ring-2 ring-[#F5C842] animate-ping opacity-30" />}
-              <span className="relative flex h-9 w-9 items-center justify-center rounded-full bg-[#F5C842] text-[#0F2340]">
+              {!reduced && <span className="absolute inset-0 rounded-full ring-2 ring-brand-yellow-400 animate-ping opacity-30" />}
+              <span className="relative flex h-9 w-9 items-center justify-center rounded-full bg-brand-yellow-400 text-brand-ink">
                 <HeartPulse className="h-5 w-5" />
               </span>
               <span className="relative text-left leading-tight">
-                <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#F5C842]">{statusPill}</span>
+                <span className="block text-[11px] font-semibold uppercase tracking-wider text-brand-yellow-300">{statusPill}</span>
                 <span className="block text-sm font-bold">{c.title} {c.title_accent}</span>
               </span>
             </button>
             <button
               onClick={() => setBadgeHidden(true)}
-              className="ml-1 h-6 w-6 rounded-full bg-white text-[#0F2340] shadow flex items-center justify-center hover:bg-gray-100"
+              className="ml-1 h-6 w-6 rounded-full bg-white text-brand-ink shadow flex items-center justify-center hover:bg-gray-100"
               aria-label="Hide campaign badge"
             >
               <X className="h-3.5 w-3.5" />
@@ -300,7 +300,7 @@ export default function CampaignPopup() {
           >
             {/* Backdrop */}
             <motion.div
-              className="absolute inset-0 bg-[#050d1c]/80 backdrop-blur-md"
+              className="absolute inset-0 bg-brand-blue-700/70 backdrop-blur-md"
               onClick={close}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -309,7 +309,7 @@ export default function CampaignPopup() {
 
             {/* Card */}
             <motion.div
-              className="relative w-full max-w-5xl max-h-[94vh] overflow-y-auto overflow-x-hidden rounded-3xl shadow-[0_30px_120px_-20px_rgba(16,39,201,0.65)] bg-gradient-to-br from-[#0b1a8f] via-[#1027C9] to-[#0F2340] text-white"
+              className="relative w-full max-w-5xl max-h-[94vh] overflow-y-auto overflow-x-hidden rounded-3xl shadow-[0_30px_120px_-20px_rgb(23_105_224/0.6)] bg-gradient-to-br from-brand-blue-700 via-brand-blue-700 to-brand-blue-600 text-white"
               initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.82, y: 60, rotateX: 12 }}
               animate={reduced ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0, rotateX: 0 }}
               exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.9, y: 40 }}
@@ -317,15 +317,15 @@ export default function CampaignPopup() {
               style={{ transformPerspective: 1200 }}
             >
               {/* Glows */}
-              <div className="pointer-events-none absolute -top-32 -right-24 h-80 w-80 rounded-full bg-[#F5C842]/25 blur-3xl" aria-hidden />
-              <div className="pointer-events-none absolute -bottom-40 -left-24 h-96 w-96 rounded-full bg-[#C8102E]/25 blur-3xl" aria-hidden />
+              <div className="pointer-events-none absolute -top-32 -right-24 h-80 w-80 rounded-full bg-brand-yellow-400/25 blur-3xl mix-blend-screen" aria-hidden />
+              <div className="pointer-events-none absolute -bottom-40 -left-24 h-96 w-96 rounded-full bg-brand-rose-300/30 blur-3xl" aria-hidden />
               <FloatingCrosses reduced={reduced} />
 
               {/* Close */}
               <button
                 ref={closeBtn}
                 onClick={close}
-                className="absolute top-3 right-3 z-20 h-10 w-10 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 flex items-center justify-center transition-colors focus:outline-none focus:ring-2 focus:ring-[#F5C842]"
+                className="absolute top-3 right-3 z-20 h-10 w-10 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 flex items-center justify-center transition-colors focus:outline-none focus:ring-2 focus:ring-brand-yellow-400"
                 aria-label="Close"
               >
                 <X className="h-5 w-5" />
@@ -366,7 +366,7 @@ export default function CampaignPopup() {
                     </div>
                     {/* Date seal */}
                     <motion.div
-                      className="absolute -bottom-5 -right-3 sm:-right-5 rounded-full bg-white text-[#1027C9] shadow-xl ring-4 ring-[#F5C842] w-24 h-24 sm:w-28 sm:h-28 flex flex-col items-center justify-center text-center"
+                      className="absolute -bottom-5 -right-3 sm:-right-5 rounded-full bg-white text-brand-blue-700 shadow-xl ring-4 ring-brand-yellow-400 w-24 h-24 sm:w-28 sm:h-28 flex flex-col items-center justify-center text-center"
                       initial={reduced ? false : { scale: 0, rotate: -90 }}
                       animate={reduced ? undefined : { scale: 1, rotate: 0 }}
                       transition={{ type: 'spring', stiffness: 260, damping: 16, delay: 0.55 }}
@@ -390,15 +390,15 @@ export default function CampaignPopup() {
                     className="flex flex-col"
                   >
                     <motion.div variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0 } }} className="flex flex-wrap items-center gap-2 mb-3">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#C8102E] px-3 py-1 text-xs font-bold uppercase tracking-wider shadow">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-yellow-400 text-brand-ink px-3 py-1 text-xs font-bold uppercase tracking-wider shadow">
                         <span className="relative flex h-2 w-2">
                           {!reduced && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75" />}
-                          <span className="relative inline-flex h-2 w-2 rounded-full bg-white" />
+                          <span className="relative inline-flex h-2 w-2 rounded-full bg-brand-rose-500" />
                         </span>
                         {statusPill}
                       </span>
                       <span className="inline-flex items-center gap-1 rounded-full bg-white/10 border border-white/15 px-3 py-1 text-xs font-semibold text-white/90">
-                        <Sparkles className="h-3.5 w-3.5 text-[#F5C842]" /> Hope Clinic · CMFI Health Care
+                        <Sparkles className="h-3.5 w-3.5 text-brand-yellow-300" /> Hope Clinic · CMFI Health Care
                       </span>
                     </motion.div>
 
@@ -408,18 +408,18 @@ export default function CampaignPopup() {
                       className="font-black uppercase leading-[0.92] tracking-tight text-4xl sm:text-5xl lg:text-6xl"
                     >
                       {c.title}{' '}
-                      <span className="bg-gradient-to-r from-[#FFE27A] via-[#F5C842] to-[#FFB800] bg-clip-text text-transparent drop-shadow-[0_2px_12px_rgba(245,200,66,0.35)]">
+                      <span className="bg-gradient-to-r from-brand-yellow-300 via-brand-yellow-400 to-brand-yellow-500 bg-clip-text text-transparent drop-shadow-[0_2px_12px_rgba(255,214,10,0.35)]">
                         {c.title_accent}
                       </span>
                     </motion.h2>
-                    <motion.p variants={{ hidden: { opacity: 0 }, show: { opacity: 1 } }} className="mt-2 text-sm sm:text-base font-semibold text-white/80">
+                    <motion.p variants={{ hidden: { opacity: 0 }, show: { opacity: 1 } }} className="mt-2 text-sm sm:text-base font-semibold text-white/95">
                       {c.subtitle}
                     </motion.p>
 
-                    <motion.div variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }} className="mt-4 rounded-2xl bg-white/95 text-[#0F2340] px-4 py-3 shadow-lg">
-                      <p className="text-[11px] font-black uppercase tracking-[0.2em] text-[#0F2340]/70">Thème · Theme</p>
-                      <p className="text-base sm:text-lg font-bold text-[#C8102E] leading-snug">{c.theme}</p>
-                      {c.theme_translation && <p className="text-xs italic text-[#4A5568]">{c.theme_translation}</p>}
+                    <motion.div variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }} className="mt-4 rounded-2xl bg-white/95 text-brand-ink px-4 py-3 shadow-lg">
+                      <p className="text-[11px] font-black uppercase tracking-[0.2em] text-brand-ink/70">Thème · Theme</p>
+                      <p className="text-base sm:text-lg font-bold text-brand-blue-700 leading-snug">{c.theme}</p>
+                      {c.theme_translation && <p className="text-xs italic text-brand-body">{c.theme_translation}</p>}
                     </motion.div>
 
                     <motion.div variants={{ hidden: { opacity: 0 }, show: { opacity: 1 } }}>
@@ -430,10 +430,10 @@ export default function CampaignPopup() {
                     {countdown && (
                       <motion.div variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }} className="flex items-end gap-3 flex-wrap">
                         <div className="mr-1">
-                          <p className="text-[11px] font-bold uppercase tracking-wider text-[#F5C842]">
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-brand-yellow-300">
                             {status.phase === 'upcoming' ? 'Starts in' : 'Ends in'}
                           </p>
-                          <p className="text-xs text-white/60">{status.phase === 'upcoming' ? 'Commence dans' : 'Se termine dans'}</p>
+                          <p className="text-xs text-white/95">{status.phase === 'upcoming' ? 'Commence dans' : 'Se termine dans'}</p>
                         </div>
                         <TimeBox value={countdown.days} label="days" />
                         <TimeBox value={countdown.hours} label="hrs" />
@@ -445,11 +445,11 @@ export default function CampaignPopup() {
                     {/* Highlight ribbon */}
                     <motion.div
                       variants={{ hidden: { opacity: 0, scale: 0.9 }, show: { opacity: 1, scale: 1 } }}
-                      className="mt-5 inline-flex self-start items-center gap-2 rounded-2xl border-2 border-[#F5C842] bg-[#0b1a8f]/70 px-4 py-2 shadow-[0_0_30px_rgba(245,200,66,0.25)]"
+                      className="mt-5 inline-flex self-start items-center gap-2 rounded-2xl border-2 border-brand-yellow-400 bg-brand-blue-700/70 px-4 py-2 shadow-[0_0_30px_rgba(255,214,10,0.25)]"
                     >
-                      <Stethoscope className="h-5 w-5 text-[#F5C842]" />
+                      <Stethoscope className="h-5 w-5 text-brand-yellow-300" />
                       <span className="text-sm sm:text-base font-bold">{c.highlight}</span>
-                      <span className="text-sm sm:text-base font-black uppercase text-[#F5C842]">{c.highlight_accent}</span>
+                      <span className="text-sm sm:text-base font-black uppercase text-brand-yellow-300">{c.highlight_accent}</span>
                     </motion.div>
 
                     {/* Services */}
@@ -463,25 +463,25 @@ export default function CampaignPopup() {
                           variants={{ hidden: { opacity: 0, x: -8 }, show: { opacity: 1, x: 0 } }}
                           className="flex items-center gap-2 text-sm text-white/90"
                         >
-                          <CheckCircle2 className="h-4 w-4 flex-shrink-0 text-[#F5C842]" /> {s}
+                          <CheckCircle2 className="h-4 w-4 flex-shrink-0 text-brand-yellow-300" /> {s}
                         </motion.li>
                       ))}
                     </motion.ul>
 
                     {c.badge_text && (
-                      <motion.p variants={{ hidden: { opacity: 0 }, show: { opacity: 1 } }} className="mt-3 text-xs font-bold uppercase tracking-wider text-[#9FB4FF]">
+                      <motion.p variants={{ hidden: { opacity: 0 }, show: { opacity: 1 } }} className="mt-3 text-xs font-bold uppercase tracking-wider text-brand-blue-50">
                         ✚ {c.badge_text}
                       </motion.p>
                     )}
 
                     {/* Location */}
                     <motion.div variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }} className="mt-4 flex items-start gap-3 rounded-2xl bg-white/10 border border-white/15 p-3">
-                      <div className="h-9 w-9 rounded-xl bg-[#F5C842] text-[#0F2340] flex items-center justify-center flex-shrink-0">
+                      <div className="h-9 w-9 rounded-xl bg-brand-yellow-400 text-brand-ink flex items-center justify-center flex-shrink-0">
                         <MapPin className="h-5 w-5" />
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="font-extrabold uppercase tracking-wide">{c.location}</p>
-                        <p className="text-xs text-white/75">{c.location_detail}</p>
+                        <p className="text-xs text-white/95">{c.location_detail}</p>
                       </div>
                       <a href={mapsUrl} target="_blank" rel="noopener noreferrer"
                         className="self-center inline-flex items-center gap-1 rounded-lg bg-white/15 hover:bg-white/25 px-2.5 py-1.5 text-xs font-semibold transition-colors">
@@ -494,7 +494,7 @@ export default function CampaignPopup() {
                       <Link
                         href={c.cta_url || '/booking'}
                         onClick={close}
-                        className="group relative inline-flex flex-1 items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-[#F5C842] to-[#FFB800] px-5 py-3.5 font-extrabold text-[#0F2340] shadow-lg hover:shadow-[0_10px_30px_rgba(245,200,66,0.45)] transition-shadow"
+                        className="group relative inline-flex flex-1 items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-brand-yellow-400 to-brand-yellow-500 px-5 py-3.5 font-extrabold text-brand-ink shadow-lg hover:shadow-[0_10px_30px_rgba(255,214,10,0.45)] transition-shadow"
                       >
                         {!reduced && (
                           <motion.span
@@ -509,27 +509,27 @@ export default function CampaignPopup() {
                       </Link>
                       {primaryPhone && (
                         <a href={telHref(primaryPhone)}
-                          className="inline-flex items-center justify-center gap-2 rounded-xl bg-white text-[#1027C9] px-4 py-3.5 font-bold hover:bg-gray-100 transition-colors">
+                          className="inline-flex items-center justify-center gap-2 rounded-xl bg-white text-brand-blue-700 px-4 py-3.5 font-bold hover:bg-gray-100 transition-colors">
                           <Phone className="h-5 w-5" /> <span className="sm:hidden lg:inline">Call</span>
                         </a>
                       )}
                       {waNumber && (
                         <a href={waHref(waNumber, waText)} target="_blank" rel="noopener noreferrer"
-                          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#25D366] text-white px-4 py-3.5 font-bold hover:bg-[#1eb957] transition-colors">
+                          className="inline-flex items-center justify-center gap-2 rounded-xl bg-success text-success-ink px-4 py-3.5 font-bold hover:brightness-105 transition-colors">
                           <MessageCircle className="h-5 w-5" /> <span className="sm:hidden lg:inline">WhatsApp</span>
                         </a>
                       )}
                     </motion.div>
 
                     {/* Footer row */}
-                    <motion.div variants={{ hidden: { opacity: 0 }, show: { opacity: 1 } }} className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-white/70">
+                    <motion.div variants={{ hidden: { opacity: 0 }, show: { opacity: 1 } }} className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-white/95">
                       <div className="flex flex-wrap gap-x-3 gap-y-1">
                         {c.phones.map(p => (
-                          <a key={p} href={telHref(p)} className="hover:text-[#F5C842] font-semibold tabular-nums">{p}</a>
+                          <a key={p} href={telHref(p)} className="hover:text-brand-yellow-300 font-semibold tabular-nums">{p}</a>
                         ))}
                       </div>
                       <div className="flex items-center gap-3">
-                        <button onClick={share} className="inline-flex items-center gap-1 hover:text-[#F5C842] font-semibold">
+                        <button onClick={share} className="inline-flex items-center gap-1 hover:text-brand-yellow-300 font-semibold">
                           <Share2 className="h-3.5 w-3.5" /> {shared ? 'Link copied!' : 'Share'}
                         </button>
                         <button onClick={close} className="underline underline-offset-2 hover:text-white">Not now</button>

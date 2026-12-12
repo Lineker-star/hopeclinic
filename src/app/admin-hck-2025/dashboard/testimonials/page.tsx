@@ -64,38 +64,38 @@ export default function TestimonialsManager() {
     <div className="space-y-6 max-w-5xl">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[#0F2340]" style={{ fontFamily: 'Cormorant Garamond, serif' }}>Testimonials</h1>
-          <p className="text-sm text-[#8896B3]">Patient stories shown on the homepage. Hidden ones stay saved but are not displayed.</p>
+          <h1 className="text-2xl font-bold text-brand-ink" style={{ fontFamily: 'Cormorant Garamond, serif' }}>Testimonials</h1>
+          <p className="text-sm text-brand-muted">Patient stories shown on the homepage. Hidden ones stay saved but are not displayed.</p>
         </div>
         <button onClick={() => { setEditing({ ...BLANK, order_index: rows.length }); setError(''); }}
-          className="inline-flex items-center gap-2 bg-[#0F2340] text-white px-4 py-2.5 rounded-lg text-sm font-semibold hover:bg-[#1B3A6B]">
+          className="inline-flex items-center gap-2 bg-brand-blue-600 text-white px-4 py-2.5 rounded-lg text-sm font-semibold hover:bg-brand-blue-700">
           <Plus className="w-4 h-4" /> Add testimonial
         </button>
       </div>
 
       {loading ? <div className="h-40 bg-white rounded-xl animate-pulse" /> : rows.length === 0 ? (
-        <div className="bg-white rounded-xl border border-[#D1DCF5] p-10 text-center">
-          <p className="text-[#0F2340] font-semibold">No testimonials in the database yet</p>
-          <p className="text-sm text-[#8896B3] mt-1">The homepage currently shows the built-in testimonials.</p>
-          <button onClick={importSeed} className="mt-4 text-sm font-semibold text-[#1B3A6B] underline">Import built-in testimonials to edit them</button>
+        <div className="bg-white rounded-xl border border-brand-blue-100 p-10 text-center">
+          <p className="text-brand-ink font-semibold">No testimonials in the database yet</p>
+          <p className="text-sm text-brand-muted mt-1">The homepage currently shows the built-in testimonials.</p>
+          <button onClick={importSeed} className="mt-4 text-sm font-semibold text-brand-blue-700 underline">Import built-in testimonials to edit them</button>
         </div>
       ) : (
         <div className="grid md:grid-cols-2 gap-4">
           {rows.map(t => (
-            <div key={t.id} className={`bg-white rounded-xl border p-4 ${t.is_active ? 'border-[#D1DCF5]' : 'border-dashed border-[#D1DCF5] opacity-60'}`}>
+            <div key={t.id} className={`bg-white rounded-xl border p-4 ${t.is_active ? 'border-brand-blue-100' : 'border-dashed border-brand-blue-100 opacity-60'}`}>
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <p className="font-semibold text-[#1A1A2E]">{t.patient_name} {t.is_featured && <span className="ml-1 text-[10px] font-bold bg-[#D4A017] text-[#0F2340] px-1.5 py-0.5 rounded">FEATURED</span>}</p>
-                  <p className="text-xs text-[#8896B3]">{t.patient_location}</p>
+                  <p className="font-semibold text-brand-ink">{t.patient_name} {t.is_featured && <span className="ml-1 text-[10px] font-bold bg-brand-yellow-400 text-brand-ink px-1.5 py-0.5 rounded">FEATURED</span>}</p>
+                  <p className="text-xs text-brand-muted">{t.patient_location}</p>
                 </div>
                 <div className="flex gap-1">
-                  <button onClick={() => toggleActive(t)} className="p-1.5 text-[#8896B3] hover:text-[#0F2340]" title={t.is_active ? 'Hide' : 'Show'}>{t.is_active ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}</button>
-                  <button onClick={() => { setEditing(t); setError(''); }} className="p-1.5 text-[#8896B3] hover:text-[#0F2340]" title="Edit"><Pencil className="w-4 h-4" /></button>
-                  <button onClick={() => remove(t)} className="p-1.5 text-[#8896B3] hover:text-[#C8102E]" title="Delete"><Trash2 className="w-4 h-4" /></button>
+                  <button onClick={() => toggleActive(t)} className="p-1.5 text-brand-muted hover:text-brand-ink" title={t.is_active ? 'Hide' : 'Show'}>{t.is_active ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}</button>
+                  <button onClick={() => { setEditing(t); setError(''); }} className="p-1.5 text-brand-muted hover:text-brand-ink" title="Edit"><Pencil className="w-4 h-4" /></button>
+                  <button onClick={() => remove(t)} className="p-1.5 text-brand-muted hover:text-brand-red-500" title="Delete"><Trash2 className="w-4 h-4" /></button>
                 </div>
               </div>
-              <div className="flex gap-0.5 my-2">{[1, 2, 3, 4, 5].map(i => <Star key={i} className={`w-3.5 h-3.5 ${i <= t.rating ? 'text-[#D4A017] fill-[#D4A017]' : 'text-[#D1DCF5]'}`} />)}</div>
-              <p className="text-sm text-[#4A5568] line-clamp-3">{t.content}</p>
+              <div className="flex gap-0.5 my-2">{[1, 2, 3, 4, 5].map(i => <Star key={i} className={`w-3.5 h-3.5 ${i <= t.rating ? 'text-brand-yellow-500 fill-brand-yellow-400' : 'text-brand-blue-100'}`} />)}</div>
+              <p className="text-sm text-brand-body line-clamp-3">{t.content}</p>
             </div>
           ))}
         </div>
@@ -105,7 +105,7 @@ export default function TestimonialsManager() {
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
           <div className="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="font-bold text-lg text-[#0F2340]">{editing.id ? 'Edit' : 'New'} testimonial</h2>
+              <h2 className="font-bold text-lg text-brand-ink">{editing.id ? 'Edit' : 'New'} testimonial</h2>
               <button onClick={() => setEditing(null)} aria-label="Close"><X className="w-5 h-5" /></button>
             </div>
             <div className="grid sm:grid-cols-2 gap-3">
@@ -126,9 +126,9 @@ export default function TestimonialsManager() {
               <Toggle checked={editing.is_active} onChange={v => setEditing({ ...editing, is_active: v })} label="Visible on the website" />
               <Toggle checked={editing.is_featured} onChange={v => setEditing({ ...editing, is_featured: v })} label="Featured" />
             </div>
-            {error && <p className="text-sm text-[#C8102E]">{error}</p>}
+            {error && <p className="text-sm text-brand-red-500">{error}</p>}
             <div className="flex justify-end gap-2">
-              <button onClick={() => setEditing(null)} className="px-4 py-2 rounded-lg border border-[#D1DCF5] text-sm">Cancel</button>
+              <button onClick={() => setEditing(null)} className="px-4 py-2 rounded-lg border border-brand-blue-100 text-sm">Cancel</button>
               <SaveButton saving={saving} onClick={save} label={editing.id ? 'Save' : 'Create'} />
             </div>
           </div>

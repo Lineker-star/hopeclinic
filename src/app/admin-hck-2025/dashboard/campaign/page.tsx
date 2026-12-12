@@ -25,14 +25,14 @@ export default function CampaignManager() {
     <div className="space-y-6 max-w-5xl">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[#0F2340] flex items-center gap-2" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
-            <Megaphone className="w-6 h-6 text-[#1027C9]" /> Campaign Pop-up
+          <h1 className="text-2xl font-bold text-brand-ink flex items-center gap-2" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
+            <Megaphone className="w-6 h-6 text-brand-blue-700" /> Campaign Pop-up
           </h1>
-          <p className="text-sm text-[#8896B3]">The animated announcement every visitor sees, plus the homepage spotlight and the booking option.</p>
+          <p className="text-sm text-brand-muted">The animated announcement every visitor sees, plus the homepage spotlight and the booking option.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <a href="/?campaign_preview=1" target="_blank" rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 border border-[#D1DCF5] bg-white px-4 py-2.5 rounded-lg text-sm font-semibold text-[#0F2340] hover:border-[#0F2340]">
+            className="inline-flex items-center gap-2 border border-brand-blue-100 bg-white px-4 py-2.5 rounded-lg text-sm font-semibold text-brand-ink hover:border-brand-blue-600">
             <Eye className="w-4 h-4" /> Preview (save first)
           </a>
           <SaveButton saving={saving} onClick={onSave} />
@@ -60,14 +60,14 @@ export default function CampaignManager() {
             <input type="number" min={0} max={60} className={inputCls} value={c.show_after_seconds} onChange={e => set('show_after_seconds', Math.max(0, Math.min(60, Number(e.target.value) || 0)))} />
           </Field>
         </div>
-        {datesInvalid && <p className="text-sm text-[#C8102E]">The end date must be on or after the start date.</p>}
+        {datesInvalid && <p className="text-sm text-brand-red-500">The end date must be on or after the start date.</p>}
         <div>
-          <p className="text-xs font-semibold text-[#0F2340] mb-2">Frequency</p>
+          <p className="text-xs font-semibold text-brand-ink mb-2">Frequency</p>
           <div className="grid sm:grid-cols-2 gap-2">
             {FREQUENCIES.map(f => (
-              <label key={f.value} className={`flex gap-3 p-3 rounded-lg border cursor-pointer ${c.frequency === f.value ? 'border-[#0F2340] bg-[#0F2340]/5' : 'border-[#D1DCF5]'}`}>
+              <label key={f.value} className={`flex gap-3 p-3 rounded-lg border cursor-pointer ${c.frequency === f.value ? 'border-brand-blue-600 bg-brand-blue-600/5' : 'border-brand-blue-100'}`}>
                 <input type="radio" name="freq" checked={c.frequency === f.value} onChange={() => set('frequency', f.value)} className="mt-1" />
-                <span><span className="block text-sm font-semibold text-[#1A1A2E]">{f.label}</span><span className="block text-xs text-[#8896B3]">{f.hint}</span></span>
+                <span><span className="block text-sm font-semibold text-brand-ink">{f.label}</span><span className="block text-xs text-brand-muted">{f.hint}</span></span>
               </label>
             ))}
           </div>
@@ -76,7 +76,7 @@ export default function CampaignManager() {
           <div className="flex gap-2">
             <input className={inputCls} value={c.campaign_id} onChange={e => set('campaign_id', e.target.value.replace(/[^a-z0-9-]/gi, '-').toLowerCase())} />
             <button type="button" onClick={() => set('campaign_id', `${c.campaign_id.replace(/-v\d+$/, '')}-v${Date.now().toString(36).slice(-4)}`)}
-              className="inline-flex items-center gap-1 px-3 rounded-lg border border-[#D1DCF5] text-sm text-[#0F2340] whitespace-nowrap hover:border-[#0F2340]">
+              className="inline-flex items-center gap-1 px-3 rounded-lg border border-brand-blue-100 text-sm text-brand-ink whitespace-nowrap hover:border-brand-blue-600">
               <RefreshCw className="w-4 h-4" /> Show again to all
             </button>
           </div>
@@ -122,7 +122,7 @@ export default function CampaignManager() {
 
       <div className="flex flex-wrap items-center justify-between gap-3 pb-6">
         <button type="button" onClick={() => { if (confirm('Reset all fields to the December 2026 campaign defaults? (not saved until you click Save)')) reset(); }}
-          className="inline-flex items-center gap-2 text-sm text-[#8896B3] hover:text-[#C8102E]">
+          className="inline-flex items-center gap-2 text-sm text-brand-muted hover:text-brand-red-500">
           <RotateCcw className="w-4 h-4" /> Reset to defaults
         </button>
         <div className="flex items-center gap-3">

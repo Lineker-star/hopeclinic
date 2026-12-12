@@ -1,4 +1,5 @@
 'use client';
+import { BRAND } from '@/lib/brand';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
@@ -21,14 +22,14 @@ const QUICK_LINKS = [
 
 /** Small drawing of each layout for the picker. */
 function LayoutSketch({ layout }: { layout: PubLayout }) {
-  const box = 'absolute bg-[#0F2340]';
+  const box = 'absolute bg-brand-blue-600';
   return (
-    <div className="relative w-full h-14 rounded-md bg-[#E3E9F7] overflow-hidden">
-      {layout === 'split' && <div className={`${box} inset-2 rounded flex gap-1 p-1`}><div className="w-1/3 bg-white/80 rounded-sm" /><div className="flex-1 space-y-1"><div className="h-1.5 bg-[#F5C842] rounded" /><div className="h-1 bg-white/50 rounded" /><div className="h-1 bg-white/50 rounded w-2/3" /></div></div>}
-      {layout === 'flyer' && <div className={`${box} inset-y-1.5 left-1/4 right-1/4 rounded p-1 space-y-1`}><div className="h-7 bg-white/80 rounded-sm" /><div className="h-1.5 bg-[#F5C842] rounded" /></div>}
-      {layout === 'fullscreen' && <div className={`${box} inset-0 p-2 flex gap-1`}><div className="w-1/3 bg-white/80 rounded-sm" /><div className="flex-1 space-y-1"><div className="h-2 bg-[#F5C842] rounded" /><div className="h-1 bg-white/50 rounded" /></div></div>}
-      {layout === 'corner' && <div className={`${box} left-1.5 bottom-1.5 w-1/3 h-9 rounded p-0.5 space-y-0.5`}><div className="h-4 bg-white/80 rounded-sm" /><div className="h-1 bg-[#F5C842] rounded" /></div>}
-      {layout === 'banner' && <div className={`${box} inset-x-0 bottom-0 h-4 flex items-center gap-1 px-1`}><div className="w-3 h-3 bg-white/80 rounded-sm" /><div className="flex-1 h-1 bg-white/60 rounded" /><div className="w-5 h-2 bg-[#F5C842] rounded-sm" /></div>}
+    <div className="relative w-full h-14 rounded-md bg-brand-blue-100 overflow-hidden">
+      {layout === 'split' && <div className={`${box} inset-2 rounded flex gap-1 p-1`}><div className="w-1/3 bg-white/80 rounded-sm" /><div className="flex-1 space-y-1"><div className="h-1.5 bg-brand-yellow-400 rounded" /><div className="h-1 bg-white/50 rounded" /><div className="h-1 bg-white/50 rounded w-2/3" /></div></div>}
+      {layout === 'flyer' && <div className={`${box} inset-y-1.5 left-1/4 right-1/4 rounded p-1 space-y-1`}><div className="h-7 bg-white/80 rounded-sm" /><div className="h-1.5 bg-brand-yellow-400 rounded" /></div>}
+      {layout === 'fullscreen' && <div className={`${box} inset-0 p-2 flex gap-1`}><div className="w-1/3 bg-white/80 rounded-sm" /><div className="flex-1 space-y-1"><div className="h-2 bg-brand-yellow-400 rounded" /><div className="h-1 bg-white/50 rounded" /></div></div>}
+      {layout === 'corner' && <div className={`${box} left-1.5 bottom-1.5 w-1/3 h-9 rounded p-0.5 space-y-0.5`}><div className="h-4 bg-white/80 rounded-sm" /><div className="h-1 bg-brand-yellow-400 rounded" /></div>}
+      {layout === 'banner' && <div className={`${box} inset-x-0 bottom-0 h-4 flex items-center gap-1 px-1`}><div className="w-3 h-3 bg-white/80 rounded-sm" /><div className="flex-1 h-1 bg-white/60 rounded" /><div className="w-5 h-2 bg-brand-yellow-400 rounded-sm" /></div>}
     </div>
   );
 }
@@ -115,7 +116,7 @@ export default function PublicityEditor() {
   }, [imageUrl]);
 
   if (!ad) {
-    return msg ? <p className="text-sm text-[#C8102E]">{msg.text} <Link href={LIST} className="underline">Back to the list</Link></p> : <div className="h-64 bg-white rounded-xl animate-pulse" />;
+    return msg ? <p className="text-sm text-brand-red-500">{msg.text} <Link href={LIST} className="underline">Back to the list</Link></p> : <div className="h-64 bg-white rounded-xl animate-pulse" />;
   }
 
   const upd = (patch: Partial<Publicity>) => { setAd(a => (a ? { ...a, ...patch } : a)); setDirty(true); setMsg(null); };
@@ -161,22 +162,22 @@ export default function PublicityEditor() {
   return (
     <div className="max-w-[1400px]">
       {/* Top bar */}
-      <div className="sticky top-0 z-20 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 mb-5 bg-[#F4F7FD]/95 backdrop-blur border-b border-[#E3E9F7] flex flex-wrap items-center gap-3">
-        <Link href={LIST} className="inline-flex items-center gap-1 text-sm font-semibold text-[#0F2340]"><ArrowLeft className="w-4 h-4" /> Publicities</Link>
+      <div className="sticky top-0 z-20 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 mb-5 bg-surface-soft/95 backdrop-blur border-b border-brand-blue-100 flex flex-wrap items-center gap-3">
+        <Link href={LIST} className="inline-flex items-center gap-1 text-sm font-semibold text-brand-ink"><ArrowLeft className="w-4 h-4" /> Publicities</Link>
         <input className={`${inputCls} flex-1 min-w-[12rem] font-semibold`} value={ad.name} onChange={e => upd({ name: e.target.value })} aria-label="Internal name" />
         <select className={`${inputCls} w-auto`} value={ad.status} onChange={e => upd({ status: e.target.value as Publicity['status'] })} aria-label="Status">
           <option value="draft">Draft (hidden)</option><option value="active">Active</option><option value="paused">Paused</option>
         </select>
-        {!isNew && <a href={`/?ad_preview=${ad.id}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 border border-[#D1DCF5] bg-white px-3 py-2 rounded-lg text-sm font-semibold text-[#0F2340]"><Eye className="w-4 h-4" /> On the site</a>}
+        {!isNew && <a href={`/?ad_preview=${ad.id}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 border border-brand-blue-100 bg-white px-3 py-2 rounded-lg text-sm font-semibold text-brand-ink"><Eye className="w-4 h-4" /> On the site</a>}
         {ad.status !== 'active' && (
           <button type="button" disabled={saving} onClick={() => save('active')} className="inline-flex items-center gap-1.5 bg-green-600 text-white px-3 py-2 rounded-lg text-sm font-semibold">Save & publish</button>
         )}
-        <button type="button" disabled={saving} onClick={() => save()} className="inline-flex items-center gap-2 bg-[#0F2340] text-white px-4 py-2 rounded-lg text-sm font-semibold disabled:opacity-60">
+        <button type="button" disabled={saving} onClick={() => save()} className="inline-flex items-center gap-2 bg-brand-blue-600 text-white px-4 py-2 rounded-lg text-sm font-semibold disabled:opacity-60">
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} Save{dirty ? ' *' : ''}
         </button>
       </div>
       {msg && (
-        <p role="status" className={`mb-4 flex items-center gap-1.5 text-sm ${msg.ok ? 'text-green-700' : 'text-[#C8102E]'}`}>
+        <p role="status" className={`mb-4 flex items-center gap-1.5 text-sm ${msg.ok ? 'text-green-700' : 'text-brand-red-500'}`}>
           {msg.ok ? <CheckCircle className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />} {msg.text}
         </p>
       )}
@@ -186,24 +187,24 @@ export default function PublicityEditor() {
         <div className="space-y-5 min-w-0">
           <Section icon={Palette} title="Design" description="How the publicity looks and appears.">
             <div>
-              <p className="text-xs font-semibold text-[#0F2340] mb-2">Layout</p>
+              <p className="text-xs font-semibold text-brand-ink mb-2">Layout</p>
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                 {PUB_LAYOUTS.map(l => (
                   <button key={l.value} type="button" onClick={() => d('layout', l.value)} title={l.hint}
-                    className={`text-left rounded-lg border p-2 transition ${ad.design.layout === l.value ? 'border-[#0F2340] ring-2 ring-[#0F2340]/15 bg-[#0F2340]/5' : 'border-[#D1DCF5] hover:border-[#0F2340]/50'}`}>
+                    className={`text-left rounded-lg border p-2 transition ${ad.design.layout === l.value ? 'border-brand-blue-600 ring-2 ring-brand-blue-600/15 bg-brand-blue-600/5' : 'border-brand-blue-100 hover:border-brand-blue-600/50'}`}>
                     <LayoutSketch layout={l.value} />
-                    <span className="block mt-1.5 text-xs font-semibold text-[#0F2340]">{l.label}</span>
+                    <span className="block mt-1.5 text-xs font-semibold text-brand-ink">{l.label}</span>
                   </button>
                 ))}
               </div>
-              <p className="mt-1.5 text-xs text-[#8896B3]">{PUB_LAYOUTS.find(l => l.value === ad.design.layout)?.hint}</p>
+              <p className="mt-1.5 text-xs text-brand-muted">{PUB_LAYOUTS.find(l => l.value === ad.design.layout)?.hint}</p>
             </div>
             <div>
-              <p className="text-xs font-semibold text-[#0F2340] mb-2">Colour theme</p>
+              <p className="text-xs font-semibold text-brand-ink mb-2">Colour theme</p>
               <div className="flex flex-wrap gap-2">
                 {Object.entries(PUB_THEMES).map(([k, th]) => (
                   <button key={k} type="button" onClick={() => d('theme', k)} title={th.label}
-                    className={`flex items-center gap-2 rounded-full border pl-1 pr-3 py-1 text-xs font-semibold ${ad.design.theme === k ? 'border-[#0F2340] ring-2 ring-[#0F2340]/15' : 'border-[#D1DCF5]'}`}>
+                    className={`flex items-center gap-2 rounded-full border pl-1 pr-3 py-1 text-xs font-semibold ${ad.design.theme === k ? 'border-brand-blue-600 ring-2 ring-brand-blue-600/15' : 'border-brand-blue-100'}`}>
                     <span className="w-6 h-6 rounded-full border border-black/10 relative overflow-hidden" style={{ background: th.bg }}>
                       <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full" style={{ background: th.accent }} />
                     </span>
@@ -212,11 +213,11 @@ export default function PublicityEditor() {
                 ))}
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-3">
-                <label className="flex items-center gap-2 text-xs font-semibold text-[#0F2340]">
+                <label className="flex items-center gap-2 text-xs font-semibold text-brand-ink">
                   Button & highlight colour
-                  <input type="color" value={ad.design.accent || PUB_THEMES[ad.design.theme]?.accent || '#F5C842'} onChange={e => d('accent', e.target.value)} className="w-9 h-9 rounded border border-[#D1DCF5] p-0.5 bg-white" />
+                  <input type="color" value={ad.design.accent || PUB_THEMES[ad.design.theme]?.accent || BRAND.yellow400} onChange={e => d('accent', e.target.value)} className="w-9 h-9 rounded border border-brand-blue-100 p-0.5 bg-white" />
                 </label>
-                {ad.design.accent && <button type="button" onClick={() => d('accent', '')} className="text-xs text-[#8896B3] underline">Use the theme colour</button>}
+                {ad.design.accent && <button type="button" onClick={() => d('accent', '')} className="text-xs text-brand-muted underline">Use the theme colour</button>}
               </div>
             </div>
             <div className="grid sm:grid-cols-2 gap-4">
@@ -225,7 +226,7 @@ export default function PublicityEditor() {
                   <select className={inputCls} value={ad.design.effect} onChange={e => d('effect', e.target.value as Publicity['design']['effect'])}>
                     {PUB_EFFECTS.map(e => <option key={e.value} value={e.value}>{e.label}</option>)}
                   </select>
-                  <button type="button" onClick={() => send(true)} className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-[#D1DCF5] px-3 text-sm font-semibold text-[#0F2340]"><Play className="w-4 h-4" /> Replay</button>
+                  <button type="button" onClick={() => send(true)} className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-brand-blue-100 px-3 text-sm font-semibold text-brand-ink"><Play className="w-4 h-4" /> Replay</button>
                 </div>
               </Field>
               {ad.design.layout === 'corner' && (
@@ -296,8 +297,8 @@ export default function PublicityEditor() {
               <Field label="End date"><input type="date" className={inputCls} value={ad.end_date ?? ''} onChange={e => upd({ end_date: e.target.value || null })} /></Field>
               <Field label="Announce it before the start (days)" hint="Shows a countdown to the start"><input type="number" min={0} max={60} className={inputCls} value={ad.rules.promote_before_days} onChange={e => r('promote_before_days', Math.max(0, Number(e.target.value) || 0))} /></Field>
             </div>
-            {datesInvalid && <p className="text-sm text-[#C8102E]">The end date must be on or after the start date.</p>}
-            <p className="text-xs text-[#4A5568]">Today: <b>{{ live: 'showing now', promoting: 'announced (before the start)', scheduled: 'scheduled — not shown yet', paused: 'paused', draft: 'draft — not shown', ended: 'ended — no longer shown' }[phase]}</b>.</p>
+            {datesInvalid && <p className="text-sm text-brand-red-500">The end date must be on or after the start date.</p>}
+            <p className="text-xs text-brand-body">Today: <b>{{ live: 'showing now', promoting: 'announced (before the start)', scheduled: 'scheduled — not shown yet', paused: 'paused', draft: 'draft — not shown', ended: 'ended — no longer shown' }[phase]}</b>.</p>
           </Section>
 
           <Section icon={Target} title="Who sees it, where and how often">
@@ -345,9 +346,9 @@ export default function PublicityEditor() {
           </Section>
 
           <div className="flex flex-wrap items-center justify-between gap-3 pb-8">
-            <button type="button" onClick={remove} className="inline-flex items-center gap-2 text-sm text-[#C8102E] font-semibold"><Trash2 className="w-4 h-4" /> {isNew ? 'Discard' : 'Delete this publicity'}</button>
+            <button type="button" onClick={remove} className="inline-flex items-center gap-2 text-sm text-brand-red-500 font-semibold"><Trash2 className="w-4 h-4" /> {isNew ? 'Discard' : 'Delete this publicity'}</button>
             {!isNew && (
-              <button type="button" onClick={() => router.push(`${LIST}/new?layout=${ad.design.layout}`)} className="inline-flex items-center gap-2 text-sm text-[#0F2340] font-semibold"><Copy className="w-4 h-4" /> Start another one</button>
+              <button type="button" onClick={() => router.push(`${LIST}/new?layout=${ad.design.layout}`)} className="inline-flex items-center gap-2 text-sm text-brand-ink font-semibold"><Copy className="w-4 h-4" /> Start another one</button>
             )}
           </div>
         </div>
@@ -355,23 +356,23 @@ export default function PublicityEditor() {
         {/* ── Live preview ── */}
         <aside className="xl:sticky xl:top-20 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-sm font-bold text-[#0F2340]">Live preview</p>
-            <div className="flex items-center gap-1 bg-white border border-[#D1DCF5] rounded-lg p-0.5">
+            <p className="text-sm font-bold text-brand-ink">Live preview</p>
+            <div className="flex items-center gap-1 bg-white border border-brand-blue-100 rounded-lg p-0.5">
               {(['phone', 'desktop'] as const).map(dv => (
-                <button key={dv} type="button" onClick={() => setDevice(dv)} className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold ${device === dv ? 'bg-[#0F2340] text-white' : 'text-[#0F2340]'}`}>
+                <button key={dv} type="button" onClick={() => setDevice(dv)} className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold ${device === dv ? 'bg-brand-blue-600 text-white' : 'text-brand-ink'}`}>
                   {dv === 'phone' ? <Smartphone className="w-3.5 h-3.5" /> : <Monitor className="w-3.5 h-3.5" />} {dv === 'phone' ? 'Phone' : 'Computer'}
                 </button>
               ))}
-              <button type="button" onClick={() => setLang(l => (l === 'fr' ? 'en' : 'fr'))} className="px-2 py-1 rounded-md text-xs font-bold text-[#0F2340]" title="Language of the button labels">{lang.toUpperCase()}</button>
-              <button type="button" onClick={() => send(true)} className="px-2 py-1 rounded-md text-[#0F2340]" title="Replay the animation"><Play className="w-3.5 h-3.5" /></button>
+              <button type="button" onClick={() => setLang(l => (l === 'fr' ? 'en' : 'fr'))} className="px-2 py-1 rounded-md text-xs font-bold text-brand-ink" title="Language of the button labels">{lang.toUpperCase()}</button>
+              <button type="button" onClick={() => send(true)} className="px-2 py-1 rounded-md text-brand-ink" title="Replay the animation"><Play className="w-3.5 h-3.5" /></button>
             </div>
           </div>
           <div ref={holder} className="w-full">
-            <div className="mx-auto overflow-hidden rounded-2xl border-4 border-[#0F2340] bg-white shadow-xl" style={{ width: W * scale, height: H * scale }}>
+            <div className="mx-auto overflow-hidden rounded-2xl border-4 border-brand-blue-600 bg-white shadow-xl" style={{ width: W * scale, height: H * scale }}>
               <iframe ref={frame} src="/admin-hck-2025/publicity-preview" title="Publicity preview" className="origin-top-left border-0" style={{ width: W, height: H, transform: `scale(${scale})` }} />
             </div>
           </div>
-          <p className="text-xs text-[#8896B3]">The preview updates as you type. Saved changes reach visitors within about a minute.</p>
+          <p className="text-xs text-brand-muted">The preview updates as you type. Saved changes reach visitors within about a minute.</p>
         </aside>
       </div>
     </div>

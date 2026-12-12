@@ -45,13 +45,13 @@ export default function TestimonialsSection() {
   };
 
   return (
-    <section className="py-20 bg-[#F0F4FF] african-pattern">
+    <section className="py-20 brand-wash">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <motion.div
           initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
           viewport={viewportOnce} className="text-center mb-12">
-          <span className="text-[#0F2340] font-semibold text-sm uppercase tracking-widest">Patient Stories</span>
-          <h2 className="text-3xl sm:text-4xl font-bold text-[#1A1A2E] mt-2 gold-underline gold-underline-center"
+          <span className="brand-eyebrow">Patient Stories</span>
+          <h2 className="text-3xl sm:text-4xl font-bold text-brand-ink mt-2 gold-underline gold-underline-center"
             style={{ fontFamily: 'Cormorant Garamond, serif' }}>
             What Our Patients Say
           </h2>
@@ -63,42 +63,42 @@ export default function TestimonialsSection() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4 }}
-            className="bg-white rounded-2xl shadow-lg p-8 sm:p-10 relative border-t-4 border-[#0F2340]">
-            <Quote className="absolute top-6 left-6 w-10 h-10 text-[#0F2340]/10" />
+            className="bg-white rounded-2xl shadow-brand-lg p-8 sm:p-10 relative border-t-4 border-brand-yellow-400">
+            <Quote className="absolute top-6 left-6 w-10 h-10 text-brand-rose-300" />
             <div className="flex gap-1 mb-4 justify-center">
               {[...Array(t.rating)].map((_, i) => (
-                <Star key={i} className="w-5 h-5 text-[#D4A017] fill-[#D4A017]" />
+                <Star key={i} className="w-5 h-5 text-brand-yellow-500 fill-brand-yellow-400" />
               ))}
             </div>
-            <p className="text-[#2D2D2D] text-lg leading-relaxed text-center mb-6 italic">
+            <p className="text-brand-body text-lg leading-relaxed text-center mb-6 italic">
               &ldquo;{t.text}&rdquo;
             </p>
             <div className="flex items-center justify-center gap-4">
-              <div className="relative w-14 h-14 rounded-full overflow-hidden border-2 border-[#0F2340]">
+              <div className="relative w-14 h-14 rounded-full overflow-hidden border-2 border-brand-blue-600">
                 {t.imageUrl
                   ? <Image src={t.imageUrl} alt={t.name} fill className="object-cover" sizes="56px" />
-                  : <span className="absolute inset-0 flex items-center justify-center bg-[#1B3A6B] text-white font-bold">{initials(t.name)}</span>}
+                  : <span className="absolute inset-0 flex items-center justify-center bg-brand-blue-700 text-white font-bold">{initials(t.name)}</span>}
               </div>
               <div>
-                <p className="font-bold text-[#1A1A2E]">{t.name}</p>
-                <p className="text-[#8896B3] text-sm">{t.location}</p>
+                <p className="font-bold text-brand-ink">{t.name}</p>
+                <p className="text-brand-muted text-sm">{t.location}</p>
               </div>
             </div>
           </motion.div>
 
           <div className="flex items-center justify-center gap-4 mt-6">
-            <button onClick={prev}
-              className="w-10 h-10 rounded-full border-2 border-[#0F2340] flex items-center justify-center text-[#0F2340] hover:bg-[#0F2340] hover:text-white transition-all">
+            <button onClick={prev} aria-label="Previous testimonial"
+              className="w-10 h-10 rounded-full border-2 border-brand-blue-600 flex items-center justify-center text-brand-ink hover:bg-brand-blue-600 hover:text-white transition-all">
               <ChevronLeft className="w-5 h-5" />
             </button>
-            <div className="flex gap-2">
+            <div className="flex">
               {rows.map((_, i) => (
-                <button key={i} onClick={() => setCurrent(i)}
-                  className={`h-2 rounded-full transition-all ${i === safe ? 'bg-[#0F2340] w-6' : 'bg-[#D1DCF5] w-2'}`} />
+                <button key={i} onClick={() => setCurrent(i)} aria-label={`Show testimonial ${i + 1}`}
+                  className={`box-content p-2 bg-clip-content h-2 rounded-full transition-all ${i === safe ? 'bg-brand-blue-600 w-6' : 'bg-brand-blue-100 w-2'}`} />
               ))}
             </div>
-            <button onClick={next}
-              className="w-10 h-10 rounded-full border-2 border-[#0F2340] flex items-center justify-center text-[#0F2340] hover:bg-[#0F2340] hover:text-white transition-all">
+            <button onClick={next} aria-label="Next testimonial"
+              className="w-10 h-10 rounded-full border-2 border-brand-blue-600 flex items-center justify-center text-brand-ink hover:bg-brand-blue-600 hover:text-white transition-all">
               <ChevronRight className="w-5 h-5" />
             </button>
           </div>

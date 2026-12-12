@@ -41,10 +41,10 @@ export default function PaymentsManager() {
     <div className="space-y-6 max-w-4xl">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[#0F2340] flex items-center gap-2" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
+          <h1 className="text-2xl font-bold text-brand-ink flex items-center gap-2" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
             <Wallet className="w-6 h-6" /> Mobile Money Payments
           </h1>
-          <p className="text-sm text-[#8896B3]">
+          <p className="text-sm text-brand-muted">
             Patients see these numbers after booking and on the appointment tracker. They pay from their own phone and send you the transaction ID;
             the website never takes money itself. Check each payment in your MTN or Orange account before marking it paid.
           </p>
@@ -92,17 +92,17 @@ export default function PaymentsManager() {
 
       <Card title="Payments reported by patients" description="Patients who said they paid. Confirm the transaction in your Mobile Money account, then mark it paid.">
         {rows.length === 0 ? (
-          <p className="text-sm text-[#8896B3]">No payments waiting for confirmation.</p>
+          <p className="text-sm text-brand-muted">No payments waiting for confirmation.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead><tr className="text-left text-[#8896B3] border-b border-[#D1DCF5]">
+              <thead><tr className="text-left text-brand-muted border-b border-brand-blue-100">
                 <th className="py-2 pr-3">Reference</th><th className="py-2 pr-3">Patient</th><th className="py-2 pr-3">Visit</th>
                 <th className="py-2 pr-3">Method</th><th className="py-2 pr-3">Transaction ID</th><th className="py-2 pr-3 text-right">Amount</th><th />
               </tr></thead>
               <tbody>
                 {rows.map(r => (
-                  <tr key={r.id} className="border-b border-[#EBF0FB]">
+                  <tr key={r.id} className="border-b border-brand-blue-100">
                     <td className="py-2 pr-3 font-mono">{r.reference_number}</td>
                     <td className="py-2 pr-3">{r.patient_name}</td>
                     <td className="py-2 pr-3">{r.appointment_date}</td>

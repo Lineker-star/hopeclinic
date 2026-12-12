@@ -23,8 +23,8 @@ const DEFAULT: AboutContent = {
   ],
 };
 
-const inputCls  = 'w-full border border-[#D1DCF5] rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2340]/20 focus:border-[#0F2340]';
-const labelCls  = 'block text-xs font-semibold text-[#0F2340] mb-1';
+const inputCls  = 'w-full border border-brand-blue-100 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue-600/20 focus:border-brand-blue-600';
+const labelCls  = 'block text-xs font-semibold text-brand-ink mb-1';
 
 export default function AboutManager() {
   const [form,    setForm]    = useState<AboutContent>(DEFAULT);
@@ -64,7 +64,7 @@ export default function AboutManager() {
   const addStat    = () => { if (!newStatLabel.trim() || !newStatValue.trim()) return; setForm(f => ({ ...f, stats: [...f.stats, { label: newStatLabel.trim(), value: newStatValue.trim() }] })); setNewStatLabel(''); setNewStatValue(''); };
   const removeStat = (i: number) => setForm(f => ({ ...f, stats: f.stats.filter((_, idx) => idx !== i) }));
 
-  if (loading) return <div className="flex items-center justify-center py-20 text-[#8896B3]"><RefreshCw className="w-5 h-5 animate-spin mr-2" /><span>Loading…</span></div>;
+  if (loading) return <div className="flex items-center justify-center py-20 text-brand-muted"><RefreshCw className="w-5 h-5 animate-spin mr-2" /><span>Loading…</span></div>;
 
   return (
     <div className="max-w-3xl">
@@ -76,11 +76,11 @@ export default function AboutManager() {
 
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-[#0F2340]" style={{ fontFamily: 'Cormorant Garamond, serif' }}>About Page Manager</h1>
-          <p className="text-[#8896B3] text-sm">Edit the content shown on the public About page</p>
+          <h1 className="text-2xl font-bold text-brand-ink" style={{ fontFamily: 'Cormorant Garamond, serif' }}>About Page Manager</h1>
+          <p className="text-brand-muted text-sm">Edit the content shown on the public About page</p>
         </div>
         <button onClick={save} disabled={saving}
-          className="flex items-center gap-2 bg-[#0F2340] text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-[#1B3A6B] disabled:opacity-60 transition-colors">
+          className="flex items-center gap-2 bg-brand-blue-600 text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-brand-blue-700 disabled:opacity-60 transition-colors">
           {saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           {saving ? 'Saving…' : 'Save Changes'}
         </button>
@@ -89,35 +89,35 @@ export default function AboutManager() {
       <div className="space-y-6">
 
         {/* Mission */}
-        <div className="bg-white rounded-xl border border-[#D1DCF5] p-6">
-          <h2 className="font-bold text-[#0F2340] mb-4 text-base" style={{ fontFamily: 'Cormorant Garamond, serif' }}>Mission Statement</h2>
+        <div className="bg-white rounded-xl border border-brand-blue-100 p-6">
+          <h2 className="font-bold text-brand-ink mb-4 text-base" style={{ fontFamily: 'Cormorant Garamond, serif' }}>Mission Statement</h2>
           <label className={labelCls}>Mission</label>
           <textarea value={form.mission} onChange={e => setForm(f => ({ ...f, mission: e.target.value }))}
             rows={3} className={inputCls + ' resize-none'} />
         </div>
 
         {/* Our Story */}
-        <div className="bg-white rounded-xl border border-[#D1DCF5] p-6">
-          <h2 className="font-bold text-[#0F2340] mb-4 text-base" style={{ fontFamily: 'Cormorant Garamond, serif' }}>Our Story</h2>
+        <div className="bg-white rounded-xl border border-brand-blue-100 p-6">
+          <h2 className="font-bold text-brand-ink mb-4 text-base" style={{ fontFamily: 'Cormorant Garamond, serif' }}>Our Story</h2>
           <label className={labelCls}>Story Text</label>
           <textarea value={form.our_story} onChange={e => setForm(f => ({ ...f, our_story: e.target.value }))}
             rows={5} className={inputCls + ' resize-none'} />
         </div>
 
         {/* Vision */}
-        <div className="bg-white rounded-xl border border-[#D1DCF5] p-6">
-          <h2 className="font-bold text-[#0F2340] mb-4 text-base" style={{ fontFamily: 'Cormorant Garamond, serif' }}>Vision</h2>
+        <div className="bg-white rounded-xl border border-brand-blue-100 p-6">
+          <h2 className="font-bold text-brand-ink mb-4 text-base" style={{ fontFamily: 'Cormorant Garamond, serif' }}>Vision</h2>
           <label className={labelCls}>Vision Text</label>
           <textarea value={form.vision} onChange={e => setForm(f => ({ ...f, vision: e.target.value }))}
             rows={3} className={inputCls + ' resize-none'} />
         </div>
 
         {/* Core Values */}
-        <div className="bg-white rounded-xl border border-[#D1DCF5] p-6">
-          <h2 className="font-bold text-[#0F2340] mb-4 text-base" style={{ fontFamily: 'Cormorant Garamond, serif' }}>Core Values</h2>
+        <div className="bg-white rounded-xl border border-brand-blue-100 p-6">
+          <h2 className="font-bold text-brand-ink mb-4 text-base" style={{ fontFamily: 'Cormorant Garamond, serif' }}>Core Values</h2>
           <div className="flex flex-wrap gap-2 mb-4">
             {form.core_values.map((v, i) => (
-              <span key={i} className="flex items-center gap-1.5 bg-[#EBF0FB] text-[#0F2340] text-sm px-3 py-1 rounded-full font-medium">
+              <span key={i} className="flex items-center gap-1.5 bg-brand-blue-50 text-brand-ink text-sm px-3 py-1 rounded-full font-medium">
                 {v}
                 <button onClick={() => removeValue(i)} className="hover:text-red-500 transition-colors"><Trash2 className="w-3 h-3" /></button>
               </span>
@@ -126,22 +126,22 @@ export default function AboutManager() {
           <div className="flex gap-2">
             <input value={newVal} onChange={e => setNewVal(e.target.value)} onKeyDown={e => e.key === 'Enter' && addValue()}
               placeholder="Add a core value…" className={inputCls + ' flex-1'} />
-            <button onClick={addValue} className="flex items-center gap-1 bg-[#EBF0FB] text-[#0F2340] px-3 py-2 rounded-lg text-sm font-semibold hover:bg-[#D1DCF5]">
+            <button onClick={addValue} className="flex items-center gap-1 bg-brand-blue-50 text-brand-ink px-3 py-2 rounded-lg text-sm font-semibold hover:bg-brand-blue-100">
               <Plus className="w-4 h-4" /> Add
             </button>
           </div>
         </div>
 
         {/* Statistics */}
-        <div className="bg-white rounded-xl border border-[#D1DCF5] p-6">
-          <h2 className="font-bold text-[#0F2340] mb-4 text-base" style={{ fontFamily: 'Cormorant Garamond, serif' }}>Statistics</h2>
+        <div className="bg-white rounded-xl border border-brand-blue-100 p-6">
+          <h2 className="font-bold text-brand-ink mb-4 text-base" style={{ fontFamily: 'Cormorant Garamond, serif' }}>Statistics</h2>
           <div className="space-y-2 mb-4">
             {form.stats.map((s, i) => (
-              <div key={i} className="flex items-center gap-3 p-3 bg-[#F8FAFF] rounded-lg border border-[#D1DCF5]">
+              <div key={i} className="flex items-center gap-3 p-3 bg-surface-soft rounded-lg border border-brand-blue-100">
                 <input value={s.value} onChange={e => setForm(f => ({ ...f, stats: f.stats.map((x, idx) => idx === i ? { ...x, value: e.target.value } : x) }))}
-                  className="w-28 border border-[#D1DCF5] rounded px-2 py-1 text-sm font-bold text-[#D4A017]" />
+                  className="w-28 border border-brand-blue-100 rounded px-2 py-1 text-sm font-bold text-brand-blue-700" />
                 <input value={s.label} onChange={e => setForm(f => ({ ...f, stats: f.stats.map((x, idx) => idx === i ? { ...x, label: e.target.value } : x) }))}
-                  className="flex-1 border border-[#D1DCF5] rounded px-2 py-1 text-sm text-[#4A5568]" />
+                  className="flex-1 border border-brand-blue-100 rounded px-2 py-1 text-sm text-brand-body" />
                 <button onClick={() => removeStat(i)} className="text-red-400 hover:text-red-600 p-1"><Trash2 className="w-3.5 h-3.5" /></button>
               </div>
             ))}
@@ -150,14 +150,14 @@ export default function AboutManager() {
             <input value={newStatValue} onChange={e => setNewStatValue(e.target.value)} placeholder="Value (e.g. 68,791)" className={inputCls + ' w-32'} />
             <input value={newStatLabel} onChange={e => setNewStatLabel(e.target.value)} onKeyDown={e => e.key === 'Enter' && addStat()}
               placeholder="Label (e.g. Patients)" className={inputCls + ' flex-1'} />
-            <button onClick={addStat} className="flex items-center gap-1 bg-[#EBF0FB] text-[#0F2340] px-3 py-2 rounded-lg text-sm font-semibold hover:bg-[#D1DCF5] flex-shrink-0">
+            <button onClick={addStat} className="flex items-center gap-1 bg-brand-blue-50 text-brand-ink px-3 py-2 rounded-lg text-sm font-semibold hover:bg-brand-blue-100 flex-shrink-0">
               <Plus className="w-4 h-4" /> Add
             </button>
           </div>
         </div>
 
         <button onClick={save} disabled={saving}
-          className="w-full flex items-center justify-center gap-2 bg-[#0F2340] text-white py-3 rounded-xl font-semibold hover:bg-[#1B3A6B] disabled:opacity-60 transition-colors">
+          className="w-full flex items-center justify-center gap-2 bg-brand-blue-600 text-white py-3 rounded-xl font-semibold hover:bg-brand-blue-700 disabled:opacity-60 transition-colors">
           {saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           {saving ? 'Saving…' : 'Save All Changes'}
         </button>

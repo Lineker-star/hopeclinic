@@ -1,4 +1,5 @@
 'use client';
+import { BRAND } from '@/lib/brand';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import MobileMoneyBox from '@/components/booking/MobileMoneyBox';
@@ -105,7 +106,7 @@ export default function BookingPage() {
     (async () => {
       const [d, doc] = await Promise.all([fetchList<Record<string, unknown>>('departments'), fetchList<Record<string, unknown>>('doctors')]);
       const liveDepts = (d ?? []).filter(r => r.is_active !== false).map(r => ({
-        id: String(r.id), slug: String(r.slug ?? r.id), name: String(r.name ?? ''), description: String(r.description ?? ''), color: String(r.color ?? '#0F2340'),
+        id: String(r.id), slug: String(r.slug ?? r.id), name: String(r.name ?? ''), description: String(r.description ?? ''), color: String(r.color ?? BRAND.blue600),
         nameFr: trFr(r.name_translations) ?? DEPARTMENTS_FR[String(r.slug)]?.name, descriptionFr: trFr(r.description_translations) ?? DEPARTMENTS_FR[String(r.slug)]?.description,
       }));
       if (liveDepts.length) setDepts(liveDepts);
@@ -142,7 +143,7 @@ export default function BookingPage() {
         id: `campaign:${campaign.campaign_id}`, slug: `campaign:${campaign.campaign_id}`,
         name: `${campaign.title} ${campaign.title_accent} (${campaign.subtitle.split('·').pop()?.trim()})`,
         description: `${campaign.highlight} ${campaign.highlight_accent} · ${t.specialties(campaign.services.length)}`,
-        color: '#1027C9', isCampaign: true,
+        color: BRAND.blue600, isCampaign: true,
       }, ...depts]
     : depts, [campaignLive, campaign, depts, t]);
 
@@ -273,20 +274,20 @@ export default function BookingPage() {
   /* ── Success ── */
   if (reference) {
     return (
-      <div className={`min-h-screen bg-[#F8FAFF] flex items-center justify-center py-12 px-4 ${lang === 'fr' ? 'notranslate' : ''}`} translate={lang === 'fr' ? 'no' : undefined}>
-        <div className="bg-white rounded-2xl shadow-xl p-8 sm:p-10 max-w-md w-full text-center border border-[#D1DCF5]">
+      <div className={`min-h-screen bg-surface-soft flex items-center justify-center py-12 px-4 ${lang === 'fr' ? 'notranslate' : ''}`} translate={lang === 'fr' ? 'no' : undefined}>
+        <div className="bg-white rounded-2xl shadow-xl p-8 sm:p-10 max-w-md w-full text-center border border-brand-blue-100">
           <div className="w-20 h-20 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-5">
             <CheckCircle className="w-10 h-10 text-green-600" />
           </div>
-          <h1 className="text-3xl font-bold text-[#0F2340] mb-2" style={{ fontFamily: 'Cormorant Garamond, serif' }}>{t.received}</h1>
-          <p className="text-[#4A5568] mb-5 text-sm">
+          <h1 className="text-3xl font-bold text-brand-ink mb-2" style={{ fontFamily: 'Cormorant Garamond, serif' }}>{t.received}</h1>
+          <p className="text-brand-body mb-5 text-sm">
             {duplicate
               ? <>{t.dup}</>
               : null}
             {t.confirmBy1}<strong>{selected.email}</strong>{t.confirmBy2}
           </p>
-          <div className="bg-[#0F2340] text-white rounded-xl p-4 mb-5">
-            <p className="text-xs uppercase tracking-widest text-[#D4A017]">{t.refLabel}</p>
+          <div className="bg-brand-blue-700 text-white rounded-xl p-4 mb-5">
+            <p className="text-xs uppercase tracking-widest text-brand-yellow-300">{t.refLabel}</p>
             <div className="flex items-center justify-center gap-2 mt-1">
               <span className="text-2xl font-black tracking-wider tabular-nums">{reference}</span>
               <button onClick={() => { navigator.clipboard?.writeText(reference); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
@@ -294,12 +295,12 @@ export default function BookingPage() {
                 <Copy className="w-4 h-4" />
               </button>
             </div>
-            {copied && <p className="text-xs text-[#D4A017] mt-1">{t.copied}</p>}
+            {copied && <p className="text-xs text-brand-yellow-300 mt-1">{t.copied}</p>}
           </div>
-          <div className="bg-[#F8FAFF] rounded-xl p-4 text-left space-y-1.5 mb-6 text-sm">
-            {selectedDept && <p><span className="text-[#8896B3]">{t.lService} :</span> <strong>{deptName(selectedDept)}</strong></p>}
-            <p><span className="text-[#8896B3]">{t.lDoctor} :</span> <strong>{doctorLabel}</strong></p>
-            <p><span className="text-[#8896B3]">{t.lDate} :</span> <strong>{prettyDate(selected.date)} · {selected.time}</strong></p>
+          <div className="bg-surface-soft rounded-xl p-4 text-left space-y-1.5 mb-6 text-sm">
+            {selectedDept && <p><span className="text-brand-muted">{t.lService} :</span> <strong>{deptName(selectedDept)}</strong></p>}
+            <p><span className="text-brand-muted">{t.lDoctor} :</span> <strong>{doctorLabel}</strong></p>
+            <p><span className="text-brand-muted">{t.lDate} :</span> <strong>{prettyDate(selected.date)} · {selected.time}</strong></p>
           </div>
           <div className="mb-5 space-y-3">
             <NotifyMe lang={lang} reference={reference} email={selected.email} date={selected.date} time={selected.time} label={selectedDept ? deptName(selectedDept) : doctorLabel} />
@@ -307,24 +308,24 @@ export default function BookingPage() {
           </div>
           <div className="flex flex-wrap justify-center gap-2 mb-4">
             <a href={googleCalendarUrl(calEvent)} target="_blank" rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 border border-[#D1DCF5] px-3 py-2 rounded-lg text-xs font-semibold text-[#0F2340] hover:border-[#0F2340]">
+              className="inline-flex items-center gap-1.5 border border-brand-blue-100 px-3 py-2 rounded-lg text-xs font-semibold text-brand-ink hover:border-brand-blue-600">
               <CalendarPlus className="w-4 h-4" /> {lang === 'fr' ? 'Google Agenda' : 'Google Calendar'}
             </a>
             <button onClick={() => downloadIcs(calEvent)}
-              className="inline-flex items-center gap-1.5 border border-[#D1DCF5] px-3 py-2 rounded-lg text-xs font-semibold text-[#0F2340] hover:border-[#0F2340]">
+              className="inline-flex items-center gap-1.5 border border-brand-blue-100 px-3 py-2 rounded-lg text-xs font-semibold text-brand-ink hover:border-brand-blue-600">
               <Download className="w-4 h-4" /> Apple / Outlook
             </button>
             <a href={waHref(info.whatsapp, t.waMsg(reference, selected.date, selected.time))}
               target="_blank" rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 bg-[#25D366] text-white px-3 py-2 rounded-lg text-xs font-semibold hover:bg-[#1eb957]">
+              className="inline-flex items-center gap-1.5 bg-success text-success-ink px-3 py-2 rounded-lg text-xs font-semibold hover:brightness-105">
               <MessageCircle className="w-4 h-4" /> {t.waUs}
             </a>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <Link href={`${lp}/dashboard?ref=${encodeURIComponent(reference)}`} className="border-2 border-[#0F2340] text-[#0F2340] py-2.5 rounded-xl text-sm font-semibold hover:bg-[#EBF0FB] transition-colors text-center">
+            <Link href={`${lp}/dashboard?ref=${encodeURIComponent(reference)}`} className="border-2 border-brand-blue-600 text-brand-ink py-2.5 rounded-xl text-sm font-semibold hover:bg-brand-blue-50 transition-colors text-center">
               {t.track}
             </Link>
-            <button onClick={reset} className="bg-[#0F2340] text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-[#1B3A6B] transition-colors">
+            <button onClick={reset} className="bg-brand-blue-600 text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-brand-blue-700 transition-colors">
               {t.another}
             </button>
           </div>
@@ -334,13 +335,13 @@ export default function BookingPage() {
   }
 
   return (
-    <div className={`bg-[#F8FAFF] min-h-screen ${lang === 'fr' ? 'notranslate' : ''}`} translate={lang === 'fr' ? 'no' : undefined}>
+    <div className={`bg-surface-soft min-h-screen ${lang === 'fr' ? 'notranslate' : ''}`} translate={lang === 'fr' ? 'no' : undefined}>
       <div className="page-hero relative py-14 bg-cover bg-center" style={{ backgroundImage: "url('/images/site/page-booking.webp')" }}>
-        <div className="absolute inset-0 bg-[#0F2340]/85" />
+        <div className="absolute inset-0 hero-overlay" />
         <div className="relative text-center text-white px-4">
-          <span className="text-[#D4A017] font-semibold text-sm uppercase tracking-widest">{t.kicker}</span>
+          <span className="brand-kicker">{t.kicker}</span>
           <h1 className="text-3xl sm:text-4xl font-bold mt-1" style={{ fontFamily: 'Cormorant Garamond, serif' }}>{t.title}</h1>
-          <p className="text-white/75 text-sm mt-1">{t.sub}</p>
+          <p className="text-brand-blue-50 text-sm mt-1">{t.sub}</p>
         </div>
       </div>
 
@@ -350,37 +351,37 @@ export default function BookingPage() {
             <li key={n} className={`flex items-start ${i < steps.length - 1 ? 'flex-1' : ''}`}>
               <div className="flex flex-col items-center w-16 sm:w-24 shrink-0">
                 <div aria-current={n === step ? 'step' : undefined} className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${
-                  n < step ? 'bg-green-500 text-white' : n === step ? 'bg-[#0F2340] text-white ring-4 ring-[#D4A017]/30' : 'bg-white border-2 border-[#D1DCF5] text-[#8896B3]'
+                  n < step ? 'bg-green-500 text-white' : n === step ? 'bg-brand-blue-600 text-white ring-4 ring-brand-yellow-400' : 'bg-white border-2 border-brand-blue-100 text-brand-muted'
                 }`}>
                   {n < step ? <CheckCircle className="w-5 h-5" /> : <Icon className="w-5 h-5" />}
                 </div>
-                <span className={`text-[11px] sm:text-xs mt-1 font-medium text-center leading-tight ${n === step ? 'text-[#0F2340]' : 'text-[#8896B3]'}`}>{label}</span>
+                <span className={`text-[11px] sm:text-xs mt-1 font-medium text-center leading-tight ${n === step ? 'text-brand-ink' : 'text-brand-muted'}`}>{label}</span>
               </div>
-              {i < steps.length - 1 && <div aria-hidden="true" className={`h-0.5 flex-1 min-w-2 mt-5 -mx-2 sm:-mx-4 transition-all ${n < step ? 'bg-green-500' : 'bg-[#D1DCF5]'}`} />}
+              {i < steps.length - 1 && <div aria-hidden="true" className={`h-0.5 flex-1 min-w-2 mt-5 -mx-2 sm:-mx-4 transition-all ${n < step ? 'bg-green-500' : 'bg-brand-blue-100'}`} />}
             </li>
           ))}
         </ol>
 
-        <div className="relative bg-white rounded-2xl shadow-md p-6 sm:p-8 border border-[#D1DCF5]">
+        <div className="relative bg-white rounded-2xl shadow-md p-6 sm:p-8 border border-brand-blue-100">
           {step === 1 && (
             <div>
-              <h2 className="text-xl font-bold text-[#0F2340] mb-4" style={{ fontFamily: 'Cormorant Garamond, serif' }}>{t.need}</h2>
+              <h2 className="text-xl font-bold text-brand-ink mb-4" style={{ fontFamily: 'Cormorant Garamond, serif' }}>{t.need}</h2>
               <div className="grid sm:grid-cols-2 gap-3">
                 {deptOptions.map(dept => {
                   const active = selected.department === dept.slug || selected.department === dept.id;
                   return (
                     <button key={dept.id} onClick={() => setSelected(s => ({ ...s, department: dept.slug, doctor: '' }))}
-                      className={`flex items-center gap-3 p-4 rounded-xl border-2 text-left transition-all ${dept.isCampaign ? 'sm:col-span-2 bg-gradient-to-r from-[#1027C9]/5 to-[#F5C842]/10' : ''} ${
-                        active ? 'border-[#0F2340] bg-[#0F2340]/5' : dept.isCampaign ? 'border-[#1027C9]/40 hover:border-[#1027C9]' : 'border-[#D1DCF5] hover:border-[#0F2340]/50'
+                      className={`flex items-center gap-3 p-4 rounded-xl border-2 text-left transition-all ${dept.isCampaign ? 'sm:col-span-2 bg-gradient-to-r from-brand-blue-700/5 to-brand-yellow-400/10' : ''} ${
+                        active ? 'border-brand-blue-600 bg-brand-blue-600/5' : dept.isCampaign ? 'border-brand-blue-600/40 hover:border-brand-blue-600' : 'border-brand-blue-100 hover:border-brand-blue-600/50'
                       }`}>
                       <span className="w-10 h-10 rounded-lg flex-shrink-0 flex items-center justify-center" style={{ backgroundColor: `${dept.color}1A`, color: dept.color }}>
                         {dept.isCampaign ? <Sparkles className="w-5 h-5" /> : <Heart className="w-5 h-5" />}
                       </span>
                       <span className="min-w-0">
-                        <span className={`block font-semibold text-sm ${active ? 'text-[#0F2340]' : 'text-[#1A1A2E]'}`}>{deptName(dept)}</span>
-                        <span className="block text-[#8896B3] text-xs line-clamp-1">{deptDesc(dept)}</span>
+                        <span className={`block font-semibold text-sm ${active ? 'text-brand-ink' : 'text-brand-ink'}`}>{deptName(dept)}</span>
+                        <span className="block text-brand-muted text-xs line-clamp-1">{deptDesc(dept)}</span>
                       </span>
-                      {active && <CheckCircle className="w-5 h-5 text-[#0F2340] ml-auto flex-shrink-0" />}
+                      {active && <CheckCircle className="w-5 h-5 text-brand-ink ml-auto flex-shrink-0" />}
                     </button>
                   );
                 })}
@@ -390,29 +391,29 @@ export default function BookingPage() {
 
           {step === 2 && (
             <div>
-              <h2 className="text-xl font-bold text-[#0F2340] mb-4" style={{ fontFamily: 'Cormorant Garamond, serif' }}>{t.chooseDoctor}</h2>
+              <h2 className="text-xl font-bold text-brand-ink mb-4" style={{ fontFamily: 'Cormorant Garamond, serif' }}>{t.chooseDoctor}</h2>
               <div className="grid sm:grid-cols-2 gap-4">
                 <button onClick={() => setSelected(s => ({ ...s, doctor: ANY_DOCTOR }))}
-                  className={`flex items-center gap-3 p-4 rounded-xl border-2 text-left transition-all ${selected.doctor === ANY_DOCTOR ? 'border-[#0F2340] bg-[#0F2340]/5' : 'border-[#D1DCF5] hover:border-[#0F2340]/50'}`}>
-                  <span className="w-14 h-14 rounded-full bg-[#EBF0FB] flex items-center justify-center flex-shrink-0"><User className="w-6 h-6 text-[#0F2340]" /></span>
+                  className={`flex items-center gap-3 p-4 rounded-xl border-2 text-left transition-all ${selected.doctor === ANY_DOCTOR ? 'border-brand-blue-600 bg-brand-blue-600/5' : 'border-brand-blue-100 hover:border-brand-blue-600/50'}`}>
+                  <span className="w-14 h-14 rounded-full bg-brand-blue-50 flex items-center justify-center flex-shrink-0"><User className="w-6 h-6 text-brand-ink" /></span>
                   <span>
-                    <span className="block font-semibold text-sm text-[#1A1A2E]">{t.any}</span>
-                    <span className="block text-xs text-[#8896B3]">{t.fastest}</span>
+                    <span className="block font-semibold text-sm text-brand-ink">{t.any}</span>
+                    <span className="block text-xs text-brand-muted">{t.fastest}</span>
                   </span>
-                  {selected.doctor === ANY_DOCTOR && <CheckCircle className="w-5 h-5 text-[#0F2340] ml-auto" />}
+                  {selected.doctor === ANY_DOCTOR && <CheckCircle className="w-5 h-5 text-brand-ink ml-auto" />}
                 </button>
                 {filteredDoctors.map(doctor => (
                   <button key={doctor.id} onClick={() => setSelected(s => ({ ...s, doctor: doctor.id }))}
-                    className={`flex items-center gap-3 p-4 rounded-xl border-2 text-left transition-all ${selected.doctor === doctor.id ? 'border-[#0F2340] bg-[#0F2340]/5' : 'border-[#D1DCF5] hover:border-[#0F2340]/50'}`}>
-                    <span className="relative w-14 h-14 rounded-full overflow-hidden flex-shrink-0 bg-[#1B3A6B] flex items-center justify-center text-white font-bold">
+                    className={`flex items-center gap-3 p-4 rounded-xl border-2 text-left transition-all ${selected.doctor === doctor.id ? 'border-brand-blue-600 bg-brand-blue-600/5' : 'border-brand-blue-100 hover:border-brand-blue-600/50'}`}>
+                    <span className="relative w-14 h-14 rounded-full overflow-hidden flex-shrink-0 bg-brand-blue-700 flex items-center justify-center text-white font-bold">
                       {doctor.imageUrl ? <Image src={doctor.imageUrl} alt={doctor.name} fill className="object-cover object-top" sizes="56px" /> : initials(doctor.name)}
                     </span>
                     <span className="flex-1 min-w-0">
-                      <span className="block font-semibold text-sm text-[#1A1A2E]">{doctor.titlePrefix} {doctor.name}</span>
-                      <span className="block text-[#8896B3] text-xs truncate">{docSpec(doctor)}</span>
-                      {doctor.experience > 0 && <span className="block text-[#8896B3] text-xs">{t.yearsExp(doctor.experience)}</span>}
+                      <span className="block font-semibold text-sm text-brand-ink">{doctor.titlePrefix} {doctor.name}</span>
+                      <span className="block text-brand-muted text-xs truncate">{docSpec(doctor)}</span>
+                      {doctor.experience > 0 && <span className="block text-brand-muted text-xs">{t.yearsExp(doctor.experience)}</span>}
                     </span>
-                    {selected.doctor === doctor.id && <CheckCircle className="w-5 h-5 text-[#0F2340] flex-shrink-0" />}
+                    {selected.doctor === doctor.id && <CheckCircle className="w-5 h-5 text-brand-ink flex-shrink-0" />}
                   </button>
                 ))}
               </div>
@@ -421,17 +422,17 @@ export default function BookingPage() {
 
           {step === 3 && (
             <div>
-              <h2 className="text-xl font-bold text-[#0F2340] mb-4" style={{ fontFamily: 'Cormorant Garamond, serif' }}>{t.selectDT}</h2>
+              <h2 className="text-xl font-bold text-brand-ink mb-4" style={{ fontFamily: 'Cormorant Garamond, serif' }}>{t.selectDT}</h2>
               <div className="mb-6">
-                <label htmlFor="bk-date" className="block text-sm font-medium text-[#2D2D2D] mb-2">{t.dateLbl}</label>
+                <label htmlFor="bk-date" className="block text-sm font-medium text-brand-body mb-2">{t.dateLbl}</label>
                 <input id="bk-date" type="date" min={minDate} max={maxDate} value={selected.date}
                   onChange={e => { setError(''); setSelected(s => ({ ...s, date: e.target.value })); }}
-                  className="w-full sm:w-64 border border-[#D1DCF5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2340]/20 focus:border-[#0F2340] bg-white" />
+                  className="w-full sm:w-64 border border-brand-blue-100 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue-600/20 focus:border-brand-blue-600 bg-white" />
                 {selectedDept?.isCampaign && (
-                  <p className="mt-2 text-xs text-[#1027C9] flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5" /> {t.campaignDays(prettyDate(campaign.start_date), prettyDate(campaign.end_date))}</p>
+                  <p className="mt-2 text-xs text-brand-blue-700 flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5" /> {t.campaignDays(prettyDate(campaign.start_date), prettyDate(campaign.end_date))}</p>
                 )}
                 {dateErr && (
-                  <p className="mt-2 text-sm text-[#C8102E] flex items-center gap-1.5"><AlertTriangle className="w-4 h-4" /> {dateErr}{isSunday ? t.emergCall(info.emergency_phone) : ''}</p>
+                  <p className="mt-2 text-sm text-brand-red-500 flex items-center gap-1.5"><AlertTriangle className="w-4 h-4" /> {dateErr}{isSunday ? t.emergCall(info.emergency_phone) : ''}</p>
                 )}
                 {doctorUnavailable && !dateErr && (
                   <p className="mt-2 text-sm text-amber-700 flex items-center gap-1.5"><AlertTriangle className="w-4 h-4" /> {t.usuallyConsults(doctorLabel, selectedDoctor?.availableDays.join(', ') ?? '')}</p>
@@ -440,8 +441,8 @@ export default function BookingPage() {
               {selected.date && !dateErr && (
                 <div>
                   <div className="flex items-center justify-between mb-3 gap-2">
-                    <p className="text-sm font-medium text-[#2D2D2D]">{t.timeSlot}</p>
-                    <span className="text-xs text-[#8896B3] flex items-center gap-1.5">
+                    <p className="text-sm font-medium text-brand-body">{t.timeSlot}</p>
+                    <span className="text-xs text-brand-muted flex items-center gap-1.5">
                       {slotsLoading ? <><Loader2 className="w-3.5 h-3.5 animate-spin" /> {t.checking}</> : t.slotsAvail(openSlots)}
                     </span>
                   </div>
@@ -455,11 +456,11 @@ export default function BookingPage() {
                           title={!sl.available ? label : undefined}
                           className={`flex flex-col items-center justify-center px-3 py-2 rounded-lg border text-sm font-medium transition-all ${
                             !sl.available ? 'bg-gray-50 border-gray-200 text-gray-400 cursor-not-allowed line-through decoration-gray-300'
-                              : active ? 'bg-[#0F2340] border-[#0F2340] text-white'
-                                : 'bg-white border-[#D1DCF5] text-[#2D2D2D] hover:border-[#0F2340] hover:text-[#0F2340]'
+                              : active ? 'bg-brand-blue-600 border-brand-blue-600 text-white'
+                                : 'bg-white border-brand-blue-100 text-brand-body hover:border-brand-blue-600 hover:text-brand-ink'
                           }`}>
                           <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" />{sl.time}</span>
-                          {label && <span className={`text-[10px] leading-tight no-underline ${active ? 'text-[#D4A017]' : sl.available ? 'text-amber-600' : 'text-gray-400'}`}>{label}</span>}
+                          {label && <span className={`text-[10px] leading-tight no-underline ${active ? 'text-white' : sl.available ? 'text-amber-600' : 'text-gray-400'}`}>{label}</span>}
                         </button>
                       );
                     })}
@@ -469,43 +470,43 @@ export default function BookingPage() {
                   )}
                 </div>
               )}
-              {!selected.date && <p className="text-sm text-[#8896B3]">{t.chooseDate}</p>}
+              {!selected.date && <p className="text-sm text-brand-muted">{t.chooseDate}</p>}
             </div>
           )}
 
           {step === 4 && (
             <div>
-              <h2 className="text-xl font-bold text-[#0F2340] mb-4" style={{ fontFamily: 'Cormorant Garamond, serif' }}>{t.details}</h2>
+              <h2 className="text-xl font-bold text-brand-ink mb-4" style={{ fontFamily: 'Cormorant Garamond, serif' }}>{t.details}</h2>
               <div className="space-y-4">
                 <div aria-hidden className="absolute -left-[9999px] w-px h-px overflow-hidden">
                   <label>Website <input tabIndex={-1} autoComplete="off" value={website} onChange={e => setWebsite(e.target.value)} /></label>
                 </div>
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
-                    <label htmlFor="bk-name" className="block text-sm font-medium text-[#2D2D2D] mb-1.5">{t.fullName}</label>
+                    <label htmlFor="bk-name" className="block text-sm font-medium text-brand-body mb-1.5">{t.fullName}</label>
                     <input id="bk-name" type="text" autoComplete="name" value={selected.name} onChange={e => setSelected(s => ({ ...s, name: e.target.value }))} placeholder={t.fullNamePh}
-                      className="w-full border border-[#D1DCF5] rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2340]/20 focus:border-[#0F2340]" />
+                      className="w-full border border-brand-blue-100 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue-600/20 focus:border-brand-blue-600" />
                   </div>
                   <div>
-                    <label htmlFor="bk-email" className="block text-sm font-medium text-[#2D2D2D] mb-1.5">{t.emailLbl}</label>
+                    <label htmlFor="bk-email" className="block text-sm font-medium text-brand-body mb-1.5">{t.emailLbl}</label>
                     <input id="bk-email" type="email" autoComplete="email" value={selected.email} onChange={e => setSelected(s => ({ ...s, email: e.target.value }))} placeholder={t.emailPh}
-                      className={`w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2340]/20 focus:border-[#0F2340] ${selected.email && !emailOk ? 'border-[#C8102E]' : 'border-[#D1DCF5]'}`} />
-                    {selected.email && !emailOk && <p className="text-xs text-[#C8102E] mt-1">{t.emailBad}</p>}
+                      className={`w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue-600/20 focus:border-brand-blue-600 ${selected.email && !emailOk ? 'border-brand-red-500' : 'border-brand-blue-100'}`} />
+                    {selected.email && !emailOk && <p className="text-xs text-brand-red-500 mt-1">{t.emailBad}</p>}
                   </div>
                 </div>
                 <div>
-                  <label htmlFor="bk-phone" className="block text-sm font-medium text-[#2D2D2D] mb-1.5">{t.phoneLbl}</label>
+                  <label htmlFor="bk-phone" className="block text-sm font-medium text-brand-body mb-1.5">{t.phoneLbl}</label>
                   <input id="bk-phone" type="tel" autoComplete="tel" value={selected.phone} onChange={e => setSelected(s => ({ ...s, phone: e.target.value }))} placeholder="+237 6XX XX XX XX"
-                    className={`w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2340]/20 focus:border-[#0F2340] ${phoneOk ? 'border-[#D1DCF5]' : 'border-[#C8102E]'}`} />
+                    className={`w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue-600/20 focus:border-brand-blue-600 ${phoneOk ? 'border-brand-blue-100' : 'border-brand-red-500'}`} />
                   {phoneOk
-                    ? <p className="text-xs text-[#8896B3] mt-1">{t.phoneHint}</p>
-                    : <p className="text-xs text-[#C8102E] mt-1">{t.phoneBad}</p>}
+                    ? <p className="text-xs text-brand-muted mt-1">{t.phoneHint}</p>
+                    : <p className="text-xs text-brand-red-500 mt-1">{t.phoneBad}</p>}
                 </div>
                 <div>
-                  <label htmlFor="bk-reason" className="block text-sm font-medium text-[#2D2D2D] mb-1.5">{t.reasonLbl}</label>
+                  <label htmlFor="bk-reason" className="block text-sm font-medium text-brand-body mb-1.5">{t.reasonLbl}</label>
                   <textarea id="bk-reason" rows={4} value={selected.reason} onChange={e => setSelected(s => ({ ...s, reason: e.target.value }))}
                     placeholder={t.reasonPh}
-                    className="w-full border border-[#D1DCF5] rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2340]/20 focus:border-[#0F2340] resize-none" />
+                    className="w-full border border-brand-blue-100 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue-600/20 focus:border-brand-blue-600 resize-none" />
                 </div>
               </div>
             </div>
@@ -513,8 +514,8 @@ export default function BookingPage() {
 
           {step === 5 && (
             <div>
-              <h2 className="text-xl font-bold text-[#0F2340] mb-4" style={{ fontFamily: 'Cormorant Garamond, serif' }}>{t.confirmTitle}</h2>
-              <dl className="bg-[#F8FAFF] rounded-xl p-6 space-y-3 text-sm mb-6">
+              <h2 className="text-xl font-bold text-brand-ink mb-4" style={{ fontFamily: 'Cormorant Garamond, serif' }}>{t.confirmTitle}</h2>
+              <dl className="bg-surface-soft rounded-xl p-6 space-y-3 text-sm mb-6">
                 {([
                   [t.lService, deptName(selectedDept)],
                   [t.lDoctor, doctorLabel],
@@ -524,9 +525,9 @@ export default function BookingPage() {
                   [t.lContact, [selected.email, selected.phone].filter(Boolean).join(' · ')],
                   [t.lReason, selected.reason],
                 ] as [string, string | undefined][]).filter(([, v]) => v).map(([k, v]) => (
-                  <div key={k} className="flex justify-between gap-4 border-b border-[#D1DCF5] last:border-0 pb-3 last:pb-0">
-                    <dt className="text-[#8896B3]">{k}</dt>
-                    <dd className="font-semibold text-[#1A1A2E] text-right max-w-[65%] break-words">{v}</dd>
+                  <div key={k} className="flex justify-between gap-4 border-b border-brand-blue-100 last:border-0 pb-3 last:pb-0">
+                    <dt className="text-brand-muted">{k}</dt>
+                    <dd className="font-semibold text-brand-ink text-right max-w-[65%] break-words">{v}</dd>
                   </div>
                 ))}
               </dl>
@@ -537,18 +538,18 @@ export default function BookingPage() {
                   <p className="text-amber-800/90 mt-1">{t.offline2}</p>
                   <div className="flex flex-wrap gap-2 mt-3">
                     <a href={waHref(info.whatsapp, summaryText)} target="_blank" rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 bg-[#25D366] text-white px-4 py-2 rounded-lg font-semibold hover:bg-[#1eb957]">
+                      className="inline-flex items-center gap-2 bg-success text-success-ink px-4 py-2 rounded-lg font-semibold hover:brightness-105">
                       <MessageCircle className="w-4 h-4" /> {t.sendWa}
                     </a>
                     <a href={telHref(info.phones[1]?.number ?? info.emergency_phone)}
-                      className="inline-flex items-center gap-2 bg-[#0F2340] text-white px-4 py-2 rounded-lg font-semibold hover:bg-[#1B3A6B]">
+                      className="inline-flex items-center gap-2 bg-brand-blue-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-brand-blue-700">
                       <Phone className="w-4 h-4" /> {t.call} {info.phones[1]?.number ?? info.emergency_phone}
                     </a>
                   </div>
                 </div>
               )}
 
-              <p className="text-[#8896B3] text-xs">
+              <p className="text-brand-muted text-xs">
                 {t.policy}
               </p>
             </div>
@@ -560,16 +561,16 @@ export default function BookingPage() {
             </div>
           )}
 
-          <div className="flex justify-between mt-8 pt-6 border-t border-[#D1DCF5]">
+          <div className="flex justify-between mt-8 pt-6 border-t border-brand-blue-100">
             {step > 1 ? (
-              <button onClick={() => setStep(s => s - 1)} className="flex items-center gap-2 text-[#4A5568] border border-[#D1DCF5] px-5 py-2.5 rounded-xl text-sm font-semibold hover:border-[#0F2340] hover:text-[#0F2340] transition-all">
+              <button onClick={() => setStep(s => s - 1)} className="flex items-center gap-2 text-brand-body border border-brand-blue-100 px-5 py-2.5 rounded-xl text-sm font-semibold hover:border-brand-blue-600 hover:text-brand-ink transition-all">
                 <ArrowLeft className="w-4 h-4" /> {t.back}
               </button>
             ) : <div />}
 
             {step < 5 ? (
               <button onClick={() => setStep(s => s + 1)} disabled={!canNext}
-                className="flex items-center gap-2 bg-[#0F2340] text-white px-6 py-2.5 rounded-xl text-sm font-semibold hover:bg-[#1B3A6B] transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                className="flex items-center gap-2 bg-brand-blue-600 text-white px-6 py-2.5 rounded-xl text-sm font-semibold hover:bg-brand-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
                 {t.next} <ArrowRight className="w-4 h-4" />
               </button>
             ) : (
@@ -582,10 +583,10 @@ export default function BookingPage() {
           </div>
         </div>
 
-        <p className="mt-4 text-center text-sm text-[#8896B3]">
+        <p className="mt-4 text-center text-sm text-brand-muted">
           {t.already}{' '}
-          <Link href={`${lp}/dashboard`} className="text-[#0F2340] font-semibold hover:underline">{t.trackLink}</Link>
-          {' '}· {t.emergency} <a href={telHref(info.emergency_phone)} className="text-[#C8102E] font-semibold">{info.emergency_phone}</a>
+          <Link href={`${lp}/dashboard`} className="text-brand-ink font-semibold hover:underline">{t.trackLink}</Link>
+          {' '}· {t.emergency} <a href={telHref(info.emergency_phone)} className="text-brand-red-500 font-semibold">{info.emergency_phone}</a>
         </p>
       </div>
     </div>

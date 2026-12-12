@@ -107,53 +107,53 @@ export default function ContactManager() {
         </div>
       )}
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-[#0F2340]" style={{ fontFamily: 'Cormorant Garamond, serif' }}>Contact Messages</h1>
-        <p className="text-[#8896B3] text-sm">{unread} unread · {unreplied} awaiting reply · {messages.length} total</p>
+        <h1 className="text-2xl font-bold text-brand-ink" style={{ fontFamily: 'Cormorant Garamond, serif' }}>Contact Messages</h1>
+        <p className="text-brand-muted text-sm">{unread} unread · {unreplied} awaiting reply · {messages.length} total</p>
       </div>
 
       {/* Filters & search */}
       <div className="flex flex-wrap items-center gap-2 mb-5">
         {[['ALL', `All (${messages.length})`], ['UNREAD', `Unread (${unread})`], ['UNREPLIED', `Unreplied (${unreplied})`], ['REPLIED', 'Replied'], ['NEWSLETTER', 'Newsletter']].map(([val, label]) => (
           <button key={val} onClick={() => setFilter(val)}
-            className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${filter === val ? 'bg-[#0F2340] text-white' : 'bg-white text-[#4A5568] border border-[#D1DCF5] hover:border-[#0F2340]'}`}>
+            className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${filter === val ? 'bg-brand-blue-600 text-white' : 'bg-white text-brand-body border border-brand-blue-100 hover:border-brand-blue-600'}`}>
             {label}
           </button>
         ))}
         <div className="relative flex-1 min-w-[200px] max-w-xs">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8896B3]" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-muted" />
           <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search messages…"
-            className="w-full pl-9 pr-4 py-2 border border-[#D1DCF5] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2340]/20 focus:border-[#0F2340]" />
+            className="w-full pl-9 pr-4 py-2 border border-brand-blue-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue-600/20 focus:border-brand-blue-600" />
         </div>
       </div>
 
       <div className="grid lg:grid-cols-5 gap-6">
         {/* Message list */}
-        <div className="lg:col-span-2 bg-white rounded-xl shadow-sm border border-[#D1DCF5] overflow-hidden">
+        <div className="lg:col-span-2 bg-white rounded-xl shadow-sm border border-brand-blue-100 overflow-hidden">
           {loading ? (
-            <div className="p-12 text-center text-[#8896B3]"><RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 opacity-40" /></div>
+            <div className="p-12 text-center text-brand-muted"><RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 opacity-40" /></div>
           ) : filtered.length === 0 ? (
-            <div className="p-10 text-center text-[#8896B3] text-sm">No messages match your filter.</div>
+            <div className="p-10 text-center text-brand-muted text-sm">No messages match your filter.</div>
           ) : (
-            <div className="divide-y divide-[#F0F4FF]">
+            <div className="divide-y divide-brand-blue-100">
               {filtered.map(msg => (
                 <div key={msg.id} onClick={() => openMessage(msg)}
-                  className={`flex items-start gap-3 px-4 py-4 cursor-pointer transition-colors ${selected?.id === msg.id ? 'bg-[#EBF0FB]' : msg.is_read ? 'hover:bg-[#FAFBFF]' : 'bg-amber-50/40 hover:bg-amber-50'}`}>
-                  <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 ${!msg.is_read ? 'bg-[#0F2340]' : 'bg-[#F0F4FF]'}`}>
-                    {msg.is_read ? <MailOpen className="w-4 h-4 text-[#8896B3]" /> : <Mail className="w-4 h-4 text-white" />}
+                  className={`flex items-start gap-3 px-4 py-4 cursor-pointer transition-colors ${selected?.id === msg.id ? 'bg-brand-blue-50' : msg.is_read ? 'hover:bg-surface-soft' : 'bg-amber-50/40 hover:bg-amber-50'}`}>
+                  <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 ${!msg.is_read ? 'bg-brand-blue-600' : 'bg-brand-blue-50'}`}>
+                    {msg.is_read ? <MailOpen className="w-4 h-4 text-brand-muted" /> : <Mail className="w-4 h-4 text-white" />}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-1">
-                      <p className={`text-sm truncate ${!msg.is_read ? 'font-bold text-[#0F2340]' : 'font-medium text-[#2D2D2D]'}`}>{msg.name}</p>
-                      <span className="text-[10px] text-[#8896B3] flex-shrink-0">
+                      <p className={`text-sm truncate ${!msg.is_read ? 'font-bold text-brand-ink' : 'font-medium text-brand-body'}`}>{msg.name}</p>
+                      <span className="text-[10px] text-brand-muted flex-shrink-0">
                         {new Date(msg.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
                       </span>
                     </div>
-                    {msg.subject && <p className="text-xs text-[#4A5568] truncate">{msg.subject}</p>}
-                    <p className="text-xs text-[#8896B3] truncate">{msg.message.slice(0, 60)}…</p>
+                    {msg.subject && <p className="text-xs text-brand-body truncate">{msg.subject}</p>}
+                    <p className="text-xs text-brand-muted truncate">{msg.message.slice(0, 60)}…</p>
                     <div className="flex items-center gap-2 mt-1">
                       {!msg.is_read && <span className="text-[10px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-full font-semibold">New</span>}
                       {msg.is_replied && <span className="text-[10px] bg-green-100 text-green-700 px-1.5 py-0.5 rounded-full font-semibold">Replied</span>}
-                      <span className="text-[10px] text-[#8896B3] uppercase">{msg.language}</span>
+                      <span className="text-[10px] text-brand-muted uppercase">{msg.language}</span>
                     </div>
                   </div>
                 </div>
@@ -163,29 +163,29 @@ export default function ContactManager() {
         </div>
 
         {/* Message detail */}
-        <div className="lg:col-span-3 bg-white rounded-xl shadow-sm border border-[#D1DCF5] p-6">
+        <div className="lg:col-span-3 bg-white rounded-xl shadow-sm border border-brand-blue-100 p-6">
           {selected ? (
             <>
               {/* Header */}
               <div className="flex items-start justify-between mb-4">
                 <div>
-                  <h2 className="font-bold text-[#0F2340] text-lg" style={{ fontFamily: 'Cormorant Garamond, serif' }}>{selected.name}</h2>
-                  <p className="text-[#8896B3] text-sm">{selected.email}</p>
-                  {selected.phone && <p className="text-[#8896B3] text-sm">{selected.phone}</p>}
+                  <h2 className="font-bold text-brand-ink text-lg" style={{ fontFamily: 'Cormorant Garamond, serif' }}>{selected.name}</h2>
+                  <p className="text-brand-muted text-sm">{selected.email}</p>
+                  {selected.phone && <p className="text-brand-muted text-sm">{selected.phone}</p>}
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-[#8896B3]">{new Date(selected.created_at).toLocaleString()}</span>
+                  <span className="text-xs text-brand-muted">{new Date(selected.created_at).toLocaleString()}</span>
                   <button onClick={() => deleteMsg(selected.id)}
-                    className="p-2 rounded-lg text-[#C8102E] hover:bg-red-50 transition-colors"><Trash2 className="w-4 h-4" /></button>
+                    className="p-2 rounded-lg text-brand-red-500 hover:bg-red-50 transition-colors"><Trash2 className="w-4 h-4" /></button>
                 </div>
               </div>
 
               {selected.subject && (
-                <p className="font-semibold text-sm text-[#0F2340] mb-3">Re: {selected.subject}</p>
+                <p className="font-semibold text-sm text-brand-ink mb-3">Re: {selected.subject}</p>
               )}
 
               {/* Message body */}
-              <div className="bg-[#F8FAFF] rounded-xl p-4 text-sm text-[#2D2D2D] leading-relaxed mb-5 whitespace-pre-wrap border border-[#D1DCF5]">
+              <div className="bg-surface-soft rounded-xl p-4 text-sm text-brand-body leading-relaxed mb-5 whitespace-pre-wrap border border-brand-blue-100">
                 {selected.message}
               </div>
 
@@ -194,7 +194,7 @@ export default function ContactManager() {
                 <a href={`mailto:${selected.email}?subject=Re: ${encodeURIComponent(selected.subject ?? 'Your message to Hope Clinic')}`}
                   onClick={() => markReplied(selected.id)}
                   target="_blank" rel="noopener noreferrer"
-                  className="flex items-center gap-2 bg-[#0F2340] text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-[#1B3A6B] transition-colors">
+                  className="flex items-center gap-2 bg-brand-blue-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-brand-blue-700 transition-colors">
                   <Reply className="w-4 h-4" /> Reply by Email
                 </a>
                 {!selected.is_replied && (
@@ -207,19 +207,19 @@ export default function ContactManager() {
 
               {/* Admin notes */}
               <div>
-                <label className="block text-xs font-semibold text-[#0F2340] mb-1.5">Admin Notes (internal)</label>
+                <label className="block text-xs font-semibold text-brand-ink mb-1.5">Admin Notes (internal)</label>
                 <textarea value={noteText} onChange={e => setNoteText(e.target.value)} rows={3}
-                  className="w-full border border-[#D1DCF5] rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2340]/20 focus:border-[#0F2340] resize-none mb-2"
+                  className="w-full border border-brand-blue-100 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue-600/20 focus:border-brand-blue-600 resize-none mb-2"
                   placeholder="Internal note for your team…" />
                 <button onClick={saveNote} disabled={saving}
-                  className="flex items-center gap-2 bg-[#D4A017] text-[#0F2340] px-4 py-2 rounded-lg text-sm font-bold hover:bg-[#F5C842] transition-colors disabled:opacity-60">
+                  className="flex items-center gap-2 bg-brand-yellow-400 text-brand-ink px-4 py-2 rounded-lg text-sm font-bold hover:bg-brand-yellow-500 transition-colors disabled:opacity-60">
                   {saving ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : null}
                   {saving ? 'Saving…' : 'Save Note'}
                 </button>
               </div>
             </>
           ) : (
-            <div className="flex flex-col items-center justify-center h-full py-16 text-[#8896B3]">
+            <div className="flex flex-col items-center justify-center h-full py-16 text-brand-muted">
               <MessageSquare className="w-12 h-12 mb-3 opacity-25" />
               <p className="text-sm">Select a message to read it</p>
               {unread > 0 && <p className="text-xs mt-1 text-amber-600 font-medium">{unread} unread message{unread > 1 ? 's' : ''}</p>}

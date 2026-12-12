@@ -29,13 +29,13 @@ export default function PartnersSection() {
   });
 
   return (
-    <section className="py-14 bg-white border-t border-[#D1DCF5]">
+    <section className="py-14 bg-white border-t border-brand-blue-100">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-8">
-          <span className="text-[#0F2340] font-semibold text-xs uppercase tracking-widest">
+          <span className="text-brand-ink font-semibold text-xs uppercase tracking-widest">
             Partners &amp; Affiliations
           </span>
-          <h2 className="text-2xl font-bold text-[#1A1A2E] mt-1"
+          <h2 className="text-2xl font-bold text-brand-ink mt-1"
             style={{ fontFamily: 'Cormorant Garamond, serif' }}>
             Our Network of Partners
           </h2>
@@ -54,7 +54,7 @@ export default function PartnersSection() {
                     <Image src={logoSrc} alt={partner.name} fill className="object-contain" sizes="96px" />
                   </div>
                 )}
-                <span className="text-[#8896B3] text-xs group-hover:text-[#0F2340] transition-colors font-medium">
+                <span className="text-brand-muted text-xs group-hover:text-brand-ink transition-colors font-medium">
                   {partner.name}
                 </span>
               </Wrapper>

@@ -74,8 +74,8 @@ export function PullToRefresh({ t }: { t: AppStrings }) {
   const ready = pull >= THRESHOLD;
   return (
     <div className="app-ptr fixed left-1/2 z-[55] -translate-x-1/2 pointer-events-none" style={{ transform: `translate(-50%, ${Math.min(pull, THRESHOLD) - 12}px)` }} aria-live="polite">
-      <div className="flex items-center gap-2 bg-white text-[#0F2340] rounded-full shadow-lg border border-[#E3E9F7] pl-2.5 pr-3.5 py-2 text-xs font-bold">
-        <RefreshCw className={`w-4 h-4 text-[#C8102E] ${busy ? 'animate-spin' : ''}`} style={busy ? undefined : { transform: `rotate(${pull * 3}deg)` }} />
+      <div className="flex items-center gap-2 bg-white text-brand-ink rounded-full shadow-lg border border-brand-blue-100 pl-2.5 pr-3.5 py-2 text-xs font-bold">
+        <RefreshCw className={`w-4 h-4 text-brand-blue-600 ${busy ? 'animate-spin' : ''}`} style={busy ? undefined : { transform: `rotate(${pull * 3}deg)` }} />
         {busy ? t.refreshing : ready ? t.release : t.pull}
       </div>
     </div>
@@ -96,7 +96,7 @@ export function OfflineBanner({ t }: { t: AppStrings }) {
   }, []);
   if (state === 'online') return null;
   return (
-    <div role="status" className={`app-offline fixed inset-x-0 z-[49] text-center text-xs font-semibold py-1.5 ${state === 'offline' ? 'bg-[#4A5568] text-white' : 'bg-emerald-600 text-white'}`}>
+    <div role="status" className={`app-offline fixed inset-x-0 z-[49] text-center text-xs font-semibold py-1.5 ${state === 'offline' ? 'bg-brand-muted text-white' : 'bg-emerald-600 text-white'}`}>
       <span className="inline-flex items-center gap-1.5">
         {state === 'offline' ? <WifiOff className="w-3.5 h-3.5" /> : <Wifi className="w-3.5 h-3.5" />}
         {state === 'offline' ? t.offline : t.backOnline}

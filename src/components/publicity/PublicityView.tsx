@@ -1,5 +1,6 @@
 'use client';
 
+import { BRAND } from '@/lib/brand';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion, useReducedMotion, type TargetAndTransition } from 'framer-motion';
@@ -46,7 +47,7 @@ function useCountdown(target: number | null) {
 function Particles({ color }: { color: string }) {
   const items = useMemo(() => Array.from({ length: 12 }, (_, i) => ({
     left: `${(i * 41) % 100}%`, size: 9 + ((i * 7) % 14), delay: (i * 0.8) % 6, duration: 9 + ((i * 3) % 7),
-    fill: i % 3 === 0 ? color : i % 3 === 1 ? '#ffffff' : '#C8102E',
+    fill: i % 3 === 0 ? color : i % 3 === 1 ? '#ffffff' : BRAND.rose300,
   })), [color]);
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
@@ -110,7 +111,7 @@ function StatusPill({ ad, t }: { ad: Publicity; theme?: PubTheme; t: typeof L.en
   }
   if (!text) return null;
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider shadow" style={{ background: '#C8102E', color: '#fff' }}>
+    <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider shadow" style={{ background: BRAND.yellow400, color: BRAND.ink }}>
       <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75" /><span className="relative inline-flex h-2 w-2 rounded-full bg-white" /></span>
       {text}
     </span>
@@ -178,12 +179,12 @@ function Buttons({ ad, theme, t, onClick, onClose, compact }: { ad: Publicity; t
         </Link>
       )}
       {b.phone && (
-        <a href={tel(b.phone)} onClick={click} className={`inline-flex items-center justify-center gap-2 rounded-xl font-bold bg-white text-[#0F2340] border border-black/5 ${pad}`}>
+        <a href={tel(b.phone)} onClick={click} className={`inline-flex items-center justify-center gap-2 rounded-xl font-bold bg-white text-brand-ink border border-black/5 ${pad}`}>
           <Phone className="h-4 w-4" /> {t.call}
         </a>
       )}
       {b.whatsapp && (
-        <a href={wa(b.whatsapp, b.whatsapp_message)} target="_blank" rel="noopener noreferrer" onClick={click} className={`inline-flex items-center justify-center gap-2 rounded-xl font-bold bg-[#25D366] text-white ${pad}`}>
+        <a href={wa(b.whatsapp, b.whatsapp_message)} target="_blank" rel="noopener noreferrer" onClick={click} className={`inline-flex items-center justify-center gap-2 rounded-xl font-bold bg-success text-success-ink ${pad}`}>
           <MessageCircle className="h-4 w-4" /> {t.whatsapp}
         </a>
       )}
@@ -223,9 +224,9 @@ function DateSeal({ ad, theme }: { ad: Publicity; theme: PubTheme }) {
   const mon = e.toLocaleDateString('fr-FR', { month: 'short', timeZone: 'UTC' });
   return (
     <motion.div className="absolute -bottom-4 -right-3 z-10 w-24 h-24 rounded-full bg-white shadow-xl flex flex-col items-center justify-center text-center"
-      style={{ boxShadow: `0 0 0 4px ${theme.accent}`, color: '#0F2340' }}
+      style={{ boxShadow: `0 0 0 4px ${theme.accent}`, color: BRAND.ink }}
       initial={{ scale: 0, rotate: -90 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 16, delay: 0.5 }}>
-      <CalendarDays className="h-4 w-4 mb-0.5" style={{ color: theme.accent === '#ffffff' ? '#C8102E' : theme.accent }} />
+      <CalendarDays className="h-4 w-4 mb-0.5" style={{ color: theme.accent === '#ffffff' ? BRAND.blue600 : theme.accent }} />
       {s && <span className="text-[10px] font-bold leading-none">DU {s.getUTCDate()}</span>}
       <span className="text-lg font-black leading-none">AU {e.getUTCDate()}</span>
       <span className="text-[10px] font-extrabold uppercase">{mon} {e.getUTCFullYear()}</span>
@@ -341,7 +342,7 @@ export default function PublicityView(props: Props) {
     <motion.div key={ad.id} className={`${pos} inset-0 z-[100] flex items-center justify-center ${layout === 'fullscreen' ? '' : 'p-3 sm:p-6'}`}
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}
       role="dialog" aria-modal={preview ? undefined : true} aria-label={[c.title, c.title_accent].filter(Boolean).join(' ') || ad.name}>
-      <div className="absolute inset-0 bg-[#050d1c]/80 backdrop-blur-md" onClick={ad.rules.dismissible ? onClose : undefined} aria-hidden />
+      <div className="absolute inset-0 bg-brand-ink/80 backdrop-blur-md" onClick={ad.rules.dismissible ? onClose : undefined} aria-hidden />
       <motion.div
         className={`relative ${width} max-h-full overflow-y-auto overflow-x-hidden`}
         style={{ background: theme.bg, color: theme.text, boxShadow: ad.design.glow ? `0 30px 120px -20px ${theme.accent}99` : '0 25px 60px rgba(0,0,0,0.35)', transformPerspective: 1200 }}

@@ -81,10 +81,10 @@ export default function NotificationsPage() {
   return (
     <div className="space-y-6 max-w-4xl">
       <div>
-        <h1 className="text-2xl font-bold text-[#0F2340] flex items-center gap-2" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
+        <h1 className="text-2xl font-bold text-brand-ink flex items-center gap-2" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
           <BellRing className="w-6 h-6" /> App &amp; Notifications
         </h1>
-        <p className="text-sm text-[#8896B3]">Patients who install the app or turn on notifications get booking confirmations, changes and day-before reminders automatically. Use this page for staff alerts and announcements.</p>
+        <p className="text-sm text-brand-muted">Patients who install the app or turn on notifications get booking confirmations, changes and day-before reminders automatically. Use this page for staff alerts and announcements.</p>
       </div>
 
       {msg && (
@@ -95,23 +95,23 @@ export default function NotificationsPage() {
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {stats ? tiles.map(t => (
-          <div key={t.label} className="bg-white rounded-xl border border-[#D1DCF5] p-4">
-            <t.icon className="w-5 h-5 text-[#8896B3]" />
-            <p className="text-2xl font-bold text-[#0F2340] mt-2 tabular-nums">{t.value}</p>
-            <p className="text-xs text-[#8896B3]">{t.label}</p>
+          <div key={t.label} className="bg-white rounded-xl border border-brand-blue-100 p-4">
+            <t.icon className="w-5 h-5 text-brand-muted" />
+            <p className="text-2xl font-bold text-brand-ink mt-2 tabular-nums">{t.value}</p>
+            <p className="text-xs text-brand-muted">{t.label}</p>
           </div>
-        )) : Array.from({ length: 4 }).map((_, i) => <div key={i} className="h-24 bg-white rounded-xl border border-[#D1DCF5] animate-pulse" />)}
+        )) : Array.from({ length: 4 }).map((_, i) => <div key={i} className="h-24 bg-white rounded-xl border border-brand-blue-100 animate-pulse" />)}
       </div>
 
       <Card title="Staff alerts on this device" description="Get a notification on this phone or computer for every new booking and every cancellation by a patient. Turn it on on each device the reception uses.">
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" onClick={toggleStaff} disabled={busy || staffOn === null}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold disabled:opacity-60 ${staffOn ? 'bg-white border border-[#D1DCF5] text-[#0F2340]' : 'bg-[#0F2340] text-white'}`}>
+            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold disabled:opacity-60 ${staffOn ? 'bg-white border border-brand-blue-100 text-brand-ink' : 'bg-brand-blue-600 text-white'}`}>
             {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <BellRing className="w-4 h-4" />}
             {staffOn ? 'Turn off on this device' : 'Turn on staff alerts'}
           </button>
           {staffOn && <span className="text-sm text-emerald-700 font-semibold flex items-center gap-1"><CheckCircle className="w-4 h-4" /> On for this device</span>}
-          <span className="text-xs text-[#8896B3]">{stats ? `${stats.staff} staff device(s) in total` : ''}</span>
+          <span className="text-xs text-brand-muted">{stats ? `${stats.staff} staff device(s) in total` : ''}</span>
         </div>
       </Card>
 
@@ -119,12 +119,12 @@ export default function NotificationsPage() {
         <form onSubmit={send} className="space-y-4">
           <div className="grid md:grid-cols-2 gap-4">
             <div className="space-y-3">
-              <p className="text-xs font-bold text-[#8896B3] uppercase">English</p>
+              <p className="text-xs font-bold text-brand-muted uppercase">English</p>
               <Field label="Title (max 80)"><input required maxLength={80} className={inputCls} value={form.title_en} onChange={e => setForm({ ...form, title_en: e.target.value })} placeholder="Free health campaign 1–10 December" /></Field>
               <Field label="Message (max 240)"><textarea required maxLength={240} rows={3} className={inputCls} value={form.body_en} onChange={e => setForm({ ...form, body_en: e.target.value })} /></Field>
             </div>
             <div className="space-y-3">
-              <p className="text-xs font-bold text-[#8896B3] uppercase">Français</p>
+              <p className="text-xs font-bold text-brand-muted uppercase">Français</p>
               <Field label="Titre (max 80)"><input maxLength={80} className={inputCls} value={form.title_fr} onChange={e => setForm({ ...form, title_fr: e.target.value })} placeholder="Campagne de santé gratuite du 1er au 10 décembre" /></Field>
               <Field label="Message (max 240)"><textarea maxLength={240} rows={3} className={inputCls} value={form.body_fr} onChange={e => setForm({ ...form, body_fr: e.target.value })} /></Field>
             </div>
@@ -134,29 +134,29 @@ export default function NotificationsPage() {
           </Field>
           {/* Preview */}
           {form.title_en && (
-            <div className="max-w-sm flex gap-3 bg-[#F4F7FD] border border-[#D1DCF5] rounded-2xl p-3">
+            <div className="max-w-sm flex gap-3 bg-surface-soft border border-brand-blue-100 rounded-2xl p-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/icons/icon-192.png" alt="" className="w-10 h-10 rounded-lg bg-white" />
               <div className="min-w-0">
-                <p className="text-sm font-bold text-[#0F2340] truncate">{form.title_en}</p>
-                <p className="text-xs text-[#4A5568] line-clamp-3">{form.body_en}</p>
+                <p className="text-sm font-bold text-brand-ink truncate">{form.title_en}</p>
+                <p className="text-xs text-brand-body line-clamp-3">{form.body_en}</p>
               </div>
             </div>
           )}
-          <button type="submit" disabled={sending} className="inline-flex items-center gap-2 bg-[#C8102E] text-white px-5 py-2.5 rounded-lg text-sm font-semibold disabled:opacity-60">
+          <button type="submit" disabled={sending} className="inline-flex items-center gap-2 bg-brand-red-500 text-white px-5 py-2.5 rounded-lg text-sm font-semibold disabled:opacity-60">
             {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />} Send to {stats?.news ?? 0} device(s)
           </button>
         </form>
       </Card>
 
       <Card title="Sent announcements">
-        {!stats?.history.length ? <p className="text-sm text-[#8896B3]">Nothing sent yet.</p> : (
-          <ul className="divide-y divide-[#EBF0FB]">
+        {!stats?.history.length ? <p className="text-sm text-brand-muted">Nothing sent yet.</p> : (
+          <ul className="divide-y divide-brand-blue-100">
             {stats.history.map(h => (
               <li key={h.id} className="py-3 text-sm">
-                <p className="font-semibold text-[#0F2340]">{h.title}</p>
-                <p className="text-[#4A5568]">{h.body}</p>
-                <p className="text-xs text-[#8896B3] mt-0.5">{new Date(h.created_at).toLocaleString('en-GB')} · {h.sent} delivered{h.failed ? ` · ${h.failed} failed` : ''}{h.sent_by ? ` · by ${h.sent_by}` : ''}</p>
+                <p className="font-semibold text-brand-ink">{h.title}</p>
+                <p className="text-brand-body">{h.body}</p>
+                <p className="text-xs text-brand-muted mt-0.5">{new Date(h.created_at).toLocaleString('en-GB')} · {h.sent} delivered{h.failed ? ` · ${h.failed} failed` : ''}{h.sent_by ? ` · by ${h.sent_by}` : ''}</p>
               </li>
             ))}
           </ul>
@@ -164,8 +164,8 @@ export default function NotificationsPage() {
       </Card>
 
       <Card title="Share the app with patients">
-        <p className="text-sm text-[#4A5568]">Patients install the app from <a href="/app" target="_blank" className="font-semibold text-[#0F2340] underline">hopeclinic.koume.org/app</a> (French: /fr/app). Put this link on posters, WhatsApp statuses and the campaign flyer.</p>
-        <a href="/app" target="_blank" className="inline-flex items-center gap-2 bg-[#EBF0FB] text-[#0F2340] px-4 py-2 rounded-lg text-sm font-semibold"><Download className="w-4 h-4" /> Open the download page</a>
+        <p className="text-sm text-brand-body">Patients install the app from <a href="/app" target="_blank" className="font-semibold text-brand-ink underline">hopeclinic.koume.org/app</a> (French: /fr/app). Put this link on posters, WhatsApp statuses and the campaign flyer.</p>
+        <a href="/app" target="_blank" className="inline-flex items-center gap-2 bg-brand-blue-50 text-brand-ink px-4 py-2 rounded-lg text-sm font-semibold"><Download className="w-4 h-4" /> Open the download page</a>
       </Card>
 
       <PlayStoreCard />
@@ -188,40 +188,40 @@ function PlayStoreCard() {
   const validUrl = !value.play_url || value.play_url.startsWith('https://play.google.com/');
   return (
     <Card title="Google Play app (Android)" description={`Package name: ${ANDROID_PACKAGE}. The Play app opens this website full screen, so every change made here appears in it at once.`}>
-      {loading ? <Loader2 className="w-5 h-5 animate-spin text-[#8896B3]" /> : (
+      {loading ? <Loader2 className="w-5 h-5 animate-spin text-brand-muted" /> : (
         <>
           <Field label="Google Play listing link" hint="Paste it once the app is published. The site then shows a “Get it on Google Play” badge to Android visitors.">
             <input className={inputCls} placeholder={`https://play.google.com/store/apps/details?id=${ANDROID_PACKAGE}`} value={value.play_url}
               onChange={e => setValue({ ...value, play_url: e.target.value.trim() })} />
           </Field>
-          {!validUrl && <p className="text-sm text-[#C8102E]">The link should start with https://play.google.com/</p>}
+          {!validUrl && <p className="text-sm text-brand-red-500">The link should start with https://play.google.com/</p>}
           <Field label="Direct Android download (.apk) — optional" hint="Leave empty: the “Download for Android” buttons use the latest signed build, published automatically by GitHub Actions. Paste another https:// link only to override it.">
             <input className={inputCls} placeholder="https://github.com/Lineker-star/hopeclinic/releases/download/android-latest/hope-clinic-koume.apk" value={value.apk_url ?? ''}
               onChange={e => setValue({ ...value, apk_url: e.target.value.trim() })} />
           </Field>
 
           <div>
-            <p className="text-xs font-semibold text-[#0F2340] mb-1">App signing key fingerprints</p>
-            <p className="text-xs text-[#4A5568] mb-2">In Play Console → <b>Test and release → App integrity → App signing</b>, copy the <b>SHA-256 certificate fingerprint</b> of the <b>App signing key</b> and add it here. Without it, the app installed from Google Play shows a browser address bar.</p>
+            <p className="text-xs font-semibold text-brand-ink mb-1">App signing key fingerprints</p>
+            <p className="text-xs text-brand-body mb-2">In Play Console → <b>Test and release → App integrity → App signing</b>, copy the <b>SHA-256 certificate fingerprint</b> of the <b>App signing key</b> and add it here. Without it, the app installed from Google Play shows a browser address bar.</p>
             <ul className="space-y-1.5 mb-2">
-              <li className="text-[11px] font-mono bg-[#F4F7FD] rounded px-2 py-1.5 break-all text-[#4A5568]">{ANDROID_UPLOAD_SHA256} <span className="font-sans text-[#8896B3]">(upload key, built in)</span></li>
+              <li className="text-[11px] font-mono bg-surface-soft rounded px-2 py-1.5 break-all text-brand-body">{ANDROID_UPLOAD_SHA256} <span className="font-sans text-brand-muted">(upload key, built in)</span></li>
               {list.map(x => (
-                <li key={x} className="flex items-center gap-2 text-[11px] font-mono bg-[#F4F7FD] rounded px-2 py-1.5 break-all">
+                <li key={x} className="flex items-center gap-2 text-[11px] font-mono bg-surface-soft rounded px-2 py-1.5 break-all">
                   <span className="flex-1">{x}</span>
-                  <button type="button" className="font-sans text-xs text-[#C8102E] font-semibold" onClick={() => setValue({ ...value, sha256: list.filter(y => y !== x) })}>Remove</button>
+                  <button type="button" className="font-sans text-xs text-brand-red-500 font-semibold" onClick={() => setValue({ ...value, sha256: list.filter(y => y !== x) })}>Remove</button>
                 </li>
               ))}
             </ul>
             <div className="flex gap-2">
               <input className={inputCls} placeholder="AA:BB:CC:…" value={fp} onChange={e => setFp(e.target.value)} />
-              <button type="button" onClick={add} className="shrink-0 bg-[#EBF0FB] text-[#0F2340] px-4 rounded-lg text-sm font-semibold">Add</button>
+              <button type="button" onClick={add} className="shrink-0 bg-brand-blue-50 text-brand-ink px-4 rounded-lg text-sm font-semibold">Add</button>
             </div>
-            {err && <p className="mt-1 text-sm text-[#C8102E]">{err}</p>}
+            {err && <p className="mt-1 text-sm text-brand-red-500">{err}</p>}
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
             <SaveButton saving={saving} onClick={() => { if (validUrl) save(); }} />
-            <a href="/.well-known/assetlinks.json" target="_blank" className="text-sm font-semibold text-[#0F2340] underline">Check the verification file</a>
+            <a href="/.well-known/assetlinks.json" target="_blank" className="text-sm font-semibold text-brand-ink underline">Check the verification file</a>
           </div>
           <StatusMessage status={status} />
         </>

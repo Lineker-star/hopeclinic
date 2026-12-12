@@ -14,10 +14,10 @@ export default function SettingsManager() {
     <div className="space-y-6 max-w-4xl">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[#0F2340] flex items-center gap-2" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
+          <h1 className="text-2xl font-bold text-brand-ink flex items-center gap-2" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
             <SettingsIcon className="w-6 h-6" /> Site Settings
           </h1>
-          <p className="text-sm text-[#8896B3]">Used by the top bar, footer, contact page, map, booking page and emergency button.</p>
+          <p className="text-sm text-brand-muted">Used by the top bar, footer, contact page, map, booking page and emergency button.</p>
         </div>
         <SaveButton saving={saving} onClick={() => save()} />
       </div>
@@ -40,10 +40,10 @@ export default function SettingsManager() {
           <div key={i} className="flex gap-2">
             <input className={inputCls} value={p.number} placeholder="+237 ..." onChange={e => set('phones', s.phones.map((x, j) => j === i ? { ...x, number: e.target.value } : x))} />
             <input className={inputCls} value={p.label} placeholder="Label" onChange={e => set('phones', s.phones.map((x, j) => j === i ? { ...x, label: e.target.value } : x))} />
-            <button type="button" onClick={() => set('phones', s.phones.filter((_, j) => j !== i))} className="p-2 text-[#8896B3] hover:text-[#C8102E]" aria-label="Remove phone"><Trash2 className="w-4 h-4" /></button>
+            <button type="button" onClick={() => set('phones', s.phones.filter((_, j) => j !== i))} className="p-2 text-brand-muted hover:text-brand-red-500" aria-label="Remove phone"><Trash2 className="w-4 h-4" /></button>
           </div>
         ))}
-        <button type="button" onClick={() => set('phones', [...s.phones, { number: '', label: '' }])} className="inline-flex items-center gap-1 text-sm font-semibold text-[#0F2340]"><Plus className="w-4 h-4" /> Add phone</button>
+        <button type="button" onClick={() => set('phones', [...s.phones, { number: '', label: '' }])} className="inline-flex items-center gap-1 text-sm font-semibold text-brand-ink"><Plus className="w-4 h-4" /> Add phone</button>
       </Card>
 
       <Card title="Opening hours">
@@ -51,13 +51,13 @@ export default function SettingsManager() {
           <div key={i} className="flex flex-wrap sm:flex-nowrap gap-2 items-center">
             <input className={inputCls} value={h.days} placeholder="Monday – Friday" onChange={e => set('hours', s.hours.map((x, j) => j === i ? { ...x, days: e.target.value } : x))} />
             <input className={inputCls} value={h.hours} placeholder="08:00 – 17:00" onChange={e => set('hours', s.hours.map((x, j) => j === i ? { ...x, hours: e.target.value } : x))} />
-            <label className="flex items-center gap-1 text-xs text-[#4A5568] whitespace-nowrap">
+            <label className="flex items-center gap-1 text-xs text-brand-body whitespace-nowrap">
               <input type="checkbox" checked={!!h.emergency} onChange={e => set('hours', s.hours.map((x, j) => j === i ? { ...x, emergency: e.target.checked } : x))} /> Emergency
             </label>
-            <button type="button" onClick={() => set('hours', s.hours.filter((_, j) => j !== i))} className="p-2 text-[#8896B3] hover:text-[#C8102E]" aria-label="Remove row"><Trash2 className="w-4 h-4" /></button>
+            <button type="button" onClick={() => set('hours', s.hours.filter((_, j) => j !== i))} className="p-2 text-brand-muted hover:text-brand-red-500" aria-label="Remove row"><Trash2 className="w-4 h-4" /></button>
           </div>
         ))}
-        <button type="button" onClick={() => set('hours', [...s.hours, { days: '', hours: '' }])} className="inline-flex items-center gap-1 text-sm font-semibold text-[#0F2340]"><Plus className="w-4 h-4" /> Add row</button>
+        <button type="button" onClick={() => set('hours', [...s.hours, { days: '', hours: '' }])} className="inline-flex items-center gap-1 text-sm font-semibold text-brand-ink"><Plus className="w-4 h-4" /> Add row</button>
       </Card>
 
       <Card title="Address & map">

@@ -47,8 +47,8 @@ export default function NotifyMe({ lang, reference, email, date, time, status = 
   };
 
   return (
-    <div className="bg-[#F0F7FF] border border-[#CFE0FA] rounded-xl p-3 text-left text-sm space-y-2" translate={lang === 'fr' ? 'no' : undefined}>
-      <p className="flex items-center gap-2 text-[#0F2340]">
+    <div className="bg-surface-soft border border-brand-blue-100 rounded-xl p-3 text-left text-sm space-y-2" translate={lang === 'fr' ? 'no' : undefined}>
+      <p className="flex items-center gap-2 text-brand-ink">
         <CalendarCheck className="w-4 h-4 shrink-0" />
         <span className="flex-1">{t.savedToDevice} <Link href={`${lp}/my-appointments`} className="font-semibold underline">{t.myTitle}</Link></span>
       </p>
@@ -56,13 +56,13 @@ export default function NotifyMe({ lang, reference, email, date, time, status = 
         <p className="flex items-center gap-2 text-emerald-700 font-semibold"><BellRing className="w-4 h-4" /> {t.notifyOn}</p>
       ) : (
         <div className="flex items-center gap-2">
-          <p className="flex-1 text-xs text-[#4A5568]">{t.notifyHelp}</p>
-          <button type="button" onClick={enable} disabled={busy} className="shrink-0 inline-flex items-center gap-1.5 bg-[#0F2340] text-white text-xs font-bold px-3 py-2 rounded-lg disabled:opacity-60">
+          <p className="flex-1 text-xs text-brand-body">{t.notifyHelp}</p>
+          <button type="button" onClick={enable} disabled={busy} className="shrink-0 inline-flex items-center gap-1.5 bg-brand-blue-600 text-white text-xs font-bold px-3 py-2 rounded-lg disabled:opacity-60">
             {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Bell className="w-3.5 h-3.5" />} {t.notifyOff}
           </button>
         </div>
       ))}
-      {msg && <p className="text-xs text-[#4A5568]">{msg}</p>}
+      {msg && <p className="text-xs text-brand-body">{msg}</p>}
     </div>
   );
 }

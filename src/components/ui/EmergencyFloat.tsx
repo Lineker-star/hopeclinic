@@ -14,11 +14,11 @@ export default function EmergencyFloat() {
       {expanded && (
         <>
           <a href={wa} target="_blank" rel="noopener noreferrer"
-            className="flex items-center gap-2 bg-[#25D366] text-white px-4 py-2.5 rounded-full shadow-lg font-semibold text-sm hover:bg-[#128C7E] transition-all">
+            className="flex items-center gap-2 bg-success text-success-ink px-4 py-2.5 rounded-full shadow-lg font-semibold text-sm hover:brightness-105 transition-all">
             <MessageCircle className="w-4 h-4" /> WhatsApp Emergency
           </a>
           <a href={telHref(info.emergency_phone)}
-            className="flex items-center gap-2 bg-[#C8102E] text-white px-4 py-2.5 rounded-full shadow-lg font-semibold text-sm hover:bg-[#8B0000] transition-all">
+            className="flex items-center gap-2 bg-brand-red-500 text-white px-4 py-2.5 rounded-full shadow-lg font-semibold text-sm hover:bg-brand-red-600 transition-all">
             <Phone className="w-4 h-4" /> {info.emergency_phone}
           </a>
         </>
@@ -26,13 +26,13 @@ export default function EmergencyFloat() {
       <div className="relative">
         <button
           onClick={() => setExpanded(e => !e)}
-          className={`relative z-10 w-14 h-14 rounded-full shadow-xl flex items-center justify-center hover:scale-110 transition-all ${expanded ? 'bg-[#0F2340]' : 'bg-[#C8102E]'}`}
+          className={`relative z-10 w-14 h-14 rounded-full shadow-xl flex items-center justify-center hover:scale-110 transition-all ${expanded ? 'bg-brand-blue-600' : 'bg-brand-red-500'}`}
           aria-label={expanded ? 'Close emergency contacts' : 'Emergency contacts'}
           aria-expanded={expanded}
         >
           {expanded ? <X className="w-6 h-6 text-white" /> : <Phone className="w-6 h-6 text-white" />}
         </button>
-        {!expanded && <span className="absolute inset-0 rounded-full bg-[#C8102E]/30 animate-ping" aria-hidden />}
+        {!expanded && <span className="absolute inset-0 rounded-full bg-brand-red-500/30 animate-ping" aria-hidden />}
       </div>
     </div>
   );

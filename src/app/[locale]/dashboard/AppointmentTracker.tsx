@@ -101,90 +101,90 @@ export default function AppointmentTracker() {
   } : null;
 
   return (
-    <div className={`bg-[#F8FAFF] min-h-screen ${lang === 'fr' ? 'notranslate' : ''}`} translate={lang === 'fr' ? 'no' : undefined}>
+    <div className={`bg-surface-soft min-h-screen ${lang === 'fr' ? 'notranslate' : ''}`} translate={lang === 'fr' ? 'no' : undefined}>
       <div className="page-hero relative py-14 bg-cover bg-center" style={{ backgroundImage: "url('/images/site/page-booking.webp')" }}>
-        <div className="absolute inset-0 bg-[#0F2340]/85" />
+        <div className="absolute inset-0 hero-overlay" />
         <div className="relative text-center text-white px-4">
-          <span className="text-[#D4A017] font-semibold text-sm uppercase tracking-widest">{t.kicker}</span>
+          <span className="brand-kicker">{t.kicker}</span>
           <h1 className="text-3xl sm:text-4xl font-bold mt-1" style={{ fontFamily: 'Cormorant Garamond, serif' }}>{t.title}</h1>
-          <p className="text-white/75 text-sm mt-1">{t.sub}</p>
+          <p className="text-brand-blue-50 text-sm mt-1">{t.sub}</p>
         </div>
       </div>
 
       <div className="max-w-xl mx-auto px-4 py-10">
-        <form onSubmit={lookup} className="bg-white rounded-2xl shadow-md border border-[#D1DCF5] p-6 sm:p-8 space-y-4">
+        <form onSubmit={lookup} className="bg-white rounded-2xl shadow-md border border-brand-blue-100 p-6 sm:p-8 space-y-4">
           <div>
-            <label htmlFor="tr-ref" className="block text-sm font-medium text-[#2D2D2D] mb-1.5">{t.refLbl}</label>
+            <label htmlFor="tr-ref" className="block text-sm font-medium text-brand-body mb-1.5">{t.refLbl}</label>
             <input id="tr-ref" required value={reference} onChange={e => setReference(e.target.value.toUpperCase())} placeholder="HC-261203-AB12"
-              className="w-full border border-[#D1DCF5] rounded-xl px-4 py-2.5 text-sm tracking-wider focus:outline-none focus:ring-2 focus:ring-[#0F2340]/20 focus:border-[#0F2340]" />
+              className="w-full border border-brand-blue-100 rounded-xl px-4 py-2.5 text-sm tracking-wider focus:outline-none focus:ring-2 focus:ring-brand-blue-600/20 focus:border-brand-blue-600" />
           </div>
           <div>
-            <label htmlFor="tr-email" className="block text-sm font-medium text-[#2D2D2D] mb-1.5">{t.emailLbl}</label>
+            <label htmlFor="tr-email" className="block text-sm font-medium text-brand-body mb-1.5">{t.emailLbl}</label>
             <input id="tr-email" type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder={t.emailPh}
-              className="w-full border border-[#D1DCF5] rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2340]/20 focus:border-[#0F2340]" />
+              className="w-full border border-brand-blue-100 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue-600/20 focus:border-brand-blue-600" />
           </div>
           <button type="submit" disabled={loading}
-            className="w-full flex items-center justify-center gap-2 bg-[#0F2340] text-white py-3 rounded-xl font-semibold hover:bg-[#1B3A6B] transition-colors disabled:opacity-60">
+            className="w-full flex items-center justify-center gap-2 bg-brand-blue-600 text-white py-3 rounded-xl font-semibold hover:bg-brand-blue-700 transition-colors disabled:opacity-60">
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />} {t.check}
           </button>
-          {error && <p role="alert" className="text-sm text-[#C8102E] bg-red-50 border border-red-200 rounded-xl px-4 py-3">{error}</p>}
+          {error && <p role="alert" className="text-sm text-brand-red-500 bg-red-50 border border-red-200 rounded-xl px-4 py-3">{error}</p>}
         </form>
 
         {result && s && (
-          <div className="mt-6 bg-white rounded-2xl shadow-md border border-[#D1DCF5] p-6 sm:p-8">
+          <div className="mt-6 bg-white rounded-2xl shadow-md border border-brand-blue-100 p-6 sm:p-8">
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <div>
-                <p className="text-xs uppercase tracking-widest text-[#8896B3]">{t.reference}</p>
-                <p className="text-xl font-black text-[#0F2340] tracking-wider">{result.reference_number}</p>
+                <p className="text-xs uppercase tracking-widest text-brand-muted">{t.reference}</p>
+                <p className="text-xl font-black text-brand-ink tracking-wider">{result.reference_number}</p>
               </div>
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-semibold" style={{ color: s.color, backgroundColor: s.bg }}>
                 <s.icon className="w-4 h-4" /> {s.label}
               </span>
             </div>
-            <p className="mt-4 text-sm text-[#4A5568]">{s.text}</p>
+            <p className="mt-4 text-sm text-brand-body">{s.text}</p>
             <div className="mt-5 grid sm:grid-cols-2 gap-3 text-sm">
-              <div className="flex items-center gap-2 bg-[#F8FAFF] rounded-xl p-3"><Calendar className="w-4 h-4 text-[#0F2340]" />
+              <div className="flex items-center gap-2 bg-surface-soft rounded-xl p-3"><Calendar className="w-4 h-4 text-brand-ink" />
                 {new Date(`${result.appointment_date}T12:00:00`).toLocaleDateString(dateLocale(lang), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
               </div>
-              <div className="flex items-center gap-2 bg-[#F8FAFF] rounded-xl p-3"><Clock className="w-4 h-4 text-[#0F2340]" /> {String(result.appointment_time).slice(0, 5)}</div>
+              <div className="flex items-center gap-2 bg-surface-soft rounded-xl p-3"><Clock className="w-4 h-4 text-brand-ink" /> {String(result.appointment_time).slice(0, 5)}</div>
             </div>
-            {result.notes && <p className="mt-3 text-xs text-[#8896B3]">{result.notes}</p>}
+            {result.notes && <p className="mt-3 text-xs text-brand-muted">{result.notes}</p>}
             {upcoming && calEvent && (
-              <div className="mt-5 pt-5 border-t border-[#D1DCF5] space-y-3">
+              <div className="mt-5 pt-5 border-t border-brand-blue-100 space-y-3">
                 <NotifyMe lang={lang} reference={result.reference_number} email={email.trim()} date={result.appointment_date} time={String(result.appointment_time)} status={result.status} />
                 {result.status !== 'CANCELLED' && (
                   <MobileMoneyBox lang={lang} reference={result.reference_number} email={email.trim()} campaign={Boolean(result.campaign)} paymentStatus={result.payment_status} />
                 )}
                 <div className="flex flex-wrap gap-2">
                   <a href={googleCalendarUrl(calEvent)} target="_blank" rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 border border-[#D1DCF5] px-3 py-2 rounded-lg text-sm font-semibold text-[#0F2340] hover:border-[#0F2340]">
+                    className="inline-flex items-center gap-2 border border-brand-blue-100 px-3 py-2 rounded-lg text-sm font-semibold text-brand-ink hover:border-brand-blue-600">
                     <CalendarPlus className="w-4 h-4" /> {t.gcal}
                   </a>
                   <button type="button" onClick={() => downloadIcs(calEvent)}
-                    className="inline-flex items-center gap-2 border border-[#D1DCF5] px-3 py-2 rounded-lg text-sm font-semibold text-[#0F2340] hover:border-[#0F2340]">
+                    className="inline-flex items-center gap-2 border border-brand-blue-100 px-3 py-2 rounded-lg text-sm font-semibold text-brand-ink hover:border-brand-blue-600">
                     <Download className="w-4 h-4" /> {t.ics}
                   </button>
                   {!cancelOpen && (
                     <button type="button" onClick={() => setCancelOpen(true)}
-                      className="inline-flex items-center gap-2 border border-red-200 px-3 py-2 rounded-lg text-sm font-semibold text-[#C8102E] hover:bg-red-50 sm:ml-auto">
+                      className="inline-flex items-center gap-2 border border-red-200 px-3 py-2 rounded-lg text-sm font-semibold text-brand-red-500 hover:bg-red-50 sm:ml-auto">
                       <XCircle className="w-4 h-4" /> {t.cancel}
                     </button>
                   )}
                 </div>
                 {cancelOpen && (
                   <div className="bg-red-50 border border-red-200 rounded-xl p-4 space-y-3">
-                    <p className="text-sm font-semibold text-[#C8102E]">{t.cancelQ}</p>
-                    <label htmlFor="tr-cancel-reason" className="block text-xs text-[#4A5568]">{t.cancelReason}</label>
+                    <p className="text-sm font-semibold text-brand-red-500">{t.cancelQ}</p>
+                    <label htmlFor="tr-cancel-reason" className="block text-xs text-brand-body">{t.cancelReason}</label>
                     <input id="tr-cancel-reason" value={cancelReason} maxLength={500} onChange={e => setCancelReason(e.target.value)}
                       placeholder={t.cancelPh}
                       className="w-full border border-red-200 bg-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-200" />
-                    {cancelError && <p role="alert" className="text-sm text-[#C8102E]">{cancelError}</p>}
+                    {cancelError && <p role="alert" className="text-sm text-brand-red-500">{cancelError}</p>}
                     <div className="flex flex-wrap gap-2">
                       <button type="button" onClick={cancel} disabled={cancelling}
-                        className="inline-flex items-center gap-2 bg-[#C8102E] text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-[#a50d26] disabled:opacity-60">
+                        className="inline-flex items-center gap-2 bg-brand-red-500 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-brand-red-600 disabled:opacity-60">
                         {cancelling && <Loader2 className="w-4 h-4 animate-spin" />} {t.yesCancel}
                       </button>
-                      <button type="button" onClick={() => setCancelOpen(false)} className="px-4 py-2 rounded-lg text-sm font-semibold text-[#4A5568] hover:bg-white">
+                      <button type="button" onClick={() => setCancelOpen(false)} className="px-4 py-2 rounded-lg text-sm font-semibold text-brand-body hover:bg-white">
                         {t.keep}
                       </button>
                     </div>
@@ -193,25 +193,25 @@ export default function AppointmentTracker() {
               </div>
             )}
             {result.status === 'CANCELLED' && (
-              <Link href={`${lp}/booking`} className="mt-5 inline-flex items-center gap-2 bg-[#0F2340] text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-[#1B3A6B]">
+              <Link href={`${lp}/booking`} className="mt-5 inline-flex items-center gap-2 bg-brand-blue-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-brand-blue-700">
                 <Calendar className="w-4 h-4" /> {t.newBooking}
               </Link>
             )}
           </div>
         )}
 
-        <div className="mt-8 text-center text-sm text-[#4A5568] space-y-3">
+        <div className="mt-8 text-center text-sm text-brand-body space-y-3">
           <p>{t.change}</p>
           <div className="flex flex-wrap justify-center gap-2">
-            <a href={telHref(info.phones[1]?.number ?? info.emergency_phone)} className="inline-flex items-center gap-2 border border-[#D1DCF5] bg-white px-4 py-2 rounded-lg font-semibold text-[#0F2340] hover:border-[#0F2340]">
+            <a href={telHref(info.phones[1]?.number ?? info.emergency_phone)} className="inline-flex items-center gap-2 border border-brand-blue-100 bg-white px-4 py-2 rounded-lg font-semibold text-brand-ink hover:border-brand-blue-600">
               <Phone className="w-4 h-4" /> {info.phones[1]?.number ?? info.emergency_phone}
             </a>
             <a href={waHref(info.whatsapp, reference ? t.waText(reference) : undefined)} target="_blank" rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 bg-[#25D366] text-white px-4 py-2 rounded-lg font-semibold hover:bg-[#1eb957]">
+              className="inline-flex items-center gap-2 bg-success text-success-ink px-4 py-2 rounded-lg font-semibold hover:brightness-105">
               <MessageCircle className="w-4 h-4" /> WhatsApp
             </a>
           </div>
-          <p>{t.noBooking} <Link href={`${lp}/booking`} className="text-[#0F2340] font-semibold hover:underline">{t.book}</Link></p>
+          <p>{t.noBooking} <Link href={`${lp}/booking`} className="text-brand-ink font-semibold hover:underline">{t.book}</Link></p>
         </div>
       </div>
     </div>

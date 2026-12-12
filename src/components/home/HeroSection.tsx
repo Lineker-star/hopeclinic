@@ -76,8 +76,10 @@ export default function HeroSection() {
         </div>
       ))}
 
-      {/* Dark navy overlay */}
-      <div className="absolute inset-0 bg-gradient-to-br from-[#0F2340]/85 via-[#0F2340]/65 to-[#0F2340]/50" />
+      {/* Bright blue veil over the photos, with a soft sunny glow and a rose blush */}
+      <div className="absolute inset-0 hero-overlay" />
+      <div className="absolute -top-48 -right-40 w-[28rem] h-[28rem] rounded-full bg-brand-yellow-300/40 blur-3xl mix-blend-screen" aria-hidden />
+      <div className="absolute -bottom-40 -left-24 w-[26rem] h-[26rem] rounded-full bg-brand-rose-300/35 blur-3xl" aria-hidden />
 
       {/* Content */}
       <div className="relative z-10 text-center text-white px-4 sm:px-6 max-w-5xl mx-auto">
@@ -85,8 +87,8 @@ export default function HeroSection() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
-          className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full px-4 py-1.5 text-sm font-medium mb-6">
-          <span className="w-2 h-2 rounded-full bg-[#D4A017] animate-pulse inline-block" />
+          className="inline-flex items-center gap-2 bg-white text-brand-ink shadow-lg rounded-full px-4 py-1.5 text-sm font-bold mb-6">
+          <span className="w-2 h-2 rounded-full bg-brand-yellow-500 animate-pulse inline-block" />
           {hero.badge}
         </motion.div>
 
@@ -103,7 +105,7 @@ export default function HeroSection() {
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, delay: 0.2 }}
-          className="text-base sm:text-lg md:text-xl text-white/85 mb-8 max-w-2xl mx-auto">
+          className="text-base sm:text-lg md:text-xl text-brand-blue-50 mb-8 max-w-2xl mx-auto">
           {hero.subtitle}
         </motion.p>
 
@@ -113,11 +115,11 @@ export default function HeroSection() {
           transition={{ duration: 0.7, delay: 0.3 }}
           className="flex flex-col sm:flex-row gap-4 justify-center">
           <Link href="/booking"
-            className="bg-[#D4A017] text-[#0F2340] px-8 py-3.5 rounded-xl font-bold text-base hover:bg-[#F5C842] transition-all shadow-lg hover:scale-105 inline-flex items-center justify-center gap-2">
+            className="bg-brand-yellow-400 text-brand-ink px-8 py-3.5 rounded-xl font-bold text-base hover:bg-brand-yellow-500 transition-all shadow-lg hover:scale-105 inline-flex items-center justify-center gap-2">
             {hero.cta1}
           </Link>
           <Link href="/services"
-            className="bg-white/15 backdrop-blur-sm text-white border border-white/30 px-8 py-3.5 rounded-xl font-semibold text-base hover:bg-white/25 transition-all inline-flex items-center justify-center gap-2">
+            className="bg-white text-brand-blue-700 shadow-lg px-8 py-3.5 rounded-xl font-semibold text-base hover:bg-brand-blue-50 hover:scale-105 transition-all inline-flex items-center justify-center gap-2">
             {hero.cta2}
           </Link>
         </motion.div>
@@ -133,31 +135,31 @@ export default function HeroSection() {
           transition={{ delay: 0.6 }}
           className="mt-8">
           <a href="tel:+237650441422"
-            className="inline-flex items-center gap-2 text-white/70 hover:text-white text-sm transition-colors">
-            <span className="flex items-center gap-1.5 bg-[#C8102E]/20 border border-[#C8102E]/40 rounded-full px-3 py-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#C8102E] animate-pulse" />
-              <Phone className="w-3 h-3 text-[#C8102E]" />
-              <span className="text-[#C8102E] font-semibold text-xs">Emergency 24/7: +237 650 441 422</span>
+            className="inline-flex items-center gap-2 text-brand-blue-50 hover:text-white text-sm transition-colors">
+            <span className="flex items-center gap-1.5 bg-brand-red-500 rounded-full px-4 py-1.5 shadow-lg">
+              <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+              <Phone className="w-3 h-3 text-white" />
+              <span className="text-white font-bold text-sm">Emergency 24/7: +237 650 441 422</span>
             </span>
           </a>
         </motion.div>
       </div>
 
       {/* Slide dots */}
-      <div className="absolute bottom-20 left-1/2 -translate-x-1/2 flex gap-2 z-10">
+      <div className="absolute bottom-20 left-1/2 -translate-x-1/2 flex z-10">
         {images.map((_, i) => (
           <button key={i} onClick={() => setCurrent(i)} aria-label={`Show slide ${i + 1}`}
-            className={`h-2 rounded-full transition-all ${i === current ? 'bg-[#D4A017] w-6' : 'bg-white/40 w-2'}`} />
+            className={`box-content p-2 bg-clip-content h-2 rounded-full transition-all ${i === current ? 'bg-brand-yellow-400 w-6' : 'bg-white/70 w-2'}`} />
         ))}
       </div>
 
-      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 text-white/40">
+      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 text-brand-blue-600">
         <ChevronDown className="w-4 h-4 animate-bounce" />
       </div>
 
       <div className="absolute bottom-0 left-0 right-0">
         <svg viewBox="0 0 1440 80" xmlns="http://www.w3.org/2000/svg" className="w-full">
-          <path d="M0 80L1440 80L1440 40C1200 80 960 0 720 40C480 80 240 0 0 40V80Z" fill="#F8FAFF" />
+          <path d="M0 80L1440 80L1440 40C1200 80 960 0 720 40C480 80 240 0 0 40V80Z" fill="var(--brand-white)" />
         </svg>
       </div>
     </section>

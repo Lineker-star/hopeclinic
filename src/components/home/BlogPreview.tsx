@@ -41,12 +41,12 @@ export default function BlogPreview() {
         <motion.div
           initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
           viewport={viewportOnce} className="text-center mb-12">
-          <span className="text-[#0F2340] font-semibold text-sm uppercase tracking-widest">Stay Informed</span>
-          <h2 className="text-3xl sm:text-4xl font-bold text-[#1A1A2E] mt-2 gold-underline gold-underline-center"
+          <span className="brand-eyebrow">Stay Informed</span>
+          <h2 className="text-3xl sm:text-4xl font-bold text-brand-ink mt-2 gold-underline gold-underline-center"
             style={{ fontFamily: 'Cormorant Garamond, serif' }}>
             Health News &amp; Updates
           </h2>
-          <p className="text-[#4A5568] mt-5 max-w-xl mx-auto">
+          <p className="text-brand-body mt-5 max-w-xl mx-auto">
             Health tips, events, and the latest news from Hope Clinic Koumé
           </p>
         </motion.div>
@@ -62,7 +62,7 @@ export default function BlogPreview() {
             const readTime  = post.reading_time_minutes ?? post.readingTime ?? 5;
             return (
               <motion.article key={post.id} variants={fadeInUp}
-                className="bg-[#F8FAFF] rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 group">
+                className="bg-white rounded-2xl overflow-hidden shadow-brand hover:shadow-brand-lg hover:-translate-y-1 transition-all duration-300 group">
                 <div className="relative h-48 overflow-hidden">
                   {imgUrl && (
                     <Image src={imgUrl} alt={post.title}
@@ -71,33 +71,33 @@ export default function BlogPreview() {
                     />
                   )}
                   <div className="absolute top-3 left-3">
-                    <span className="bg-[#0F2340] text-white text-xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-1">
+                    <span className="bg-brand-yellow-400 text-brand-ink text-xs font-bold px-2.5 py-1 rounded-full flex items-center gap-1">
                       <Tag className="w-3 h-3" />{post.category}
                     </span>
                   </div>
                 </div>
                 <div className="p-5">
-                  <div className="flex items-center gap-3 mb-3 text-[#8896B3] text-xs">
+                  <div className="flex items-center gap-3 mb-3 text-brand-muted text-xs">
                     <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{readTime} min read</span>
                     <span>•</span>
                     <span>{pubDate ? new Date(pubDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : ''}</span>
                   </div>
-                  <h3 className="font-bold text-[#1A1A2E] text-base mb-2 group-hover:text-[#0F2340] transition-colors line-clamp-2"
+                  <h3 className="font-bold text-brand-ink text-base mb-2 group-hover:text-brand-ink transition-colors line-clamp-2"
                     style={{ fontFamily: 'Cormorant Garamond, serif' }}>
                     {post.title}
                   </h3>
-                  <p className="text-[#4A5568] text-sm leading-relaxed mb-4 line-clamp-3">{post.excerpt}</p>
+                  <p className="text-brand-body text-sm leading-relaxed mb-4 line-clamp-3">{post.excerpt}</p>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       {authorImg && (
-                        <div className="relative w-7 h-7 rounded-full overflow-hidden bg-[#EBF0FB]">
+                        <div className="relative w-7 h-7 rounded-full overflow-hidden bg-brand-blue-50">
                           <Image src={authorImg} alt={author} fill className="object-cover" sizes="28px" />
                         </div>
                       )}
-                      <span className="text-[#4A5568] text-xs font-medium truncate max-w-[100px]">{author}</span>
+                      <span className="text-brand-body text-xs font-medium truncate max-w-[100px]">{author}</span>
                     </div>
                     <Link href={`/blog/${post.slug}`}
-                      className="inline-flex items-center gap-1 text-[#0F2340] text-sm font-semibold hover:text-[#D4A017] transition-colors">
+                      className="inline-flex items-center gap-1 text-brand-ink text-sm font-semibold hover:text-brand-blue-600 transition-colors">
                       Read <ArrowRight className="w-3.5 h-3.5" />
                     </Link>
                   </div>
@@ -111,7 +111,7 @@ export default function BlogPreview() {
           initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={viewportOnce}
           transition={{ delay: 0.3 }} className="text-center mt-10">
           <Link href="/blog"
-            className="inline-flex items-center gap-2 border-2 border-[#0F2340] text-[#0F2340] px-8 py-3 rounded-xl font-semibold hover:bg-[#0F2340] hover:text-white transition-all">
+            className="inline-flex items-center gap-2 border-2 border-brand-blue-600 text-brand-ink px-8 py-3 rounded-xl font-semibold hover:bg-brand-blue-600 hover:text-white transition-all">
             View All Articles <ArrowRight className="w-4 h-4" />
           </Link>
         </motion.div>

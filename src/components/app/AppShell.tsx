@@ -115,7 +115,7 @@ export default function AppShell() {
   if (webViewInApp) {
     // Installed app showing the full website: offer the way back
     return (
-      <a href={`${prefix || '/'}?app=1`} className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[80] flex items-center gap-2 bg-[#0F2340] text-white text-sm font-bold px-4 py-2.5 rounded-full shadow-2xl">
+      <a href={`${prefix || '/'}?app=1`} className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[80] flex items-center gap-2 bg-brand-blue-600 text-white text-sm font-bold px-4 py-2.5 rounded-full shadow-2xl">
         <LayoutGrid className="w-4 h-4" /> {lang === 'fr' ? 'Retour à l’application' : 'Back to the app'}
       </a>
     );
@@ -126,7 +126,7 @@ export default function AppShell() {
       <PullToRefresh t={t} />
       <OfflineBanner t={t} />
       {/* Top app bar */}
-      <header className="app-topbar fixed top-0 inset-x-0 z-50 bg-[#0F2340]/95 backdrop-blur-md text-white shadow-[0_1px_0_rgba(255,255,255,0.06)]">
+      <header className="app-topbar fixed top-0 inset-x-0 z-50 bg-brand-blue-600/95 backdrop-blur-md text-white shadow-[0_1px_0_rgba(255,255,255,0.06)]">
         <div className="h-14 max-w-6xl mx-auto flex items-center gap-2 px-3">
           {isTab ? (
             <Link href={prefix || '/'} className="flex items-center gap-2 shrink-0" aria-label="Hope Clinic Koumé">
@@ -146,7 +146,7 @@ export default function AppShell() {
           <nav className="hidden lg:flex flex-1 items-center gap-1" aria-label="App">
             {items.map(it => (
               <Link key={it.href} href={`${prefix}${it.href === '/' ? '' : it.href}` || '/'}
-                className={`flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-semibold transition-colors ${active(it.href) ? 'bg-white text-[#0F2340]' : 'text-white/80 hover:bg-white/10'}`}>
+                className={`flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-semibold transition-colors ${active(it.href) ? 'bg-white text-brand-ink' : 'text-brand-blue-50 hover:bg-white/10'}`}>
                 <it.icon className="w-4 h-4" /> {it.label}
               </Link>
             ))}
@@ -157,14 +157,14 @@ export default function AppShell() {
               <Share2 className="w-5 h-5" />
             </button>
           )}
-          <a href={telHref(info.emergency_phone)} className="flex items-center gap-1.5 h-9 pl-2.5 pr-3 rounded-full bg-[#C8102E] text-white text-xs font-bold shadow-md active:scale-95 transition-transform" aria-label={`${t.emergency} ${info.emergency_phone}`}>
+          <a href={telHref(info.emergency_phone)} className="flex items-center gap-1.5 h-9 pl-2.5 pr-3 rounded-full bg-brand-red-500 text-white text-xs font-bold shadow-md active:scale-95 transition-transform" aria-label={`${t.emergency} ${info.emergency_phone}`}>
             <Phone className="w-4 h-4" /> <span>{t.emergency}</span>
           </a>
         </div>
       </header>
 
       {/* Bottom tab bar (phones and tablets) */}
-      <nav className="app-tabbar lg:hidden fixed bottom-0 inset-x-0 z-50 bg-white/95 backdrop-blur-md border-t border-[#E3E9F7] shadow-[0_-8px_24px_rgba(15,35,64,0.08)]" aria-label="App">
+      <nav className="app-tabbar lg:hidden fixed bottom-0 inset-x-0 z-50 bg-white/95 backdrop-blur-md border-t border-brand-blue-100 shadow-[0_-8px_24px_rgb(23_105_224/0.12)]" aria-label="App">
         <ul className="grid grid-cols-5 h-16 max-w-xl mx-auto">
           {items.map(it => {
             const on = active(it.href);
@@ -173,10 +173,10 @@ export default function AppShell() {
               return (
                 <li key={it.href} className="flex justify-center">
                   <Link href={href} onClick={() => { haptic(); if (on) window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="-mt-5 flex flex-col items-center gap-0.5" aria-current={on ? 'page' : undefined}>
-                    <span className={`w-14 h-14 rounded-2xl flex items-center justify-center text-white shadow-lg shadow-[#C8102E]/30 ring-4 ring-white active:scale-95 transition-transform ${on ? 'bg-[#0F2340]' : 'bg-gradient-to-br from-[#C8102E] to-[#E8485F]'}`}>
+                    <span className={`w-14 h-14 rounded-2xl flex items-center justify-center shadow-lg shadow-brand-yellow-500/40 ring-4 ring-white active:scale-95 transition-transform ${on ? 'bg-brand-blue-600 text-white' : 'bg-gradient-to-br from-brand-yellow-400 to-brand-yellow-500 text-brand-ink'}`}>
                       <it.icon className="w-6 h-6" />
                     </span>
-                    <span className={`text-[11px] font-bold ${on ? 'text-[#0F2340]' : 'text-[#C8102E]'}`}>{it.label}</span>
+                    <span className={`text-[11px] font-bold ${on ? 'text-brand-blue-700' : 'text-brand-ink'}`}>{it.label}</span>
                   </Link>
                 </li>
               );
@@ -184,10 +184,10 @@ export default function AppShell() {
             return (
               <li key={it.href}>
                 <Link href={href} onClick={() => { haptic(); if (on) window.scrollTo({ top: 0, behavior: 'smooth' }); }} aria-current={on ? 'page' : undefined}
-                  className={`relative h-full flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors ${on ? 'text-[#0F2340]' : 'text-[#8896B3]'}`}>
-                  <span className={`relative flex items-center justify-center w-12 h-7 rounded-full transition-colors ${on ? 'bg-[#E8EEFB]' : ''}`}>
+                  className={`relative h-full flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors ${on ? 'text-brand-blue-700' : 'text-brand-muted'}`}>
+                  <span className={`relative flex items-center justify-center w-12 h-7 rounded-full transition-colors ${on ? 'bg-brand-blue-100' : ''}`}>
                     <it.icon className="w-[22px] h-[22px]" strokeWidth={on ? 2.4 : 2} />
-                    {it.dot && <span className="absolute top-0.5 right-2.5 w-2 h-2 rounded-full bg-[#C8102E] ring-2 ring-white" />}
+                    {it.dot && <span className="absolute top-0.5 right-2.5 w-2 h-2 rounded-full bg-brand-rose-500 ring-2 ring-white" />}
                   </span>
                   {it.label}
                 </Link>
@@ -222,17 +222,17 @@ export function InstallBanner() {
   const dismiss = () => { localStorage.setItem('hc_install_snooze', String(Date.now() + 14 * 86_400_000)); setShow(false); };
   return (
     <div className="web-only fixed inset-x-3 bottom-3 z-[60] md:hidden" translate={locale === 'fr' ? 'no' : undefined}>
-      <div className="flex items-center gap-3 bg-[#0F2340] text-white rounded-2xl p-3 shadow-2xl">
+      <div className="flex items-center gap-3 bg-brand-blue-600 text-white rounded-2xl p-3 shadow-2xl">
         <span className="w-11 h-11 rounded-xl bg-white flex items-center justify-center shrink-0">
           <Image src="/icons/icon-192.png" alt="" width={30} height={30} />
         </span>
         <p className="flex-1 text-xs leading-snug">{t.banner}</p>
         {canPrompt && !isIos() ? (
-          <button type="button" onClick={async () => { if (await prompt()) setShow(false); }} className="bg-[#D4A017] text-[#0F2340] text-xs font-bold px-3 py-2 rounded-lg">{t.bannerBtn}</button>
+          <button type="button" onClick={async () => { if (await prompt()) setShow(false); }} className="bg-brand-yellow-400 text-brand-ink text-xs font-bold px-3 py-2 rounded-lg">{t.bannerBtn}</button>
         ) : (
-          <Link href={`${prefix}/app`} className="bg-[#D4A017] text-[#0F2340] text-xs font-bold px-3 py-2 rounded-lg inline-flex items-center gap-1"><Download className="w-3.5 h-3.5" />{t.bannerBtn}</Link>
+          <Link href={`${prefix}/app`} className="bg-brand-yellow-400 text-brand-ink text-xs font-bold px-3 py-2 rounded-lg inline-flex items-center gap-1"><Download className="w-3.5 h-3.5" />{t.bannerBtn}</Link>
         )}
-        <button type="button" onClick={dismiss} className="p-1.5 text-white/60 hover:text-white" aria-label={t.later}><X className="w-4 h-4" /></button>
+        <button type="button" onClick={dismiss} className="p-1.5 text-brand-blue-50 hover:text-white" aria-label={t.later}><X className="w-4 h-4" /></button>
       </div>
     </div>
   );
@@ -309,11 +309,11 @@ export function UpdateToast() {
   if (!pending) return null;
   return (
     <div className="fixed inset-x-3 z-[70] app-toast" role="status">
-      <div className="max-w-md mx-auto flex items-center gap-3 bg-[#0F2340] text-white rounded-2xl px-4 py-3 shadow-2xl">
-        <RefreshCw className="w-5 h-5 text-[#D4A017] shrink-0" />
+      <div className="max-w-md mx-auto flex items-center gap-3 bg-brand-blue-600 text-white rounded-2xl px-4 py-3 shadow-2xl">
+        <RefreshCw className="w-5 h-5 text-brand-yellow-400 shrink-0" />
         <p className="flex-1 text-sm">{t.updateReady}</p>
-        <button type="button" onClick={() => window.location.reload()} className="bg-white text-[#0F2340] text-sm font-bold px-3 py-1.5 rounded-lg">{t.updateBtn}</button>
-        <button type="button" onClick={() => setPending(false)} className="p-1 text-white/60" aria-label={t.later}><X className="w-4 h-4" /></button>
+        <button type="button" onClick={() => window.location.reload()} className="bg-white text-brand-ink text-sm font-bold px-3 py-1.5 rounded-lg">{t.updateBtn}</button>
+        <button type="button" onClick={() => setPending(false)} className="p-1 text-brand-blue-50" aria-label={t.later}><X className="w-4 h-4" /></button>
       </div>
     </div>
   );

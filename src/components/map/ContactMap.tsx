@@ -1,4 +1,5 @@
 'use client';
+import { BRAND } from '@/lib/brand';
 import { useEffect, useRef } from 'react';
 import { useSiteInfo } from '@/hooks/useSiteSettings';
 import { escapeHtml } from '@/lib/utils';
@@ -16,7 +17,7 @@ export default function ContactMap() {
       const L = (await import('leaflet')).default;
       if (cancelled || !container.current) return;
       const redIcon = L.divIcon({
-        html: `<div style="width:32px;height:32px;background:#C8102E;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.3)"></div>`,
+        html: `<div style="width:32px;height:32px;background:${BRAND.blue600};border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.3)"></div>`,
         className: '',
         iconSize: [32, 32],
         iconAnchor: [16, 32],
@@ -31,11 +32,11 @@ export default function ContactMap() {
         .addTo(map)
         .bindPopup(`
           <div style="font-family:sans-serif;min-width:200px;padding:4px">
-            <strong style="color:#C8102E;font-size:14px">${escapeHtml(name)}</strong><br>
-            <span style="color:#5A5A5A;font-size:12px">Koumé-Bonis, Bertoua<br>East Region, Cameroon</span><br>
-            <a href="${telHref(phone)}" style="color:#C8102E;font-size:12px;font-weight:600">${escapeHtml(phone)}</a><br>
+            <strong style="color:${BRAND.blue600};font-size:14px">${escapeHtml(name)}</strong><br>
+            <span style="color:${BRAND.body};font-size:12px">Koumé-Bonis, Bertoua<br>East Region, Cameroon</span><br>
+            <a href="${telHref(phone)}" style="color:${BRAND.blue600};font-size:12px;font-weight:600">${escapeHtml(phone)}</a><br>
             <a href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}" target="_blank" rel="noopener noreferrer"
-               style="display:inline-block;margin-top:6px;background:#C8102E;color:white;padding:4px 10px;border-radius:4px;font-size:11px;text-decoration:none">
+               style="display:inline-block;margin-top:6px;background:${BRAND.blue600};color:white;padding:4px 10px;border-radius:4px;font-size:11px;text-decoration:none">
               Get Directions
             </a>
           </div>`)

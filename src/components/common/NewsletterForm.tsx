@@ -28,7 +28,7 @@ export default function NewsletterForm({ source = 'website' }: { source?: string
 
   if (state === 'done') {
     return (
-      <p role="status" className="flex items-center justify-center gap-2 text-[#F5C842] font-semibold">
+      <p role="status" className="flex items-center justify-center gap-2 text-white font-semibold">
         <CheckCircle className="w-5 h-5" /> Thank you! You are subscribed.
       </p>
     );
@@ -39,14 +39,14 @@ export default function NewsletterForm({ source = 'website' }: { source?: string
       <div className="flex gap-2">
         <label htmlFor={`nl-${source}`} className="sr-only">Email address</label>
         <input id={`nl-${source}`} type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="Your email address"
-          className="flex-1 min-w-0 bg-white/10 border border-white/20 rounded-lg px-4 py-2.5 text-sm text-white placeholder-white/40 focus:outline-none focus:border-[#D4A017]" />
+          className="flex-1 min-w-0 bg-white border border-white rounded-lg px-4 py-2.5 text-sm text-brand-ink placeholder:text-brand-muted focus:outline-none focus:border-brand-yellow-400" />
         <input aria-hidden tabIndex={-1} autoComplete="off" value={website} onChange={e => setWebsite(e.target.value)} className="hidden" />
         <button type="submit" disabled={state === 'loading'}
-          className="bg-[#D4A017] text-[#1B3A6B] px-5 py-2.5 rounded-lg font-bold text-sm hover:bg-[#F5C842] transition-colors flex-shrink-0 disabled:opacity-60 inline-flex items-center gap-2">
+          className="bg-brand-yellow-400 text-brand-ink px-5 py-2.5 rounded-lg font-bold text-sm hover:bg-brand-yellow-500 transition-colors flex-shrink-0 disabled:opacity-60 inline-flex items-center gap-2">
           {state === 'loading' && <Loader2 className="w-4 h-4 animate-spin" />} Subscribe
         </button>
       </div>
-      {state === 'error' && <p role="alert" className="text-sm text-[#FFB4BE]">{message}</p>}
+      {state === 'error' && <p role="alert" className="text-sm text-brand-rose-100">{message}</p>}
     </form>
   );
 }

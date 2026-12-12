@@ -14,6 +14,7 @@
  * owner. Patient emails are therefore sent only once RESEND_FROM uses a domain
  * you have verified in Resend.
  */
+import { BRAND } from '@/lib/brand';
 import { escapeHtml } from './utils';
 
 const RESEND_URL = 'https://api.resend.com/emails';
@@ -91,24 +92,24 @@ function layout(title: string, body: string, lang: Lang = 'en') {
   const foot = lang === 'fr'
     ? 'Hope Clinic Koumé · Koumé-Bonis, Bertoua, Cameroun · Urgences 24h/24 : +237 650 441 422'
     : 'Hope Clinic Koumé · Koumé-Bonis, Bertoua, Cameroon · Emergency 24/7: +237 650 441 422';
-  return `<!doctype html><html lang="${lang}"><body style="margin:0;background:#F0F4FF;font-family:Arial,Helvetica,sans-serif;color:#1A1A2E">
+  return `<!doctype html><html lang="${lang}"><body style="margin:0;background:${BRAND.blue50};font-family:Arial,Helvetica,sans-serif;color:${BRAND.ink}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:24px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:14px;overflow:hidden">
-<tr><td style="background:#0F2340;padding:18px 24px;color:#ffffff">
-  <div style="font-size:12px;letter-spacing:2px;color:#D4A017;font-weight:bold">HOPE CLINIC KOUMÉ</div>
+<tr><td style="background:${BRAND.blue600};padding:18px 24px;color:#ffffff">
+  <div style="font-size:12px;letter-spacing:2px;color:#ffffff;font-weight:bold">HOPE CLINIC KOUMÉ</div>
   <div style="font-size:20px;font-weight:bold;margin-top:4px">${e(title)}</div>
 </td></tr>
 <tr><td style="padding:22px 24px;font-size:14px;line-height:1.6">${body}</td></tr>
-<tr><td style="padding:14px 24px;background:#F8FAFF;font-size:12px;color:#8896B3">
+<tr><td style="padding:14px 24px;background:${BRAND.surfaceSoft};font-size:12px;color:${BRAND.muted}">
   ${foot}<br>
-  <a href="${SITE}" style="color:#1B3A6B">${SITE.replace(/^https?:\/\//, '')}</a>
+  <a href="${SITE}" style="color:${BRAND.blue700}">${SITE.replace(/^https?:\/\//, '')}</a>
 </td></tr></table></td></tr></table></body></html>`;
 }
 
 function rows(pairs: [string, unknown][]) {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:12px 0">${pairs
     .filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== '')
-    .map(([k, v]) => `<tr><td style="padding:7px 0;border-bottom:1px solid #EBF0FB;color:#8896B3;width:38%;vertical-align:top">${e(k)}</td><td style="padding:7px 0;border-bottom:1px solid #EBF0FB;font-weight:bold">${e(v).replace(/\n/g, '<br>')}</td></tr>`)
+    .map(([k, v]) => `<tr><td style="padding:7px 0;border-bottom:1px solid ${BRAND.blue100};color:${BRAND.muted};width:38%;vertical-align:top">${e(k)}</td><td style="padding:7px 0;border-bottom:1px solid ${BRAND.blue100};font-weight:bold">${e(v).replace(/\n/g, '<br>')}</td></tr>`)
     .join('')}</table>`;
 }
 
@@ -135,7 +136,7 @@ export interface BookingInfo {
   doctor_notified?: string | null;
 }
 
-const button = (href: string, label: string, color = '#0F2340') =>
+const button = (href: string, label: string, color: string = BRAND.blue600) =>
   `<a href="${href}" style="display:inline-block;background:${color};color:#ffffff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:bold;margin:4px 6px 4px 0">${e(label)}</a>`;
 
 /* Patient-facing wording, English and French */
@@ -239,7 +240,7 @@ export async function sendBookingReceipt(b: BookingInfo) {
     replyTo: clinicInboxes()[0],
     tag: 'booking_receipt',
     subject: t.receiptSubject(b.reference_number),
-    html: layout(t.receiptTitle, `<p>${e(t.dear(b.patient_name))}</p><p>${t.receiptBody}</p>${rows(pairs)}<p>${button(trackUrl(b), t.track)}</p><p style="color:#8896B3;font-size:12px">${t.receiptNote}</p>`, lang),
+    html: layout(t.receiptTitle, `<p>${e(t.dear(b.patient_name))}</p><p>${t.receiptBody}</p>${rows(pairs)}<p>${button(trackUrl(b), t.track)}</p><p style="color:${BRAND.muted};font-size:12px">${t.receiptNote}</p>`, lang),
     text: `${t.dear(b.patient_name)}\n\n${t.receiptBody.replace(/<[^>]+>/g, '')}\n\n${textRows(pairs)}\n\n${t.track}: ${trackUrl(b)}`,
   });
 }
@@ -274,7 +275,7 @@ export async function sendReminder(b: BookingInfo & { status: string; calendarUr
     replyTo: clinicInboxes()[0],
     tag: 'reminder',
     subject: t.reminderSubject(b.reference_number, b.appointment_time),
-    html: layout(t.reminderTitle, `<p>${e(t.dear(b.patient_name))}</p><p>${t.reminderBody(e(b.appointment_time))}</p>${pendingNote}${rows(pairs)}<p>${button(MAP_URL, t.map, '#1B3A6B')}${b.calendarUrl ? button(b.calendarUrl, t.calendar, '#1B3A6B') : ''}</p><p style="font-size:13px">${t.reminderCant}</p><p>${button(trackUrl(b), t.change, '#C8102E')}</p>`, lang),
+    html: layout(t.reminderTitle, `<p>${e(t.dear(b.patient_name))}</p><p>${t.reminderBody(e(b.appointment_time))}</p>${pendingNote}${rows(pairs)}<p>${button(MAP_URL, t.map, BRAND.blue700)}${b.calendarUrl ? button(b.calendarUrl, t.calendar, BRAND.blue700) : ''}</p><p style="font-size:13px">${t.reminderCant}</p><p>${button(trackUrl(b), t.change, '${BRAND.red500}')}</p>`, lang),
     text: `${t.dear(b.patient_name)}\n\n${t.reminderBody(b.appointment_time).replace(/<[^>]+>/g, '')}\n\n${textRows(pairs)}\n\n${t.change}: ${trackUrl(b)}\n${t.map}: ${MAP_URL}`,
   });
 }
@@ -285,13 +286,13 @@ export async function sendFeedbackRequest(b: BookingInfo & { token: string }) {
   const lang = langOf(b); const t = T[lang];
   const link = (stars?: number) => `${SITE}${prefix(lang)}/feedback?ref=${encodeURIComponent(b.reference_number)}&t=${encodeURIComponent(b.token)}${stars ? `&rating=${stars}` : ''}`;
   const starLinks = [1, 2, 3, 4, 5].map(n =>
-    `<a href="${link(n)}" style="display:inline-block;text-decoration:none;font-size:28px;color:#D4A017;margin:0 3px" aria-label="${n}/5">${'★'.repeat(1)}<span style="display:block;font-size:11px;color:#8896B3;text-align:center">${n}</span></a>`).join('');
+    `<a href="${link(n)}" style="display:inline-block;text-decoration:none;font-size:28px;color:${BRAND.yellow500};margin:0 3px" aria-label="${n}/5">${'★'.repeat(1)}<span style="display:block;font-size:11px;color:${BRAND.muted};text-align:center">${n}</span></a>`).join('');
   return sendEmail({
     to: [b.patient_email],
     replyTo: clinicInboxes()[0],
     tag: 'feedback_request',
     subject: t.feedbackSubject,
-    html: layout(t.feedbackTitle, `<p>${e(t.dear(b.patient_name))}</p><p>${t.feedbackBody}</p><p style="font-size:13px;color:#8896B3;margin-bottom:4px">${t.stars}</p><p style="margin-top:0">${starLinks}</p><p>${button(link(), t.feedbackButton)}</p>`, lang),
+    html: layout(t.feedbackTitle, `<p>${e(t.dear(b.patient_name))}</p><p>${t.feedbackBody}</p><p style="font-size:13px;color:${BRAND.muted};margin-bottom:4px">${t.stars}</p><p style="margin-top:0">${starLinks}</p><p>${button(link(), t.feedbackButton)}</p>`, lang),
     text: `${t.dear(b.patient_name)}\n\n${t.feedbackBody}\n\n${link()}`,
   });
 }
@@ -341,7 +342,7 @@ export async function notifyClinicOfFeedback(f: { reference_number: string; pati
     replyTo: f.patient_email,
     tag: 'feedback_received',
     subject: `${f.rating <= 2 ? '⚠️ Low rating' : 'Patient feedback'} ${f.rating}/5 — ${f.patient_name} (${f.reference_number})`,
-    html: layout('Patient feedback', `${f.rating <= 2 ? '<p style="color:#C8102E"><strong>This patient was not satisfied. Consider calling them.</strong></p>' : ''}${rows(pairs)}<p>${button(`${SITE}/admin-hck-2025/dashboard/testimonials`, 'Open testimonials')}</p>`),
+    html: layout('Patient feedback', `${f.rating <= 2 ? `<p style="color:${BRAND.red500}"><strong>This patient was not satisfied. Consider calling them.</strong></p>` : ''}${rows(pairs)}<p>${button(`${SITE}/admin-hck-2025/dashboard/testimonials`, 'Open testimonials')}</p>`),
     text: `Patient feedback\n\n${textRows(pairs)}`,
   });
 }
@@ -400,7 +401,7 @@ export async function notifyDoctor(to: string, doctorName: string, kind: DoctorN
     replyTo: clinicInboxes()[0],
     tag: `doctor_${kind}`,
     subject: `${title}: ${b.appointment_date} ${b.appointment_time} — ${b.patient_name} (${b.reference_number})`,
-    html: layout(title, `<p>Dear ${e(doctorName)},</p><p>${e(intro)}</p>${rows(pairs)}<p style="color:#8896B3;font-size:13px">Questions about this appointment? Reply to this email to reach the clinic.</p>`),
+    html: layout(title, `<p>Dear ${e(doctorName)},</p><p>${e(intro)}</p>${rows(pairs)}<p style="color:${BRAND.muted};font-size:13px">Questions about this appointment? Reply to this email to reach the clinic.</p>`),
     text: `Dear ${doctorName},\n\n${intro}\n\n${textRows(pairs)}`,
   });
 }

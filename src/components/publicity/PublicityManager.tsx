@@ -285,14 +285,14 @@ export default function PublicityManager() {
         {showReopen && (
           <motion.div className="pub-reopen fixed left-4 z-[54] flex items-center" initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }}>
             <button type="button" onClick={() => openCarousel(true)}
-              className="flex items-center gap-2 rounded-full bg-white text-[#0F2340] pl-1.5 pr-3.5 py-1.5 shadow-xl ring-2 ring-[#C8102E]/60 text-sm font-bold">
-              <span className="relative w-8 h-8 rounded-full bg-[#C8102E] text-white flex items-center justify-center">
+              className="flex items-center gap-2 rounded-full bg-white text-brand-ink pl-1.5 pr-3.5 py-1.5 shadow-xl ring-2 ring-brand-yellow-400 text-sm font-bold">
+              <span className="relative w-8 h-8 rounded-full bg-brand-yellow-400 text-brand-ink flex items-center justify-center">
                 <Megaphone className="w-4 h-4" />
-                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] rounded-full bg-[#F5C842] text-[#0F2340] text-[10px] font-black flex items-center justify-center px-1">{reopenable.length}</span>
+                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] rounded-full bg-brand-yellow-400 text-brand-ink text-[10px] font-black flex items-center justify-center px-1">{reopenable.length}</span>
               </span>
               {lang === 'fr' ? 'Annonces' : 'Announcements'}
             </button>
-            <button type="button" onClick={() => setReopenHidden(true)} aria-label="Hide" className="ml-1 w-6 h-6 rounded-full bg-white shadow flex items-center justify-center text-[#0F2340]"><X className="w-3.5 h-3.5" /></button>
+            <button type="button" onClick={() => setReopenHidden(true)} aria-label="Hide" className="ml-1 w-6 h-6 rounded-full bg-white shadow flex items-center justify-center text-brand-ink"><X className="w-3.5 h-3.5" /></button>
           </motion.div>
         )}
       </AnimatePresence>

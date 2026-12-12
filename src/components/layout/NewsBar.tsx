@@ -26,12 +26,12 @@ export default function NewsBar() {
   const doubled = [...visible, ...visible];
 
   return (
-    <div className="bg-[#081525] text-white py-2 overflow-hidden border-b border-white/10 group" aria-label="Latest news">
+    <div className="bg-brand-blue-50 text-brand-ink py-2 overflow-hidden border-b border-brand-blue-100 group" aria-label="Latest news">
       <div className="flex animate-marquee whitespace-nowrap group-hover:[animation-play-state:paused]">
         {doubled.map((item, i) => (
           <span key={`${item.id}-${i}`} className="text-sm font-medium flex-shrink-0" aria-hidden={i >= visible.length}>
             <span className="mx-6">{item.content}</span>
-            <span className="text-[#D4A017] mx-2">•</span>
+            <span className="text-brand-yellow-500 text-lg leading-none align-middle mx-2">•</span>
           </span>
         ))}
       </div>

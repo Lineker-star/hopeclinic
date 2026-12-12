@@ -5,8 +5,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Upload, Loader2, CheckCircle, AlertTriangle, Plus, X, Save } from 'lucide-react';
 
-export const inputCls = 'w-full border border-[#D1DCF5] rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#0F2340]/20 focus:border-[#0F2340]';
-export const labelCls = 'block text-xs font-semibold text-[#0F2340] mb-1';
+export const inputCls = 'w-full border border-brand-blue-100 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-blue-600/20 focus:border-brand-blue-600';
+export const labelCls = 'block text-xs font-semibold text-brand-ink mb-1';
 
 /** Load + save one `site_settings` key, merged over defaults. */
 export function useSetting<T extends object>(key: string, defaults: T) {
@@ -50,7 +50,7 @@ export function useSetting<T extends object>(key: string, defaults: T) {
 export function StatusMessage({ status }: { status: { ok: boolean; msg: string } | null }) {
   if (!status) return null;
   return (
-    <p role="status" className={`flex items-center gap-1.5 text-sm ${status.ok ? 'text-green-700' : 'text-[#C8102E]'}`}>
+    <p role="status" className={`flex items-center gap-1.5 text-sm ${status.ok ? 'text-green-700' : 'text-brand-red-500'}`}>
       {status.ok ? <CheckCircle className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />} {status.msg}
     </p>
   );
@@ -59,7 +59,7 @@ export function StatusMessage({ status }: { status: { ok: boolean; msg: string }
 export function SaveButton({ saving, onClick, label = 'Save changes' }: { saving: boolean; onClick: () => void; label?: string }) {
   return (
     <button type="button" onClick={onClick} disabled={saving}
-      className="inline-flex items-center gap-2 bg-[#0F2340] text-white px-5 py-2.5 rounded-lg text-sm font-semibold hover:bg-[#1B3A6B] disabled:opacity-60">
+      className="inline-flex items-center gap-2 bg-brand-blue-600 text-white px-5 py-2.5 rounded-lg text-sm font-semibold hover:bg-brand-blue-700 disabled:opacity-60">
       {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} {saving ? 'Saving…' : label}
     </button>
   );
@@ -67,10 +67,10 @@ export function SaveButton({ saving, onClick, label = 'Save changes' }: { saving
 
 export function Card({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
   return (
-    <section className="bg-white rounded-xl border border-[#D1DCF5] p-5 space-y-4">
+    <section className="bg-white rounded-xl border border-brand-blue-100 p-5 space-y-4">
       <div>
-        <h2 className="font-bold text-[#0F2340]">{title}</h2>
-        {description && <p className="text-xs text-[#8896B3] mt-0.5">{description}</p>}
+        <h2 className="font-bold text-brand-ink">{title}</h2>
+        {description && <p className="text-xs text-brand-muted mt-0.5">{description}</p>}
       </div>
       {children}
     </section>
@@ -82,15 +82,15 @@ export function Field({ label, children, hint }: { label: string; children: Reac
     <label className="block">
       <span className={labelCls}>{label}</span>
       {children}
-      {hint && <span className="block text-[11px] text-[#8896B3] mt-1">{hint}</span>}
+      {hint && <span className="block text-[11px] text-brand-muted mt-1">{hint}</span>}
     </label>
   );
 }
 
 export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
-    <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="flex items-center gap-3 text-sm text-[#1A1A2E]">
-      <span className={`relative w-11 h-6 rounded-full transition-colors ${checked ? 'bg-green-500' : 'bg-[#D1DCF5]'}`}>
+    <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="flex items-center gap-3 text-sm text-brand-ink">
+      <span className={`relative w-11 h-6 rounded-full transition-colors ${checked ? 'bg-green-500' : 'bg-brand-blue-100'}`}>
         <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-5' : ''}`} />
       </span>
       {label}
@@ -122,18 +122,18 @@ export function ImageUpload({ value, onChange, folder = 'general', label = 'Imag
     <div>
       <span className={labelCls}>{label}</span>
       <div className="flex gap-3 items-start">
-        <div className="w-24 h-24 rounded-lg border border-[#D1DCF5] bg-[#F8FAFF] overflow-hidden flex-shrink-0 flex items-center justify-center">
+        <div className="w-24 h-24 rounded-lg border border-brand-blue-100 bg-surface-soft overflow-hidden flex-shrink-0 flex items-center justify-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {value ? <img src={value} alt="" className="w-full h-full object-cover" /> : <Upload className="w-6 h-6 text-[#D1DCF5]" />}
+          {value ? <img src={value} alt="" className="w-full h-full object-cover" /> : <Upload className="w-6 h-6 text-brand-blue-100" />}
         </div>
         <div className="flex-1 space-y-2">
           <input className={inputCls} value={value} onChange={e => onChange(e.target.value)} placeholder="/images/... or https://..." />
-          <label className="inline-flex items-center gap-2 text-sm font-semibold text-[#0F2340] border border-[#D1DCF5] rounded-lg px-3 py-1.5 cursor-pointer hover:border-[#0F2340]">
+          <label className="inline-flex items-center gap-2 text-sm font-semibold text-brand-ink border border-brand-blue-100 rounded-lg px-3 py-1.5 cursor-pointer hover:border-brand-blue-600">
             {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />} Upload new
             <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden"
               onChange={e => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ''; }} />
           </label>
-          {err && <p className="text-xs text-[#C8102E]">{err}</p>}
+          {err && <p className="text-xs text-brand-red-500">{err}</p>}
         </div>
       </div>
     </div>
@@ -148,16 +148,16 @@ export function StringList({ items, onChange, placeholder = 'Add item…' }: { i
     <div className="space-y-2">
       <div className="flex flex-wrap gap-2">
         {items.map((it, i) => (
-          <span key={`${it}-${i}`} className="inline-flex items-center gap-1 bg-[#EBF0FB] text-[#0F2340] text-sm px-3 py-1 rounded-full">
+          <span key={`${it}-${i}`} className="inline-flex items-center gap-1 bg-brand-blue-50 text-brand-ink text-sm px-3 py-1 rounded-full">
             {it}
-            <button type="button" onClick={() => onChange(items.filter((_, j) => j !== i))} aria-label={`Remove ${it}`} className="hover:text-[#C8102E]"><X className="w-3.5 h-3.5" /></button>
+            <button type="button" onClick={() => onChange(items.filter((_, j) => j !== i))} aria-label={`Remove ${it}`} className="hover:text-brand-red-500"><X className="w-3.5 h-3.5" /></button>
           </span>
         ))}
       </div>
       <div className="flex gap-2">
         <input className={inputCls} value={draft} onChange={e => setDraft(e.target.value)} placeholder={placeholder}
           onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} />
-        <button type="button" onClick={add} className="inline-flex items-center gap-1 px-3 rounded-lg bg-[#0F2340] text-white text-sm"><Plus className="w-4 h-4" /> Add</button>
+        <button type="button" onClick={add} className="inline-flex items-center gap-1 px-3 rounded-lg bg-brand-blue-600 text-white text-sm"><Plus className="w-4 h-4" /> Add</button>
       </div>
     </div>
   );

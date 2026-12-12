@@ -101,10 +101,10 @@ export default function AppointmentsManager() {
     <div>
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-[#0F2340]" style={{ fontFamily: 'Cormorant Garamond, serif' }}>Appointments</h1>
-          <p className="text-[#8896B3] text-sm">{appointments.length} total · {pending} pending · {confirmed} confirmed</p>
+          <h1 className="text-2xl font-bold text-brand-ink" style={{ fontFamily: 'Cormorant Garamond, serif' }}>Appointments</h1>
+          <p className="text-brand-muted text-sm">{appointments.length} total · {pending} pending · {confirmed} confirmed</p>
         </div>
-        <button onClick={exportCsv} disabled={filtered.length === 0} className="disabled:opacity-50 flex items-center gap-2 border border-[#D1DCF5] text-[#0F2340] px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-[#EBF0FB] transition-colors">
+        <button onClick={exportCsv} disabled={filtered.length === 0} className="disabled:opacity-50 flex items-center gap-2 border border-brand-blue-100 text-brand-ink px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-brand-blue-50 transition-colors">
           <Download className="w-4 h-4" /> Export CSV
         </button>
       </div>
@@ -115,38 +115,38 @@ export default function AppointmentsManager() {
       <div className="flex flex-wrap gap-2 mb-4">
         {(['ALL', ...Object.keys(STATUS)] as const).map(s => (
           <button key={s} onClick={() => setStatusFilter(s)}
-            className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${statusFilter === s ? 'bg-[#0F2340] text-white' : 'bg-white text-[#4A5568] border border-[#D1DCF5] hover:border-[#0F2340]'}`}>
+            className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${statusFilter === s ? 'bg-brand-blue-600 text-white' : 'bg-white text-brand-body border border-brand-blue-100 hover:border-brand-blue-600'}`}>
             {s === 'ALL' ? `All (${appointments.length})` : STATUS[s as StatusKey]?.label}
             {s === 'PENDING' && pending > 0 && <span className="ml-1 bg-amber-500 text-white text-[10px] px-1 rounded-full">{pending}</span>}
           </button>
         ))}
         <button onClick={() => setCampaignOnly(v => !v)} aria-pressed={campaignOnly}
-          className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${campaignOnly ? 'bg-[#1027C9] text-white' : 'bg-white text-[#1027C9] border border-[#1027C9]/40 hover:border-[#1027C9]'}`}>
+          className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${campaignOnly ? 'bg-brand-blue-700 text-white' : 'bg-white text-brand-blue-700 border border-brand-blue-600/40 hover:border-brand-blue-600'}`}>
           🩺 Campaign bookings ({campaignCount})
         </button>
       </div>
 
       {/* Search */}
       <div className="relative mb-5 max-w-sm">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8896B3]" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-muted" />
         <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by name, email or ref…"
-          className="w-full pl-9 pr-4 py-2.5 border border-[#D1DCF5] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2340]/20 focus:border-[#0F2340]" />
+          className="w-full pl-9 pr-4 py-2.5 border border-brand-blue-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue-600/20 focus:border-brand-blue-600" />
       </div>
 
       <div className="grid lg:grid-cols-3 gap-6">
         {/* Table */}
-        <div className="lg:col-span-2 bg-white rounded-xl shadow-sm border border-[#D1DCF5] overflow-hidden">
+        <div className="lg:col-span-2 bg-white rounded-xl shadow-sm border border-brand-blue-100 overflow-hidden">
           {loading ? (
-            <div className="p-12 text-center text-[#8896B3]"><RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 opacity-40" /></div>
+            <div className="p-12 text-center text-brand-muted"><RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 opacity-40" /></div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm min-w-[600px]">
-                <thead className="bg-[#F8FAFF] border-b border-[#D1DCF5]">
+                <thead className="bg-surface-soft border-b border-brand-blue-100">
                   <tr>{['Ref #', 'Patient', 'Date', 'Time', 'Status', 'Actions'].map(h => (
-                    <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-[#4A5568] uppercase tracking-wide">{h}</th>
+                    <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-brand-body uppercase tracking-wide">{h}</th>
                   ))}</tr>
                 </thead>
-                <tbody className="divide-y divide-[#F0F4FF]">
+                <tbody className="divide-y divide-brand-blue-100">
                   {filtered.map(apt => {
                     const cfg = STATUS[apt.status as StatusKey] ?? STATUS.PENDING;
                     const Icon = cfg.icon;
@@ -156,16 +156,16 @@ export default function AppointmentsManager() {
                         // On phones the details sit below the table: bring them into view
                         if (window.innerWidth < 1024) requestAnimationFrame(() => document.getElementById('apt-detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
                       }}
-                        className={`cursor-pointer transition-colors ${selected?.id === apt.id ? 'bg-[#EBF0FB]' : 'hover:bg-[#FAFBFF]'}`}>
-                        <td className="px-4 py-3 font-mono text-[11px] text-[#8896B3]">{apt.reference_number}</td>
+                        className={`cursor-pointer transition-colors ${selected?.id === apt.id ? 'bg-brand-blue-50' : 'hover:bg-surface-soft'}`}>
+                        <td className="px-4 py-3 font-mono text-[11px] text-brand-muted">{apt.reference_number}</td>
                         <td className="px-4 py-3">
-                          <p className="font-semibold text-[#0F2340] text-sm">{apt.patient_name}{isCampaign(apt) && <span className="ml-1.5 align-middle text-[9px] font-bold uppercase bg-[#1027C9] text-white px-1.5 py-0.5 rounded">Campaign</span>}</p>
-                          <p className="text-[#8896B3] text-xs truncate max-w-[140px]">{apt.patient_email}</p>
+                          <p className="font-semibold text-brand-ink text-sm">{apt.patient_name}{isCampaign(apt) && <span className="ml-1.5 align-middle text-[9px] font-bold uppercase bg-brand-blue-700 text-white px-1.5 py-0.5 rounded">Campaign</span>}</p>
+                          <p className="text-brand-muted text-xs truncate max-w-[140px]">{apt.patient_email}</p>
                         </td>
-                        <td className="px-4 py-3 text-[#4A5568] text-xs whitespace-nowrap">
+                        <td className="px-4 py-3 text-brand-body text-xs whitespace-nowrap">
                           {formatDate(`${apt.appointment_date}T12:00:00`, 'en-GB', { day: 'numeric', month: 'short', year: '2-digit' })}
                         </td>
-                        <td className="px-4 py-3 text-[#4A5568] text-xs">{String(apt.appointment_time).slice(0, 5)}</td>
+                        <td className="px-4 py-3 text-brand-body text-xs">{String(apt.appointment_time).slice(0, 5)}</td>
                         <td className="px-4 py-3">
                           <span className={`flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full w-fit ${cfg.cls}`}>
                             <Icon className="w-3 h-3" />{cfg.label}
@@ -193,19 +193,19 @@ export default function AppointmentsManager() {
                 </tbody>
               </table>
               {filtered.length === 0 && (
-                <div className="p-10 text-center text-[#8896B3] text-sm">No appointments match your filter.</div>
+                <div className="p-10 text-center text-brand-muted text-sm">No appointments match your filter.</div>
               )}
             </div>
           )}
         </div>
 
         {/* Detail panel */}
-        <div id="apt-detail" className="bg-white rounded-xl shadow-sm border border-[#D1DCF5] p-5 scroll-mt-20 lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
+        <div id="apt-detail" className="bg-white rounded-xl shadow-sm border border-brand-blue-100 p-5 scroll-mt-20 lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
           {selected ? (
             <>
-              <h2 className="font-bold text-[#0F2340] mb-4 flex items-center gap-2"
+              <h2 className="font-bold text-brand-ink mb-4 flex items-center gap-2"
                 style={{ fontFamily: 'Cormorant Garamond, serif' }}>
-                <User className="w-4 h-4 text-[#D4A017]" /> Appointment Details
+                <User className="w-4 h-4 text-brand-blue-600" /> Appointment Details
               </h2>
               <div className="space-y-2 text-sm mb-4">
                 {[
@@ -223,18 +223,18 @@ export default function AppointmentsManager() {
                   ...(selected.feedback_rating ? [['Feedback', `${'★'.repeat(selected.feedback_rating)} ${selected.feedback_comment ?? ''}`]] : []),
                   ['Received',  formatDate(selected.created_at, 'en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })],
                 ].map(([label, value]) => (
-                  <div key={label} className="flex justify-between gap-2 border-b border-[#F0F4FF] py-1.5 last:border-0">
-                    <span className="text-[#8896B3] flex-shrink-0">{label}</span>
-                    <span className="text-[#0F2340] font-medium text-right text-xs">{value}</span>
+                  <div key={label} className="flex justify-between gap-2 border-b border-brand-blue-100 py-1.5 last:border-0">
+                    <span className="text-brand-muted flex-shrink-0">{label}</span>
+                    <span className="text-brand-ink font-medium text-right text-xs">{value}</span>
                   </div>
                 ))}
               </div>
 
               {/* Contact the patient */}
               <div className="flex gap-2 mb-4">
-                {selected.patient_phone && <a href={telHref(selected.patient_phone)} className="flex-1 inline-flex items-center justify-center gap-1 border border-[#D1DCF5] rounded-lg py-2 text-xs font-semibold text-[#0F2340] hover:border-[#0F2340]"><Phone className="w-3.5 h-3.5" /> Call</a>}
-                {selected.patient_phone && <a href={waHref(selected.patient_phone, `Hello ${selected.patient_name}, Hope Clinic Koumé about your appointment ${selected.reference_number} on ${selected.appointment_date} at ${String(selected.appointment_time).slice(0, 5)}.`)} target="_blank" rel="noopener noreferrer" className="flex-1 inline-flex items-center justify-center gap-1 bg-[#25D366] text-white rounded-lg py-2 text-xs font-semibold"><MessageCircle className="w-3.5 h-3.5" /> WhatsApp</a>}
-                <a href={`mailto:${selected.patient_email}?subject=${encodeURIComponent(`Your appointment ${selected.reference_number} — Hope Clinic Koumé`)}`} className="flex-1 inline-flex items-center justify-center gap-1 border border-[#D1DCF5] rounded-lg py-2 text-xs font-semibold text-[#0F2340] hover:border-[#0F2340]"><Mail className="w-3.5 h-3.5" /> Email</a>
+                {selected.patient_phone && <a href={telHref(selected.patient_phone)} className="flex-1 inline-flex items-center justify-center gap-1 border border-brand-blue-100 rounded-lg py-2 text-xs font-semibold text-brand-ink hover:border-brand-blue-600"><Phone className="w-3.5 h-3.5" /> Call</a>}
+                {selected.patient_phone && <a href={waHref(selected.patient_phone, `Hello ${selected.patient_name}, Hope Clinic Koumé about your appointment ${selected.reference_number} on ${selected.appointment_date} at ${String(selected.appointment_time).slice(0, 5)}.`)} target="_blank" rel="noopener noreferrer" className="flex-1 inline-flex items-center justify-center gap-1 bg-success text-success-ink rounded-lg py-2 text-xs font-semibold"><MessageCircle className="w-3.5 h-3.5" /> WhatsApp</a>}
+                <a href={`mailto:${selected.patient_email}?subject=${encodeURIComponent(`Your appointment ${selected.reference_number} — Hope Clinic Koumé`)}`} className="flex-1 inline-flex items-center justify-center gap-1 border border-brand-blue-100 rounded-lg py-2 text-xs font-semibold text-brand-ink hover:border-brand-blue-600"><Mail className="w-3.5 h-3.5" /> Email</a>
               </div>
 
               {/* Status actions */}
@@ -247,7 +247,7 @@ export default function AppointmentsManager() {
                 )}
                 {selected.status === 'CONFIRMED' && (
                   <button onClick={() => updateStatus(selected.id, 'COMPLETED')}
-                    className="w-full bg-[#0F2340] text-white py-2 rounded-lg text-sm font-semibold hover:bg-[#1B3A6B] transition-colors">
+                    className="w-full bg-brand-blue-600 text-white py-2 rounded-lg text-sm font-semibold hover:bg-brand-blue-700 transition-colors">
                     Mark as Completed
                   </button>
                 )}
@@ -261,18 +261,18 @@ export default function AppointmentsManager() {
 
               {/* Admin notes */}
               <div>
-                <label className="block text-xs font-semibold text-[#0F2340] mb-1">Admin Notes</label>
+                <label className="block text-xs font-semibold text-brand-ink mb-1">Admin Notes</label>
                 <textarea value={noteText} onChange={e => setNoteText(e.target.value)} rows={3}
-                  className="w-full border border-[#D1DCF5] rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2340]/20 focus:border-[#0F2340] resize-none mb-2" />
+                  className="w-full border border-brand-blue-100 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue-600/20 focus:border-brand-blue-600 resize-none mb-2" />
                 <button onClick={saveNote} disabled={saving}
-                  className="w-full flex items-center justify-center gap-2 bg-[#D4A017] text-[#0F2340] py-2 rounded-lg text-sm font-bold hover:bg-[#F5C842] transition-colors disabled:opacity-60">
+                  className="w-full flex items-center justify-center gap-2 bg-brand-yellow-400 text-brand-ink py-2 rounded-lg text-sm font-bold hover:bg-brand-yellow-500 transition-colors disabled:opacity-60">
                   {saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : null}
                   {saving ? 'Saving…' : 'Save Note'}
                 </button>
               </div>
             </>
           ) : (
-            <div className="flex flex-col items-center justify-center h-full py-10 text-[#8896B3]">
+            <div className="flex flex-col items-center justify-center h-full py-10 text-brand-muted">
               <Calendar className="w-10 h-10 mb-3 opacity-25" />
               <p className="text-sm">Click an appointment to view details</p>
             </div>

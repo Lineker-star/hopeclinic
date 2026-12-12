@@ -25,11 +25,11 @@ const seedBySlug = (slug: string) => SEED_POSTS.find(p => p.slug === slug || p.i
 
 function Skeleton() {
   return (
-    <div className="animate-pulse bg-[#F9F6F1]">
-      <div className="h-72 sm:h-96 bg-[#D1DCF5]" />
+    <div className="animate-pulse bg-surface-soft">
+      <div className="h-72 sm:h-96 bg-brand-blue-100" />
       <div className="max-w-4xl mx-auto px-4 py-12 space-y-4">
-        <div className="h-14 bg-[#D1DCF5] rounded-2xl" />
-        <div className="h-64 bg-[#D1DCF5] rounded-2xl" />
+        <div className="h-14 bg-brand-blue-100 rounded-2xl" />
+        <div className="h-64 bg-brand-blue-100 rounded-2xl" />
       </div>
     </div>
   );
@@ -37,13 +37,13 @@ function Skeleton() {
 
 function NotFound() {
   return (
-    <div className="min-h-[60vh] flex flex-col items-center justify-center text-center px-4 bg-[#F9F6F1]">
-      <h1 className="text-2xl font-bold text-[#1A1A1A] mb-2" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
+    <div className="min-h-[60vh] flex flex-col items-center justify-center text-center px-4 bg-surface-soft">
+      <h1 className="text-2xl font-bold text-brand-ink mb-2" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
         Post Not Found
       </h1>
-      <p className="text-[#9A9A9A] mb-6">This article doesn&apos;t exist or has been removed.</p>
+      <p className="text-brand-muted mb-6">This article doesn&apos;t exist or has been removed.</p>
       <Link href="/blog"
-        className="flex items-center gap-2 bg-[#C8102E] text-white px-6 py-3 rounded-xl font-semibold hover:bg-[#A30D26] transition-colors">
+        className="flex items-center gap-2 bg-brand-blue-600 text-white px-6 py-3 rounded-xl font-semibold hover:bg-brand-blue-700 transition-colors">
         <ArrowLeft className="w-4 h-4" /> Back to Blog
       </Link>
     </div>
@@ -87,18 +87,18 @@ export default function BlogPostPage() {
   const authorImg = post.author_image_url || '';
 
   return (
-    <div className="bg-[#F9F6F1]">
+    <div className="bg-surface-soft">
       {/* Cover */}
       <div className="relative h-72 sm:h-96 overflow-hidden">
         <Image src={coverImg} alt={post.title} fill className="object-cover" sizes="100vw" priority />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#1A1A1A]/80 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-brand-ink/80 to-transparent" />
         <div className="absolute bottom-0 left-0 right-0 p-8 max-w-4xl mx-auto">
           <div className="flex items-center gap-2 mb-3">
-            <span className="bg-[#C8102E] text-white text-xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-1">
+            <span className="bg-brand-blue-600 text-white text-xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-1">
               <Tag className="w-3 h-3" />{post.category}
             </span>
             {post.reading_time_minutes && (
-              <span className="text-white/60 text-xs flex items-center gap-1">
+              <span className="text-brand-blue-50 text-xs flex items-center gap-1">
                 <Clock className="w-3 h-3" />{post.reading_time_minutes} min read
               </span>
             )}
@@ -111,23 +111,23 @@ export default function BlogPostPage() {
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12">
         {/* Breadcrumb */}
-        <nav className="flex items-center gap-2 text-sm text-[#9A9A9A] mb-8">
-          <Link href="/" className="hover:text-[#C8102E]">Home</Link>
+        <nav className="flex items-center gap-2 text-sm text-brand-muted mb-8">
+          <Link href="/" className="hover:text-brand-blue-600">Home</Link>
           <span>/</span>
-          <Link href="/blog" className="hover:text-[#C8102E]">Blog</Link>
+          <Link href="/blog" className="hover:text-brand-blue-600">Blog</Link>
           <span>/</span>
-          <span className="text-[#C8102E] truncate max-w-[200px]">{post.title}</span>
+          <span className="text-brand-blue-600 truncate max-w-[200px]">{post.title}</span>
         </nav>
 
         {/* Author */}
         <div className="flex items-center gap-4 mb-8 p-4 bg-white rounded-xl shadow-sm">
-          <div className="relative w-14 h-14 rounded-full overflow-hidden flex-shrink-0 bg-[#0F2340] text-white font-bold flex items-center justify-center">
+          <div className="relative w-14 h-14 rounded-full overflow-hidden flex-shrink-0 bg-brand-blue-600 text-white font-bold flex items-center justify-center">
             {authorImg ? <Image src={authorImg} alt={post.author_name || 'Author'} fill className="object-cover" sizes="56px" /> : initials(post.author_name || 'Hope Clinic')}
           </div>
           <div>
-            <p className="font-bold text-[#1A1A1A]">{post.author_name || 'Hope Clinic'}</p>
+            <p className="font-bold text-brand-ink">{post.author_name || 'Hope Clinic'}</p>
             {post.published_at && (
-              <p className="text-[#9A9A9A] text-sm">
+              <p className="text-brand-muted text-sm">
                 {formatDate(post.published_at, 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}
               </p>
             )}
@@ -135,7 +135,7 @@ export default function BlogPostPage() {
           {post.tags && post.tags.length > 0 && (
             <div className="ml-auto hidden sm:flex flex-wrap gap-1.5">
               {post.tags.slice(0, 3).map(tag => (
-                <span key={tag} className="text-xs px-2 py-0.5 bg-[#F2F0ED] text-[#4A4A4A] rounded-full">#{tag}</span>
+                <span key={tag} className="text-xs px-2 py-0.5 bg-surface-soft text-brand-body rounded-full">#{tag}</span>
               ))}
             </div>
           )}
@@ -151,10 +151,10 @@ export default function BlogPostPage() {
             {nextPost && (
               <Link href={`/blog/${nextPost.slug}`}
                 className="flex-1 flex items-center gap-3 p-4 bg-white rounded-xl shadow-sm hover:shadow-md transition-all group">
-                <ArrowLeft className="w-5 h-5 text-[#C8102E] flex-shrink-0" />
+                <ArrowLeft className="w-5 h-5 text-brand-blue-600 flex-shrink-0" />
                 <div className="min-w-0">
-                  <p className="text-[#9A9A9A] text-xs">Previous</p>
-                  <p className="font-semibold text-[#1A1A1A] text-sm truncate group-hover:text-[#C8102E] transition-colors">{nextPost.title}</p>
+                  <p className="text-brand-muted text-xs">Previous</p>
+                  <p className="font-semibold text-brand-ink text-sm truncate group-hover:text-brand-blue-600 transition-colors">{nextPost.title}</p>
                 </div>
               </Link>
             )}
@@ -162,10 +162,10 @@ export default function BlogPostPage() {
               <Link href={`/blog/${prevPost.slug}`}
                 className="flex-1 flex items-center justify-end gap-3 p-4 bg-white rounded-xl shadow-sm hover:shadow-md transition-all group text-right">
                 <div className="min-w-0">
-                  <p className="text-[#9A9A9A] text-xs">Next</p>
-                  <p className="font-semibold text-[#1A1A1A] text-sm truncate group-hover:text-[#C8102E] transition-colors">{prevPost.title}</p>
+                  <p className="text-brand-muted text-xs">Next</p>
+                  <p className="font-semibold text-brand-ink text-sm truncate group-hover:text-brand-blue-600 transition-colors">{prevPost.title}</p>
                 </div>
-                <ArrowRight className="w-5 h-5 text-[#C8102E] flex-shrink-0" />
+                <ArrowRight className="w-5 h-5 text-brand-blue-600 flex-shrink-0" />
               </Link>
             )}
           </div>
@@ -174,7 +174,7 @@ export default function BlogPostPage() {
         {/* Back to blog */}
         <div className="text-center mt-8">
           <Link href="/blog"
-            className="inline-flex items-center gap-2 text-[#C8102E] font-semibold hover:underline">
+            className="inline-flex items-center gap-2 text-brand-blue-600 font-semibold hover:underline">
             <ArrowLeft className="w-4 h-4" /> Back to All Articles
           </Link>
         </div>

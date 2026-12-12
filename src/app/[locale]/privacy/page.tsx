@@ -98,15 +98,15 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
   const lang = appLang((await params).locale);
   const c = CONTENT[lang];
   return (
-    <div translate={lang === 'fr' ? 'no' : undefined} className="bg-[#F8FAFF]">
+    <div translate={lang === 'fr' ? 'no' : undefined} className="bg-surface-soft">
       <article className="max-w-3xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
-        <h1 className="text-3xl sm:text-4xl font-bold text-[#0F2340]" style={{ fontFamily: 'Cormorant Garamond, serif' }}>{c.title}</h1>
-        <p className="mt-2 text-sm text-[#8896B3]">{c.updated}: {UPDATED}</p>
-        <p className="mt-6 text-[#2D3748] leading-relaxed">{c.intro}</p>
+        <h1 className="text-3xl sm:text-4xl font-bold text-brand-ink" style={{ fontFamily: 'Cormorant Garamond, serif' }}>{c.title}</h1>
+        <p className="mt-2 text-sm text-brand-muted">{c.updated}: {UPDATED}</p>
+        <p className="mt-6 text-brand-body leading-relaxed">{c.intro}</p>
         {c.sections.map(([h, ps]) => (
           <section key={h} className="mt-8">
-            <h2 className="text-lg font-bold text-[#0F2340]">{h}</h2>
-            <ul className="mt-3 space-y-2.5 list-disc pl-5 text-[#2D3748] leading-relaxed">
+            <h2 className="text-lg font-bold text-brand-ink">{h}</h2>
+            <ul className="mt-3 space-y-2.5 list-disc pl-5 text-brand-body leading-relaxed">
               {ps.map(p => <li key={p.slice(0, 40)}>{p}</li>)}
             </ul>
           </section>

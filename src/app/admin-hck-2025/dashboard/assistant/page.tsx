@@ -78,24 +78,24 @@ export default function AssistantPage() {
   return (
     <div className="space-y-6 max-w-6xl">
       <div className="flex flex-wrap items-center gap-3">
-        <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#0F2340] to-[#1A5BA6] text-white flex items-center justify-center"><Bot className="w-6 h-6" /></span>
+        <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-brand-blue-600 to-brand-blue-700 text-white flex items-center justify-center"><Bot className="w-6 h-6" /></span>
         <div className="flex-1 min-w-0">
-          <h1 className="text-2xl font-bold text-[#0F2340]">AI Assistant</h1>
-          <p className="text-sm text-[#8896B3]">The chat bubble every visitor sees. It answers from everything on the website, explains health topics, prepares consultations and guides people around the site.</p>
+          <h1 className="text-2xl font-bold text-brand-ink">AI Assistant</h1>
+          <p className="text-sm text-brand-muted">The chat bubble every visitor sees. It answers from everything on the website, explains health topics, prepares consultations and guides people around the site.</p>
         </div>
         <Toggle checked={cfg.enabled} onChange={v => { const next = { ...cfg, enabled: v }; setting.setValue(next); void setting.save(next); }} label={cfg.enabled ? 'On for visitors' : 'Off'} />
       </div>
 
-      <div className="flex gap-1 overflow-x-auto border-b border-[#D1DCF5]">
+      <div className="flex gap-1 overflow-x-auto border-b border-brand-blue-100">
         {TABS.map(t => (
           <button key={t.id} type="button" onClick={() => setTab(t.id)}
-            className={`flex items-center gap-2 px-4 py-2.5 text-sm font-semibold whitespace-nowrap border-b-2 -mb-px transition-colors ${tab === t.id ? 'border-[#0F2340] text-[#0F2340]' : 'border-transparent text-[#8896B3] hover:text-[#0F2340]'}`}>
+            className={`flex items-center gap-2 px-4 py-2.5 text-sm font-semibold whitespace-nowrap border-b-2 -mb-px transition-colors ${tab === t.id ? 'border-brand-blue-600 text-brand-ink' : 'border-transparent text-brand-muted hover:text-brand-ink'}`}>
             <t.icon className="w-4 h-4" /> {t.label}
           </button>
         ))}
       </div>
 
-      {setting.loading ? <p className="flex items-center gap-2 text-sm text-[#8896B3]"><Loader2 className="w-4 h-4 animate-spin" /> Loading…</p> : (
+      {setting.loading ? <p className="flex items-center gap-2 text-sm text-brand-muted"><Loader2 className="w-4 h-4 animate-spin" /> Loading…</p> : (
         <>
           {tab === 'overview' && <Overview status={status} isSuper={isSuper} reload={loadStatus} cfg={cfg} goTo={setTab} />}
           {tab === 'settings' && <SettingsTab cfg={cfg} set={set} setting={setting} status={status} />}
@@ -144,24 +144,24 @@ function Overview({ status, isSuper, reload, cfg, goTo }: { status: Status | nul
               ['Not helpful 👎', stats.disliked], ['Possible emergencies', stats.urgent], ['In French', stats.french],
               ...(stats.providers ? [...PROVIDERS.filter(p => stats.providers![p]).map(p => [`Answered by ${engineName(p, cfg)}`, stats.providers![p]]), ['Without AI (FAQ)', stats.providers.offline]] : []),
             ].map(([l, v]) => (
-              <div key={l as string} className="rounded-lg bg-[#F4F7FD] p-3">
-                <p className="text-2xl font-bold text-[#0F2340]">{v as number}</p>
-                <p className="text-[11px] text-[#8896B3]">{l as string}</p>
+              <div key={l as string} className="rounded-lg bg-surface-soft p-3">
+                <p className="text-2xl font-bold text-brand-ink">{v as number}</p>
+                <p className="text-[11px] text-brand-muted">{l as string}</p>
               </div>
             ))}
           </div>
           <div>
-            <p className="text-xs font-semibold text-[#0F2340] mb-2">Conversations per day (14 days)</p>
+            <p className="text-xs font-semibold text-brand-ink mb-2">Conversations per day (14 days)</p>
             <div className="flex items-end gap-1 h-24" role="img" aria-label="Conversations per day">
               {stats.daily.map(d => (
                 <div key={d.day} className="flex-1 flex flex-col items-center gap-1 group" title={`${d.day}: ${d.n}`}>
-                  <div className="w-full rounded-t bg-[#1A5BA6] group-hover:bg-[#0F2340] transition-colors" style={{ height: `${Math.max(2, (d.n / max) * 80)}px` }} />
-                  <span className="text-[9px] text-[#8896B3]">{d.day.slice(8)}</span>
+                  <div className="w-full rounded-t bg-brand-blue-700 group-hover:bg-brand-blue-600 transition-colors" style={{ height: `${Math.max(2, (d.n / max) * 80)}px` }} />
+                  <span className="text-[9px] text-brand-muted">{d.day.slice(8)}</span>
                 </div>
               ))}
             </div>
           </div>
-          <p className="text-[11px] text-[#8896B3]">AI usage: {(stats.input_tokens / 1000).toFixed(0)}k tokens read · {(stats.output_tokens / 1000).toFixed(0)}k tokens written. Most of what is read is the website knowledge, which is cached and billed at a reduced rate.</p>
+          <p className="text-[11px] text-brand-muted">AI usage: {(stats.input_tokens / 1000).toFixed(0)}k tokens read · {(stats.output_tokens / 1000).toFixed(0)}k tokens written. Most of what is read is the website knowledge, which is cached and billed at a reduced rate.</p>
         </Card>
       )}
 
@@ -171,7 +171,7 @@ function Overview({ status, isSuper, reload, cfg, goTo }: { status: Status | nul
             <KeyBox key={p} p={p} name={engineName(p, cfg)} status={status} isSuper={isSuper} reload={reload} rank={i + 1} />
           ))}
         </div>
-        <button type="button" onClick={() => goTo('settings')} className="text-sm font-semibold text-[#1A5BA6] hover:underline">Change the order, models and the other service’s address in Settings →</button>
+        <button type="button" onClick={() => goTo('settings')} className="text-sm font-semibold text-brand-blue-700 hover:underline">Change the order, models and the other service’s address in Settings →</button>
       </Card>
 
       <div className="grid gap-4 md:grid-cols-3">
@@ -180,8 +180,8 @@ function Overview({ status, isSuper, reload, cfg, goTo }: { status: Status | nul
           ['knowledge', 'Add FAQ answers and special instructions', BookOpen],
           ['test', 'Try the assistant before visitors do', FlaskConical],
         ] as const).map(([t, l, I]) => (
-          <button key={t} type="button" onClick={() => goTo(t)} className="flex items-center gap-3 text-left bg-white border border-[#D1DCF5] rounded-xl p-4 hover:border-[#0F2340] transition-colors">
-            <I className="w-5 h-5 text-[#1A5BA6] shrink-0" /><span className="text-sm font-semibold text-[#0F2340]">{l}</span>
+          <button key={t} type="button" onClick={() => goTo(t)} className="flex items-center gap-3 text-left bg-white border border-brand-blue-100 rounded-xl p-4 hover:border-brand-blue-600 transition-colors">
+            <I className="w-5 h-5 text-brand-blue-700 shrink-0" /><span className="text-sm font-semibold text-brand-ink">{l}</span>
           </button>
         ))}
       </div>
@@ -222,13 +222,13 @@ function KeyBox({ p, name, status, isSuper, reload, rank }: { p: ChatProvider; n
     setBusy(false); setMsg({ ok: true, msg: 'Key removed.' }); await reload();
   };
   return (
-    <div className={`rounded-xl border p-4 space-y-3 ${st?.configured ? 'border-green-200 bg-green-50/40' : 'border-[#D1DCF5]'}`}>
+    <div className={`rounded-xl border p-4 space-y-3 ${st?.configured ? 'border-green-200 bg-green-50/40' : 'border-brand-blue-100'}`}>
       <div className="flex flex-wrap items-center gap-2">
-        <p className="font-bold text-[#0F2340] flex-1">{name}</p>
-        <span className={`text-[10px] font-bold uppercase tracking-wider rounded-full px-2 py-0.5 ${rank === 1 ? 'bg-[#0F2340] text-white' : 'bg-[#E8EEFB] text-[#0F2340]'}`}>{rank === 1 ? 'Main' : `#${rank}`}</span>
+        <p className="font-bold text-brand-ink flex-1">{name}</p>
+        <span className={`text-[10px] font-bold uppercase tracking-wider rounded-full px-2 py-0.5 ${rank === 1 ? 'bg-brand-blue-600 text-white' : 'bg-brand-blue-50 text-brand-ink'}`}>{rank === 1 ? 'Main' : `#${rank}`}</span>
         {st?.configured
           ? <span className="text-[11px] font-semibold text-green-700 flex items-center gap-1"><CheckCircle className="w-3.5 h-3.5" /> {st.source === 'env' ? 'Key on hosting' : `Key ${st.hint}`}</span>
-          : <span className="text-[11px] font-semibold text-[#8896B3]">No key</span>}
+          : <span className="text-[11px] font-semibold text-brand-muted">No key</span>}
       </div>
       {cool?.cooling && (
         <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 flex items-center gap-1.5">
@@ -236,34 +236,34 @@ function KeyBox({ p, name, status, isSuper, reload, rank }: { p: ChatProvider; n
         </p>
       )}
       {last && (
-        <details className="text-xs text-[#4A5878] bg-white/70 border border-[#E3E9F7] rounded-lg px-2.5 py-1.5">
+        <details className="text-xs text-brand-body bg-white/70 border border-brand-blue-100 rounded-lg px-2.5 py-1.5">
           <summary className="cursor-pointer">Last problem: <b>{last.kind === 'quota' ? 'out of credit / limit reached' : last.kind === 'auth' ? 'key rejected' : last.kind === 'busy' ? 'not responding' : 'error'}</b> · {fmt(last.at)}{last.count && last.count > 1 ? ` · ${last.count}× today` : ''}</summary>
           <p className="mt-1 break-words font-mono text-[11px]">{last.message}</p>
         </details>
       )}
       {st?.source === 'env' ? (
-        <p className="text-xs text-[#4A5878]">Set by <code className="px-1 bg-white rounded">{E.env}</code> on the hosting (Vercel). Change it there.</p>
+        <p className="text-xs text-brand-body">Set by <code className="px-1 bg-white rounded">{E.env}</code> on the hosting (Vercel). Change it there.</p>
       ) : isSuper ? (
         <>
           <Field label={st?.configured ? 'Replace the key' : 'Paste the API key'} hint={`Get one at ${E.where}. Stored privately and never shown again.`}>
             <input type="password" autoComplete="off" value={key} onChange={e => setKey(e.target.value)} placeholder={E.placeholder} className={inputCls} />
           </Field>
           <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={busy || !key.trim()} onClick={save} className="inline-flex items-center gap-2 bg-[#0F2340] text-white px-4 py-2 rounded-lg text-sm font-semibold disabled:opacity-50">
+            <button type="button" disabled={busy || !key.trim()} onClick={save} className="inline-flex items-center gap-2 bg-brand-blue-600 text-white px-4 py-2 rounded-lg text-sm font-semibold disabled:opacity-50">
               {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />} Check and save
             </button>
-            {st?.configured && <button type="button" disabled={busy} onClick={remove} className="inline-flex items-center gap-2 border border-[#C8102E]/30 text-[#C8102E] px-3 py-2 rounded-lg text-sm font-semibold"><Trash2 className="w-4 h-4" /> Remove</button>}
-            <a href={E.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center px-3 py-2 text-sm font-semibold text-[#1A5BA6] hover:underline">Get a key ↗</a>
+            {st?.configured && <button type="button" disabled={busy} onClick={remove} className="inline-flex items-center gap-2 border border-brand-red-500/30 text-brand-red-500 px-3 py-2 rounded-lg text-sm font-semibold"><Trash2 className="w-4 h-4" /> Remove</button>}
+            <a href={E.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center px-3 py-2 text-sm font-semibold text-brand-blue-700 hover:underline">Get a key ↗</a>
           </div>
         </>
-      ) : <p className="text-xs text-[#8896B3]">Only a super admin can set keys.</p>}
+      ) : <p className="text-xs text-brand-muted">Only a super admin can set keys.</p>}
       {st?.configured && (
         <div className="space-y-2">
-          <button type="button" onClick={runTest} disabled={testing} className="inline-flex items-center gap-2 border border-[#0F2340]/20 bg-white px-3 py-2 rounded-lg text-sm font-semibold text-[#0F2340] hover:border-[#0F2340] disabled:opacity-60">
+          <button type="button" onClick={runTest} disabled={testing} className="inline-flex items-center gap-2 border border-brand-blue-600/20 bg-white px-3 py-2 rounded-lg text-sm font-semibold text-brand-ink hover:border-brand-blue-600 disabled:opacity-60">
             {testing ? <Loader2 className="w-4 h-4 animate-spin" /> : <FlaskConical className="w-4 h-4" />} {testing ? 'Testing… (up to 30 s)' : 'Test this engine'}
           </button>
           {test && (
-            <div className={`text-xs rounded-lg border px-3 py-2 ${test.ok ? 'border-green-200 bg-green-50 text-green-900' : 'border-red-200 bg-red-50 text-[#8B0000]'}`}>
+            <div className={`text-xs rounded-lg border px-3 py-2 ${test.ok ? 'border-green-200 bg-green-50 text-green-900' : 'border-red-200 bg-red-50 text-brand-red-600'}`}>
               <p className="font-bold">{test.ok ? `✓ Works — first words after ${test.firstSeconds?.toFixed(1)} s` : '✗ Not working'}{test.model ? ` · model ${test.model}` : ''}</p>
               <p className="mt-1 break-words">{test.ok ? test.text : test.error}</p>
               {test.ok && (test.firstSeconds ?? 0) > 10 && <p className="mt-1 font-semibold">Slow: visitors may give up. Consider a faster model.</p>}
@@ -281,10 +281,10 @@ function StatusTile({ ok, icon: I, title, text }: { ok: boolean; icon: React.Com
     <div className={`rounded-xl border p-4 ${ok ? 'border-green-200 bg-green-50/60' : 'border-amber-200 bg-amber-50/60'}`}>
       <div className="flex items-center gap-2 mb-1">
         <I className={`w-4 h-4 ${ok ? 'text-green-700' : 'text-amber-700'}`} />
-        <p className="font-bold text-sm text-[#0F2340] flex-1">{title}</p>
+        <p className="font-bold text-sm text-brand-ink flex-1">{title}</p>
         {ok ? <CheckCircle className="w-4 h-4 text-green-600" /> : <AlertTriangle className="w-4 h-4 text-amber-600" />}
       </div>
-      <p className="text-xs text-[#4A5878]">{text}</p>
+      <p className="text-xs text-brand-body">{text}</p>
     </div>
   );
 }
@@ -314,7 +314,7 @@ function ModelPicker({ which, label, value, onChange, hint }: { which: 'gemini' 
         ) : (
           <input value={value} onChange={e => onChange(e.target.value.trim())} className={`${inputCls} flex-1 min-w-[220px]`} />
         )}
-        <button type="button" onClick={load} disabled={loading} className="inline-flex items-center gap-2 border border-[#D1DCF5] px-3 py-2 rounded-lg text-sm font-semibold text-[#0F2340] hover:border-[#0F2340]">
+        <button type="button" onClick={load} disabled={loading} className="inline-flex items-center gap-2 border border-brand-blue-100 px-3 py-2 rounded-lg text-sm font-semibold text-brand-ink hover:border-brand-blue-600">
           {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />} List models
         </button>
       </div>
@@ -359,14 +359,14 @@ function SettingsTab({ cfg, set, setting, status }: { cfg: ChatbotConfig; set: (
             const has = status?.keys[p]?.configured;
             const move = (d: -1 | 1) => { const o = [...cfg.order]; [o[i], o[i + d]] = [o[i + d], o[i]]; set({ order: o, primary: o[0] }); };
             return (
-              <li key={p} className="flex items-center gap-3 rounded-xl border border-[#D1DCF5] bg-white px-3 py-2">
-                <span className="w-7 h-7 rounded-full bg-[#0F2340] text-white text-xs font-bold flex items-center justify-center shrink-0">{i + 1}</span>
+              <li key={p} className="flex items-center gap-3 rounded-xl border border-brand-blue-100 bg-white px-3 py-2">
+                <span className="w-7 h-7 rounded-full bg-brand-blue-600 text-white text-xs font-bold flex items-center justify-center shrink-0">{i + 1}</span>
                 <span className="flex-1 min-w-0">
-                  <span className="block text-sm font-bold text-[#0F2340]">{engineName(p, cfg)}</span>
-                  <span className={`block text-[11px] ${has ? 'text-green-700' : 'text-[#8896B3]'}`}>{has ? 'Key added' : 'No key — skipped'}</span>
+                  <span className="block text-sm font-bold text-brand-ink">{engineName(p, cfg)}</span>
+                  <span className={`block text-[11px] ${has ? 'text-green-700' : 'text-brand-muted'}`}>{has ? 'Key added' : 'No key — skipped'}</span>
                 </span>
-                <button type="button" disabled={i === 0} onClick={() => move(-1)} className="p-1.5 rounded-lg border border-[#D1DCF5] disabled:opacity-30" aria-label="Move up"><ChevronUp className="w-4 h-4" /></button>
-                <button type="button" disabled={i === cfg.order.length - 1} onClick={() => move(1)} className="p-1.5 rounded-lg border border-[#D1DCF5] disabled:opacity-30" aria-label="Move down"><ChevronDown className="w-4 h-4" /></button>
+                <button type="button" disabled={i === 0} onClick={() => move(-1)} className="p-1.5 rounded-lg border border-brand-blue-100 disabled:opacity-30" aria-label="Move up"><ChevronUp className="w-4 h-4" /></button>
+                <button type="button" disabled={i === cfg.order.length - 1} onClick={() => move(1)} className="p-1.5 rounded-lg border border-brand-blue-100 disabled:opacity-30" aria-label="Move down"><ChevronDown className="w-4 h-4" /></button>
               </li>
             );
           })}
@@ -376,8 +376,8 @@ function SettingsTab({ cfg, set, setting, status }: { cfg: ChatbotConfig; set: (
           hint="Recommended: gemini-3.5-flash-lite (fast, generous free tier). Some models never answer on free keys — if “Last problem” says “No answer within 20 seconds”, pick another model." />
         <ModelPicker which="openrouter" label="OpenRouter model" value={cfg.openrouter_model} onChange={v => set({ openrouter_model: v })}
           hint="“openrouter/free” picks a free model automatically. Models marked “free” cost nothing (limited requests per day)." />
-        <div className="rounded-xl border border-[#D1DCF5] p-3 space-y-3 bg-[#FAFBFE]">
-          <p className="text-sm font-bold text-[#0F2340]">Other AI service (OpenAI-compatible)</p>
+        <div className="rounded-xl border border-brand-blue-100 p-3 space-y-3 bg-surface-soft">
+          <p className="text-sm font-bold text-brand-ink">Other AI service (OpenAI-compatible)</p>
           <div className="grid gap-3 md:grid-cols-2">
             <Field label="Name shown in the admin"><input value={cfg.custom.label} maxLength={40} onChange={e => set({ custom: { ...cfg.custom, label: e.target.value } })} className={inputCls} /></Field>
             <Field label="API address (base URL)" hint="From the service’s docs, usually ending in /v1 — e.g. https://router.requesty.ai/v1">
@@ -393,9 +393,9 @@ function SettingsTab({ cfg, set, setting, status }: { cfg: ChatbotConfig; set: (
         <div className="grid gap-3 md:grid-cols-3">
           {CHAT_MODELS.map(m => (
             <button key={m.id} type="button" onClick={() => set({ model: m.id })}
-              className={`text-left rounded-xl border-2 p-3 transition-colors ${cfg.model === m.id ? 'border-[#0F2340] bg-[#F4F7FD]' : 'border-[#D1DCF5] hover:border-[#8896B3]'}`}>
-              <p className="font-bold text-sm text-[#0F2340]">{m.label}</p>
-              <p className="text-xs text-[#8896B3]">{m.hint}</p>
+              className={`text-left rounded-xl border-2 p-3 transition-colors ${cfg.model === m.id ? 'border-brand-blue-600 bg-surface-soft' : 'border-brand-blue-100 hover:border-brand-blue-500'}`}>
+              <p className="font-bold text-sm text-brand-ink">{m.label}</p>
+              <p className="text-xs text-brand-muted">{m.hint}</p>
             </button>
           ))}
         </div>
@@ -414,7 +414,7 @@ function SettingsTab({ cfg, set, setting, status }: { cfg: ChatbotConfig; set: (
           <Toggle checked={cfg.features.health_education} onChange={v => set({ features: { ...cfg.features, health_education: v } })} label="Health education: explains illnesses, prevention, nutrition, medicines in general terms" />
           <Toggle checked={cfg.features.site_guide} onChange={v => set({ features: { ...cfg.features, site_guide: v } })} label="Site guide: gives links to the right pages and explains how to use the site and app" />
         </div>
-        <p className="text-[11px] text-[#8896B3]">Always on: clinic information, emergency guidance (it tells people to call immediately when symptoms sound serious), and it never gives a diagnosis or a prescription.</p>
+        <p className="text-[11px] text-brand-muted">Always on: clinic information, emergency guidance (it tells people to call immediately when symptoms sound serious), and it never gives a diagnosis or a prescription.</p>
       </Card>
 
       <Card title="Where it appears">
@@ -436,9 +436,9 @@ function SettingsTab({ cfg, set, setting, status }: { cfg: ChatbotConfig; set: (
         <Toggle checked={cfg.save_conversations} onChange={v => set({ save_conversations: v })} label="Save conversations so staff can review them (visitors are told in the chat)" />
       </Card>
 
-      <div className="flex flex-wrap items-center gap-3 sticky bottom-0 bg-[#F4F7FD]/90 backdrop-blur py-3">
+      <div className="flex flex-wrap items-center gap-3 sticky bottom-0 bg-surface-soft/90 backdrop-blur py-3">
         <SaveButton saving={setting.saving} onClick={() => setting.save(cfg)} />
-        <button type="button" onClick={() => { if (window.confirm('Restore the default settings? FAQ and instructions are kept.')) set({ ...DEFAULT_CHATBOT, faq: cfg.faq, instructions: cfg.instructions, enabled: cfg.enabled }); }} className="text-sm text-[#8896B3] hover:text-[#0F2340]">Restore defaults</button>
+        <button type="button" onClick={() => { if (window.confirm('Restore the default settings? FAQ and instructions are kept.')) set({ ...DEFAULT_CHATBOT, faq: cfg.faq, instructions: cfg.instructions, enabled: cfg.enabled }); }} className="text-sm text-brand-muted hover:text-brand-ink">Restore defaults</button>
         <StatusMessage status={setting.status} />
       </div>
     </div>
@@ -466,47 +466,47 @@ function KnowledgeTab({ cfg, set, setting, status, reload }: { cfg: ChatbotConfi
       <Card title="What the assistant knows" description="Read automatically from the website: clinic details and hours, about page, departments, services, doctors, staff, booking rules, payments, the campaign and adverts, network clinics, partners and all blog articles. Update those pages and the assistant follows (within 5 minutes, or press Refresh).">
         <div className="flex flex-wrap gap-2">
           {status && Object.entries(status.knowledge.stats).map(([k, v]) => (
-            <span key={k} className="text-xs font-semibold bg-[#F4F7FD] text-[#0F2340] rounded-full px-3 py-1">{STAT_LABEL[k] ?? k}: {v}</span>
+            <span key={k} className="text-xs font-semibold bg-surface-soft text-brand-ink rounded-full px-3 py-1">{STAT_LABEL[k] ?? k}: {v}</span>
           ))}
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={refresh} disabled={refreshing} className="inline-flex items-center gap-2 border border-[#D1DCF5] px-4 py-2 rounded-lg text-sm font-semibold text-[#0F2340] hover:border-[#0F2340]">
+          <button type="button" onClick={refresh} disabled={refreshing} className="inline-flex items-center gap-2 border border-brand-blue-100 px-4 py-2 rounded-lg text-sm font-semibold text-brand-ink hover:border-brand-blue-600">
             <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} /> Refresh now
           </button>
-          <button type="button" onClick={async () => { const next = !preview; setPreview(next); if (next) await reload(true); }} className="inline-flex items-center gap-2 border border-[#D1DCF5] px-4 py-2 rounded-lg text-sm font-semibold text-[#0F2340] hover:border-[#0F2340]">
+          <button type="button" onClick={async () => { const next = !preview; setPreview(next); if (next) await reload(true); }} className="inline-flex items-center gap-2 border border-brand-blue-100 px-4 py-2 rounded-lg text-sm font-semibold text-brand-ink hover:border-brand-blue-600">
             <Eye className="w-4 h-4" /> {preview ? 'Hide' : 'Show'} the full text
           </button>
         </div>
         {preview && status?.knowledge.text && (
-          <pre className="max-h-[420px] overflow-auto whitespace-pre-wrap text-[11px] leading-relaxed bg-[#0F2340] text-white/90 rounded-lg p-4">{status.knowledge.text}</pre>
+          <pre className="max-h-[420px] overflow-auto whitespace-pre-wrap text-[11px] leading-relaxed bg-brand-blue-600 text-brand-blue-50 rounded-lg p-4">{status.knowledge.text}</pre>
         )}
       </Card>
 
       <Card title="Special instructions" description="Anything extra the assistant should know or do — e.g. “Mention the free screening on Saturdays”, “Prices of consultations: …”, “Do not discuss …”.">
         <textarea rows={6} maxLength={6000} value={cfg.instructions} onChange={e => set({ instructions: e.target.value })} className={inputCls} placeholder="Write in English or French. One idea per line is easiest." />
-        <p className="text-[11px] text-[#8896B3]">{cfg.instructions.length} / 6000</p>
+        <p className="text-[11px] text-brand-muted">{cfg.instructions.length} / 6000</p>
       </Card>
 
       <Card title={`Frequently asked questions (${faq.length})`} description="Your exact answers. The assistant uses them first, and they are the only answers when no API key is set.">
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => setFaq([{ q: '', a: '', lang: 'all', tags: '' }, ...faq])} className="inline-flex items-center gap-2 bg-[#0F2340] text-white px-4 py-2 rounded-lg text-sm font-semibold"><Plus className="w-4 h-4" /> Add a question</button>
+          <button type="button" onClick={() => setFaq([{ q: '', a: '', lang: 'all', tags: '' }, ...faq])} className="inline-flex items-center gap-2 bg-brand-blue-600 text-white px-4 py-2 rounded-lg text-sm font-semibold"><Plus className="w-4 h-4" /> Add a question</button>
           {faq.length > 4 && (
             <label className="relative flex-1 min-w-[180px]">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#8896B3]" />
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-brand-muted" />
               <input value={filter} onChange={e => setFilter(e.target.value)} placeholder="Search the FAQ…" className={`${inputCls} pl-9`} />
             </label>
           )}
         </div>
-        {!faq.length && <p className="text-sm text-[#8896B3]">No FAQ yet. Add the questions patients ask most at the reception — opening hours on holidays, prices, what to bring, insurance…</p>}
+        {!faq.length && <p className="text-sm text-brand-muted">No FAQ yet. Add the questions patients ask most at the reception — opening hours on holidays, prices, what to bring, insurance…</p>}
         <div className="space-y-3">
           {shown.map(({ f, i }) => (
-            <div key={i} className="rounded-xl border border-[#D1DCF5] p-3 space-y-2 bg-[#FAFBFE]">
+            <div key={i} className="rounded-xl border border-brand-blue-100 p-3 space-y-2 bg-surface-soft">
               <div className="flex gap-2">
                 <input value={f.q} maxLength={300} onChange={e => setFaq(faq.map((x, j) => (j === i ? { ...x, q: e.target.value } : x)))} placeholder="Question" className={`${inputCls} font-semibold`} />
                 <select value={f.lang} onChange={e => setFaq(faq.map((x, j) => (j === i ? { ...x, lang: e.target.value as FaqEntry['lang'] } : x)))} className={`${inputCls} w-auto`} aria-label="Language">
                   <option value="all">EN + FR</option><option value="en">English</option><option value="fr">Français</option>
                 </select>
-                <button type="button" onClick={() => setFaq(faq.filter((_, j) => j !== i))} className="w-10 shrink-0 flex items-center justify-center rounded-lg text-[#C8102E] hover:bg-red-50" aria-label="Delete"><Trash2 className="w-4 h-4" /></button>
+                <button type="button" onClick={() => setFaq(faq.filter((_, j) => j !== i))} className="w-10 shrink-0 flex items-center justify-center rounded-lg text-brand-red-500 hover:bg-red-50" aria-label="Delete"><Trash2 className="w-4 h-4" /></button>
               </div>
               <textarea rows={3} maxLength={3000} value={f.a} onChange={e => setFaq(faq.map((x, j) => (j === i ? { ...x, a: e.target.value } : x)))} placeholder="Answer (links like [Book](/booking) work)" className={inputCls} />
               <input value={f.tags ?? ''} maxLength={200} onChange={e => setFaq(faq.map((x, j) => (j === i ? { ...x, tags: e.target.value } : x)))} placeholder="Other words people use (optional): price, cost, tarif…" className={`${inputCls} text-xs`} />
@@ -515,7 +515,7 @@ function KnowledgeTab({ cfg, set, setting, status, reload }: { cfg: ChatbotConfi
         </div>
       </Card>
 
-      <div className="flex flex-wrap items-center gap-3 sticky bottom-0 bg-[#F4F7FD]/90 backdrop-blur py-3">
+      <div className="flex flex-wrap items-center gap-3 sticky bottom-0 bg-surface-soft/90 backdrop-blur py-3">
         <SaveButton saving={setting.saving} onClick={() => setting.save(normalizeChatbot(cfg))} />
         <StatusMessage status={setting.status} />
       </div>
@@ -556,34 +556,34 @@ function ConversationsTab() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         {[['all', 'All'], ['urgent', '⚠️ Possible emergencies'], ['flagged', '🚩 Flagged'], ['disliked', '👎 Not helpful'], ['liked', '👍 Helpful'], ['test', '🧪 Admin tests']].map(([id, label]) => (
-          <button key={id} type="button" onClick={() => { setFilter(id); setPage(0); }} className={`px-3 py-1.5 rounded-full text-xs font-semibold border ${filter === id ? 'bg-[#0F2340] text-white border-[#0F2340]' : 'bg-white text-[#0F2340] border-[#D1DCF5]'}`}>{label}</button>
+          <button key={id} type="button" onClick={() => { setFilter(id); setPage(0); }} className={`px-3 py-1.5 rounded-full text-xs font-semibold border ${filter === id ? 'bg-brand-blue-600 text-white border-brand-blue-600' : 'bg-white text-brand-ink border-brand-blue-100'}`}>{label}</button>
         ))}
         <form onSubmit={e => { e.preventDefault(); setQuery(q); setPage(0); }} className="relative flex-1 min-w-[200px]">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#8896B3]" />
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-brand-muted" />
           <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search words in messages…" className={`${inputCls} pl-9`} />
         </form>
       </div>
-      {error && <p className="text-sm text-[#C8102E] flex items-center gap-2"><AlertTriangle className="w-4 h-4" /> {error}. If the chatbot tables are missing, run the migration in Supabase.</p>}
-      <div className="bg-white rounded-xl border border-[#D1DCF5] divide-y divide-[#EEF2FA]">
-        {!data && <p className="p-4 text-sm text-[#8896B3] flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Loading…</p>}
-        {data && !data.rows.length && <p className="p-6 text-sm text-center text-[#8896B3]">No conversations here yet.</p>}
+      {error && <p className="text-sm text-brand-red-500 flex items-center gap-2"><AlertTriangle className="w-4 h-4" /> {error}. If the chatbot tables are missing, run the migration in Supabase.</p>}
+      <div className="bg-white rounded-xl border border-brand-blue-100 divide-y divide-brand-blue-100">
+        {!data && <p className="p-4 text-sm text-brand-muted flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Loading…</p>}
+        {data && !data.rows.length && <p className="p-6 text-sm text-center text-brand-muted">No conversations here yet.</p>}
         {data?.rows.map(r => (
-          <button key={r.id} type="button" onClick={() => setOpenId(r.id)} className="w-full text-left flex items-center gap-3 px-4 py-3 hover:bg-[#F8FAFE]">
+          <button key={r.id} type="button" onClick={() => setOpenId(r.id)} className="w-full text-left flex items-center gap-3 px-4 py-3 hover:bg-surface-soft">
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-[#0F2340] truncate">{r.urgent && '⚠️ '}{r.flagged && '🚩 '}{r.title || '(no text)'}</p>
-              <p className="text-[11px] text-[#8896B3]">{fmt(r.updated_at)} · {r.message_count} messages · {r.lang.toUpperCase()} · {r.channel === 'app' ? 'App' : r.channel === 'admin-test' ? 'Test' : 'Website'}{r.provider ? ` · ${r.provider === 'offline' ? 'FAQ' : ({ claude: 'Claude', gemini: 'Gemini', openrouter: 'OpenRouter', custom: 'Other AI' } as Record<string, string>)[r.provider] ?? r.provider}` : ''} · {r.page}</p>
+              <p className="text-sm font-semibold text-brand-ink truncate">{r.urgent && '⚠️ '}{r.flagged && '🚩 '}{r.title || '(no text)'}</p>
+              <p className="text-[11px] text-brand-muted">{fmt(r.updated_at)} · {r.message_count} messages · {r.lang.toUpperCase()} · {r.channel === 'app' ? 'App' : r.channel === 'admin-test' ? 'Test' : 'Website'}{r.provider ? ` · ${r.provider === 'offline' ? 'FAQ' : ({ claude: 'Claude', gemini: 'Gemini', openrouter: 'OpenRouter', custom: 'Other AI' } as Record<string, string>)[r.provider] ?? r.provider}` : ''} · {r.page}</p>
             </div>
             {r.rating === 1 && <ThumbsUp className="w-4 h-4 text-green-600 shrink-0" />}
-            {r.rating === -1 && <ThumbsDown className="w-4 h-4 text-[#C8102E] shrink-0" />}
-            <ChevronRight className="w-4 h-4 text-[#8896B3] shrink-0" />
+            {r.rating === -1 && <ThumbsDown className="w-4 h-4 text-brand-red-500 shrink-0" />}
+            <ChevronRight className="w-4 h-4 text-brand-muted shrink-0" />
           </button>
         ))}
       </div>
       {pages > 1 && (
         <div className="flex items-center justify-center gap-3 text-sm">
-          <button type="button" disabled={page === 0} onClick={() => setPage(p => p - 1)} className="p-2 rounded-lg border border-[#D1DCF5] disabled:opacity-40" aria-label="Previous"><ChevronLeft className="w-4 h-4" /></button>
+          <button type="button" disabled={page === 0} onClick={() => setPage(p => p - 1)} className="p-2 rounded-lg border border-brand-blue-100 disabled:opacity-40" aria-label="Previous"><ChevronLeft className="w-4 h-4" /></button>
           <span>{page + 1} / {pages}</span>
-          <button type="button" disabled={page + 1 >= pages} onClick={() => setPage(p => p + 1)} className="p-2 rounded-lg border border-[#D1DCF5] disabled:opacity-40" aria-label="Next"><ChevronRight className="w-4 h-4" /></button>
+          <button type="button" disabled={page + 1 >= pages} onClick={() => setPage(p => p + 1)} className="p-2 rounded-lg border border-brand-blue-100 disabled:opacity-40" aria-label="Next"><ChevronRight className="w-4 h-4" /></button>
         </div>
       )}
       {openId && <Transcript id={openId} onClose={() => setOpenId(null)} onFlag={flag} onDelete={remove} rows={data?.rows ?? []} />}
@@ -601,21 +601,21 @@ function Transcript({ id, onClose, onFlag, onDelete, rows }: { id: string; onClo
   const row = rows.find(r => r.id === id) ?? d?.conversation;
   return (
     <div className="fixed inset-0 z-[100] bg-black/40 flex justify-end" onClick={onClose}>
-      <div className="w-full max-w-xl h-full bg-[#F6F8FC] flex flex-col shadow-2xl" onClick={e => e.stopPropagation()} role="dialog" aria-label="Conversation">
-        <div className="flex items-center gap-2 px-4 py-3 bg-white border-b border-[#D1DCF5]">
-          <p className="flex-1 font-bold text-[#0F2340] truncate">{row?.title ?? 'Conversation'}</p>
-          {row && <button type="button" onClick={() => onFlag(row)} className={`p-2 rounded-lg ${row.flagged ? 'text-[#C8102E] bg-red-50' : 'text-[#8896B3] hover:bg-[#F4F7FD]'}`} title="Flag for follow-up"><Flag className="w-4 h-4" /></button>}
-          <button type="button" onClick={() => onDelete(id)} className="p-2 rounded-lg text-[#8896B3] hover:text-[#C8102E] hover:bg-red-50" title="Delete"><Trash2 className="w-4 h-4" /></button>
-          <button type="button" onClick={onClose} className="p-2 rounded-lg text-[#8896B3] hover:bg-[#F4F7FD]" aria-label="Close"><X className="w-5 h-5" /></button>
+      <div className="w-full max-w-xl h-full bg-surface-soft flex flex-col shadow-2xl" onClick={e => e.stopPropagation()} role="dialog" aria-label="Conversation">
+        <div className="flex items-center gap-2 px-4 py-3 bg-white border-b border-brand-blue-100">
+          <p className="flex-1 font-bold text-brand-ink truncate">{row?.title ?? 'Conversation'}</p>
+          {row && <button type="button" onClick={() => onFlag(row)} className={`p-2 rounded-lg ${row.flagged ? 'text-brand-red-500 bg-red-50' : 'text-brand-muted hover:bg-surface-soft'}`} title="Flag for follow-up"><Flag className="w-4 h-4" /></button>}
+          <button type="button" onClick={() => onDelete(id)} className="p-2 rounded-lg text-brand-muted hover:text-brand-red-500 hover:bg-red-50" title="Delete"><Trash2 className="w-4 h-4" /></button>
+          <button type="button" onClick={onClose} className="p-2 rounded-lg text-brand-muted hover:bg-surface-soft" aria-label="Close"><X className="w-5 h-5" /></button>
         </div>
-        {row && <p className="px-4 py-2 text-[11px] text-[#8896B3] bg-white border-b border-[#EEF2FA]">{fmt(row.created_at)} · {row.lang.toUpperCase()} · {row.channel} · started on {row.page} · {row.input_tokens + row.output_tokens} tokens</p>}
+        {row && <p className="px-4 py-2 text-[11px] text-brand-muted bg-white border-b border-brand-blue-100">{fmt(row.created_at)} · {row.lang.toUpperCase()} · {row.channel} · started on {row.page} · {row.input_tokens + row.output_tokens} tokens</p>}
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
-          {!d && <Loader2 className="w-5 h-5 animate-spin text-[#8896B3]" />}
+          {!d && <Loader2 className="w-5 h-5 animate-spin text-brand-muted" />}
           {d?.messages.map(m => (
             <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : ''}`}>
-              <div className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-[13px] leading-relaxed whitespace-pre-wrap break-words ${m.role === 'user' ? 'bg-[#0F2340] text-white rounded-tr-md' : 'bg-white border border-[#E3E9F7] text-[#1F2A3D] rounded-tl-md'}`}>
+              <div className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-[13px] leading-relaxed whitespace-pre-wrap break-words ${m.role === 'user' ? 'bg-brand-blue-600 text-white rounded-tr-md' : 'bg-white border border-brand-blue-100 text-brand-ink rounded-tl-md'}`}>
                 {m.content}
-                <p className={`text-[10px] mt-1 ${m.role === 'user' ? 'text-white/60' : 'text-[#8896B3]'}`}>{fmt(m.created_at)}</p>
+                <p className={`text-[10px] mt-1 ${m.role === 'user' ? 'text-brand-blue-50' : 'text-brand-muted'}`}>{fmt(m.created_at)}</p>
               </div>
             </div>
           ))}
@@ -634,10 +634,10 @@ function TestTab({ cfg, ai, phone }: { cfg: ChatbotConfig; ai: boolean; phone: s
       <Card title="Try it yourself" description="This chat uses the saved settings (save first after changes). Test conversations are kept apart from visitor ones and do not count toward limits.">
         <div className="flex gap-2">
           {(['en', 'fr'] as ChatLang[]).map(l => (
-            <button key={l} type="button" onClick={() => { setLang(l); setN(x => x + 1); }} className={`px-3 py-1.5 rounded-full text-xs font-semibold border ${lang === l ? 'bg-[#0F2340] text-white border-[#0F2340]' : 'bg-white border-[#D1DCF5] text-[#0F2340]'}`}>{l === 'en' ? 'English' : 'Français'}</button>
+            <button key={l} type="button" onClick={() => { setLang(l); setN(x => x + 1); }} className={`px-3 py-1.5 rounded-full text-xs font-semibold border ${lang === l ? 'bg-brand-blue-600 text-white border-brand-blue-600' : 'bg-white border-brand-blue-100 text-brand-ink'}`}>{l === 'en' ? 'English' : 'Français'}</button>
           ))}
         </div>
-        <ul className="text-sm text-[#4A5878] space-y-1.5 list-disc pl-5">
+        <ul className="text-sm text-brand-body space-y-1.5 list-disc pl-5">
           <li>Ask about opening hours, a doctor, a service, the campaign.</li>
           <li>Describe symptoms (“my child has had a fever for 3 days”) to see the pre-consultation and the booking link.</li>
           <li>Try an emergency (“chest pain and difficulty breathing”) — it must tell you to call immediately.</li>
@@ -645,7 +645,7 @@ function TestTab({ cfg, ai, phone }: { cfg: ChatbotConfig; ai: boolean; phone: s
         </ul>
         {!ai && <p className="flex items-center gap-2 text-sm text-amber-700"><Sparkles className="w-4 h-4" /> No API key yet: you will see FAQ-only answers.</p>}
       </Card>
-      <div className="h-[640px] rounded-3xl overflow-hidden border border-[#D1DCF5] shadow-xl">
+      <div className="h-[640px] rounded-3xl overflow-hidden border border-brand-blue-100 shadow-xl">
         <ChatPanel key={`${lang}-${n}`} config={toPublicChat(cfg, ai)} lang={lang} channel="admin-test" page="/admin-test" emergencyPhone={phone} className="h-full" />
       </div>
     </div>

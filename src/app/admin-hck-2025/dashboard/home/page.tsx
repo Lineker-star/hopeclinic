@@ -28,13 +28,13 @@ const DEFAULT_STATS: StatItem[] = [
   { key: 'campaigns',  value: '23',      label: 'Health Campaigns' },
 ];
 
-const inputCls = 'w-full border border-[#D1DCF5] rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2340]/20 focus:border-[#0F2340]';
+const inputCls = 'w-full border border-brand-blue-100 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue-600/20 focus:border-brand-blue-600';
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="bg-white rounded-xl border border-[#D1DCF5] overflow-hidden mb-6">
-      <div className="px-5 py-3 bg-[#F8FAFF] border-b border-[#D1DCF5]">
-        <h2 className="font-bold text-[#0F2340] text-sm" style={{ fontFamily: 'Cormorant Garamond, serif' }}>{title}</h2>
+    <div className="bg-white rounded-xl border border-brand-blue-100 overflow-hidden mb-6">
+      <div className="px-5 py-3 bg-surface-soft border-b border-brand-blue-100">
+        <h2 className="font-bold text-brand-ink text-sm" style={{ fontFamily: 'Cormorant Garamond, serif' }}>{title}</h2>
       </div>
       <div className="p-5">{children}</div>
     </div>
@@ -112,7 +112,7 @@ export default function HomeManager() {
 
   const renderSave = (section: string, payload: unknown) => (
     <button onClick={() => save(section, payload)} disabled={saving === section}
-      className="flex items-center gap-1.5 bg-[#0F2340] text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-[#1B3A6B] transition-colors disabled:opacity-60">
+      className="flex items-center gap-1.5 bg-brand-blue-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-brand-blue-700 transition-colors disabled:opacity-60">
       {saving === section ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
       {saving === section ? 'Saving…' : 'Save & Publish'}
     </button>
@@ -127,8 +127,8 @@ export default function HomeManager() {
       )}
 
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-[#0F2340]" style={{ fontFamily: 'Cormorant Garamond, serif' }}>Homepage Manager</h1>
-        <p className="text-[#8896B3] text-sm">All changes sync to the public homepage instantly</p>
+        <h1 className="text-2xl font-bold text-brand-ink" style={{ fontFamily: 'Cormorant Garamond, serif' }}>Homepage Manager</h1>
+        <p className="text-brand-muted text-sm">All changes sync to the public homepage instantly</p>
       </div>
 
       {/* Hero Text */}
@@ -138,18 +138,18 @@ export default function HomeManager() {
             ['Badge', 'badge'], ['Main Heading', 'title'],
           ].map(([label, key]) => (
             <div key={key}>
-              <label className="block text-xs font-semibold text-[#0F2340] mb-1">{label}</label>
+              <label className="block text-xs font-semibold text-brand-ink mb-1">{label}</label>
               <input value={hero[key as keyof HeroText]} onChange={e => setHero(h => ({ ...h, [key]: e.target.value }))} className={inputCls} />
             </div>
           ))}
           <div>
-            <label className="block text-xs font-semibold text-[#0F2340] mb-1">Subtitle</label>
+            <label className="block text-xs font-semibold text-brand-ink mb-1">Subtitle</label>
             <textarea value={hero.subtitle} onChange={e => setHero(h => ({ ...h, subtitle: e.target.value }))} rows={2} className={inputCls + ' resize-none'} />
           </div>
           <div className="grid sm:grid-cols-2 gap-4">
             {[['CTA Button 1', 'cta1'], ['CTA Button 2', 'cta2']].map(([label, key]) => (
               <div key={key}>
-                <label className="block text-xs font-semibold text-[#0F2340] mb-1">{label}</label>
+                <label className="block text-xs font-semibold text-brand-ink mb-1">{label}</label>
                 <input value={hero[key as keyof HeroText]} onChange={e => setHero(h => ({ ...h, [key]: e.target.value }))} className={inputCls} />
               </div>
             ))}
@@ -162,20 +162,20 @@ export default function HomeManager() {
       <Section title="🖼️ Hero Background Images">
         <div className="space-y-2 mb-4">
           {images.map((img, i) => (
-            <div key={img.id} className={`flex items-center gap-3 p-3 rounded-lg border ${img.is_active ? 'bg-white border-[#D1DCF5]' : 'bg-[#F8FAFF] border-[#E5E1DC] opacity-60'}`}>
-              <GripVertical className="w-4 h-4 text-[#D1DCF5] cursor-grab flex-shrink-0" />
-              <span className="text-[#D1DCF5] text-xs w-4 text-center flex-shrink-0">{i + 1}</span>
-              <div className="w-16 h-9 rounded overflow-hidden bg-[#EBF0FB] flex-shrink-0">
+            <div key={img.id} className={`flex items-center gap-3 p-3 rounded-lg border ${img.is_active ? 'bg-white border-brand-blue-100' : 'bg-surface-soft border-brand-blue-100 opacity-60'}`}>
+              <GripVertical className="w-4 h-4 text-brand-blue-100 cursor-grab flex-shrink-0" />
+              <span className="text-brand-blue-100 text-xs w-4 text-center flex-shrink-0">{i + 1}</span>
+              <div className="w-16 h-9 rounded overflow-hidden bg-brand-blue-50 flex-shrink-0">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={img.url} alt="" className="w-full h-full object-cover" loading="lazy" />
               </div>
-              <p className="flex-1 text-xs text-[#4A5568] truncate min-w-0">{img.url}</p>
+              <p className="flex-1 text-xs text-brand-body truncate min-w-0">{img.url}</p>
               <button onClick={() => setImages(p => p.map(x => x.id === img.id ? { ...x, is_active: !x.is_active } : x))}
-                className={`p-1.5 rounded-lg transition-colors ${img.is_active ? 'text-green-600 hover:bg-green-50' : 'text-[#8896B3] hover:bg-[#F0F4FF]'}`}>
+                className={`p-1.5 rounded-lg transition-colors ${img.is_active ? 'text-green-600 hover:bg-green-50' : 'text-brand-muted hover:bg-brand-blue-50'}`}>
                 {img.is_active ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
               </button>
               <button onClick={() => setImages(p => p.filter(x => x.id !== img.id))}
-                className="p-1.5 rounded-lg text-[#C8102E] hover:bg-red-50 transition-colors">
+                className="p-1.5 rounded-lg text-brand-red-500 hover:bg-red-50 transition-colors">
                 <Trash2 className="w-4 h-4" />
               </button>
             </div>
@@ -183,9 +183,9 @@ export default function HomeManager() {
         </div>
 
         {/* Upload file */}
-        <label className="flex items-center gap-2 cursor-pointer mb-3 border-2 border-dashed border-[#D1DCF5] rounded-xl p-4 hover:border-[#0F2340] hover:bg-[#F8FAFF] transition-all">
-          {uploading ? <RefreshCw className="w-5 h-5 text-[#0F2340] animate-spin" /> : <Upload className="w-5 h-5 text-[#8896B3]" />}
-          <span className="text-sm text-[#4A5568]">{uploading ? 'Uploading…' : 'Upload image file (JPG, PNG, WebP)'}</span>
+        <label className="flex items-center gap-2 cursor-pointer mb-3 border-2 border-dashed border-brand-blue-100 rounded-xl p-4 hover:border-brand-blue-600 hover:bg-surface-soft transition-all">
+          {uploading ? <RefreshCw className="w-5 h-5 text-brand-ink animate-spin" /> : <Upload className="w-5 h-5 text-brand-muted" />}
+          <span className="text-sm text-brand-body">{uploading ? 'Uploading…' : 'Upload image file (JPG, PNG, WebP)'}</span>
           <input type="file" accept="image/*" className="hidden"
             onChange={e => e.target.files?.[0] && uploadFile(e.target.files[0])} />
         </label>
@@ -194,7 +194,7 @@ export default function HomeManager() {
         <div className="flex gap-2 mb-3">
           <input value={newUrl} onChange={e => setNewUrl(e.target.value)} onKeyDown={e => e.key === 'Enter' && addImageByUrl()}
             placeholder="Or paste image URL…" className={inputCls + ' flex-1'} />
-          <button onClick={addImageByUrl} className="flex-shrink-0 flex items-center gap-1 bg-[#0F2340] text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-[#1B3A6B]">
+          <button onClick={addImageByUrl} className="flex-shrink-0 flex items-center gap-1 bg-brand-blue-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-brand-blue-700">
             <Plus className="w-4 h-4" /> Add
           </button>
         </div>
@@ -205,16 +205,16 @@ export default function HomeManager() {
       <Section title="📊 Stats Counters">
         <div className="grid sm:grid-cols-2 gap-3 mb-3">
           {stats.map((stat, i) => (
-            <div key={stat.key} className="flex gap-2 p-3 bg-[#F8FAFF] rounded-lg border border-[#D1DCF5]">
+            <div key={stat.key} className="flex gap-2 p-3 bg-surface-soft rounded-lg border border-brand-blue-100">
               <div className="flex-1">
-                <p className="text-[#8896B3] text-[10px] uppercase tracking-wide mb-1">Value</p>
+                <p className="text-brand-muted text-[10px] uppercase tracking-wide mb-1">Value</p>
                 <input value={stat.value} onChange={e => setStats(s => s.map((x, j) => j === i ? { ...x, value: e.target.value } : x))}
-                  className="w-full border border-[#D1DCF5] rounded-md px-2 py-1.5 text-sm font-bold text-[#0F2340] focus:outline-none focus:border-[#0F2340]" />
+                  className="w-full border border-brand-blue-100 rounded-md px-2 py-1.5 text-sm font-bold text-brand-ink focus:outline-none focus:border-brand-blue-600" />
               </div>
               <div className="flex-1">
-                <p className="text-[#8896B3] text-[10px] uppercase tracking-wide mb-1">Label</p>
+                <p className="text-brand-muted text-[10px] uppercase tracking-wide mb-1">Label</p>
                 <input value={stat.label} onChange={e => setStats(s => s.map((x, j) => j === i ? { ...x, label: e.target.value } : x))}
-                  className="w-full border border-[#D1DCF5] rounded-md px-2 py-1.5 text-sm focus:outline-none focus:border-[#0F2340]" />
+                  className="w-full border border-brand-blue-100 rounded-md px-2 py-1.5 text-sm focus:outline-none focus:border-brand-blue-600" />
               </div>
             </div>
           ))}

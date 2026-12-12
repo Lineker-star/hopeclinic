@@ -71,10 +71,10 @@ export default async function LocaleLayout({
     <div
       lang={locale}
       dir={locale === 'ar' ? 'rtl' : 'ltr'}
-      className={`${cormorant.variable} ${nunito.variable} bg-[#F8FAFF] text-[#1A1A2E] antialiased`}
+      className={`${cormorant.variable} ${nunito.variable} bg-surface-soft text-brand-ink antialiased`}
       style={{ fontFamily: 'var(--font-body), Nunito, sans-serif', minHeight: '100vh' }}
     >
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[200] focus:bg-white focus:text-[#0F2340] focus:px-4 focus:py-2 focus:rounded-lg focus:shadow">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[200] focus:bg-white focus:text-brand-ink focus:px-4 focus:py-2 focus:rounded-lg focus:shadow">
         Skip to content
       </a>
       <script dangerouslySetInnerHTML={{ __html: APP_MODE_SCRIPT }} />

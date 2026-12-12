@@ -75,7 +75,7 @@ export default function InstallAppButton({ variant }: { variant: 'topbar' | 'nav
   if (variant === 'topbar') {
     return (
       <button type="button" onClick={run}
-        className="inline-flex items-center gap-1.5 bg-[#D4A017] text-[#0F2340] font-bold text-xs rounded-full pl-2 pr-2.5 py-0.5 hover:bg-[#F5C842] transition-colors whitespace-nowrap">
+        className="inline-flex items-center gap-1.5 bg-brand-yellow-400 text-brand-ink font-bold text-xs rounded-full pl-2 pr-2.5 py-0.5 hover:bg-brand-yellow-500 transition-colors whitespace-nowrap">
         <Smartphone className="w-3.5 h-3.5" /> <span className="hidden sm:inline">{t.getApp}</span><span className="sm:hidden">{t.getAppShort}</span>
       </button>
     );
@@ -84,16 +84,16 @@ export default function InstallAppButton({ variant }: { variant: 'topbar' | 'nav
     // Phones: a labelled pill next to the menu button, always in view
     return (
       <button type="button" onClick={run} aria-label={t.getApp}
-        className="md:hidden relative inline-flex items-center gap-1.5 bg-[#D4A017] text-[#0F2340] font-bold text-xs rounded-full pl-2.5 pr-3 py-1.5 shadow-md shadow-black/20 active:scale-95 transition">
+        className="md:hidden relative inline-flex items-center gap-1.5 bg-brand-yellow-400 text-brand-ink font-bold text-xs rounded-full pl-2.5 pr-3 py-1.5 shadow-md active:scale-95 transition">
         <Download className="w-4 h-4" /> {t.getAppShort}
-        <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#C8102E] ring-2 ring-[#0F2340] animate-pulse" aria-hidden />
+        <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-brand-rose-500 ring-2 ring-white animate-pulse" aria-hidden />
       </button>
     );
   }
   return (
     <button type="button" onClick={run}
-      className="hidden md:flex items-center gap-1.5 bg-[#D4A017] text-[#0F2340] px-3 py-2 rounded-lg text-sm font-bold hover:bg-[#F5C842] transition-colors shadow-md">
-      <Download className="w-4 h-4" /> <span className="hidden xl:inline">{t.getApp}</span><span className="xl:hidden">{t.getAppShort}</span>
+      className="hidden md:flex items-center whitespace-nowrap gap-1.5 bg-brand-yellow-400 text-brand-ink px-3 py-2 rounded-lg text-sm font-bold hover:bg-brand-yellow-500 hover:-translate-y-0.5 transition-all shadow-md">
+      <Download className="w-4 h-4" /> <span className="hidden 2xl:inline">{t.getApp}</span><span className="2xl:hidden">{t.getAppShort}</span>
     </button>
   );
 }
@@ -102,14 +102,14 @@ export default function InstallAppButton({ variant }: { variant: 'topbar' | 'nav
 export function AndroidApkButton({ tone = 'dark', className = '' }: { tone?: 'dark' | 'light' | 'glass'; className?: string }) {
   const { t, apk, apkHref, standalone } = useInstallAction();
   if (!apk || standalone) return null;
-  const cls = tone === 'light' ? 'bg-white text-[#0F2340] hover:bg-[#F3F6FC]'
+  const cls = tone === 'light' ? 'bg-white text-brand-ink hover:bg-surface-soft'
     : tone === 'glass' ? 'bg-white/15 backdrop-blur-sm text-white border border-white/30 hover:bg-white/25'
-    : 'bg-[#3DDC84] text-[#0B3B22] hover:brightness-105';
+    : 'bg-success text-success-ink hover:brightness-105';
   return (
     <a href={apkHref} rel="nofollow" className={`inline-flex items-center gap-2.5 rounded-2xl pl-3.5 pr-5 py-2.5 font-bold shadow-lg active:scale-95 transition ${cls} ${className}`}>
       <AndroidIcon className="w-6 h-6" />
       <span className="leading-tight text-left">
-        <span className="block text-[10px] font-semibold uppercase tracking-wider opacity-75">{t.apkTop}</span>
+        <span className="block text-[10px] font-semibold uppercase tracking-wider">{t.apkTop}</span>
         <span className="block text-sm">{t.apkBtn}</span>
       </span>
     </a>
@@ -128,7 +128,7 @@ export function PlayBadge({ href, label, top, className = '' }: { href: string; 
         <path d="M22.4 11.4c.7.4 1 1 1 1.6s-.3 1.2-1 1.6l-4.8 2.6-4.2-4.2 4.2-4.2 4.8 2.6Z" fill="#FFD500" />
       </svg>
       <span className="leading-none text-left">
-        <span className="block text-[9px] tracking-wider text-white/80">{top}</span>
+        <span className="block text-[9px] tracking-wider text-brand-blue-50">{top}</span>
         <span className="block text-lg font-semibold -mt-0.5">Google Play</span>
       </span>
     </a>
@@ -142,11 +142,11 @@ export function HeroAppButtons() {
   return (
     <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
       {apk && !ios && (
-        <a href={apkHref} rel="nofollow" className="inline-flex items-center gap-2 bg-[#3DDC84] text-[#0B3B22] px-4 py-2 rounded-full text-sm font-bold shadow-lg hover:brightness-105 active:scale-95 transition">
+        <a href={apkHref} rel="nofollow" className="inline-flex items-center gap-2 bg-success text-success-ink px-4 py-2 rounded-full text-sm font-bold shadow-lg hover:brightness-105 active:scale-95 transition">
           <AndroidIcon className="w-4 h-4" /> {t.apkBtn}
         </a>
       )}
-      <button type="button" onClick={run} className="inline-flex items-center gap-2 bg-white/15 backdrop-blur-sm border border-white/30 text-white px-4 py-2 rounded-full text-sm font-bold hover:bg-white/25 active:scale-95 transition">
+      <button type="button" onClick={run} className="inline-flex items-center gap-2 bg-white text-brand-blue-700 shadow-lg px-4 py-2 rounded-full text-sm font-bold hover:bg-brand-blue-50 active:scale-95 transition">
         <Smartphone className="w-4 h-4" /> {ios ? t.installIphone : t.installBtn}
       </button>
     </div>
@@ -163,11 +163,11 @@ export function InstallHeroButton() {
       <AndroidApkButton />
       {!hidden && (
         <button type="button" onClick={run}
-          className="inline-flex items-center gap-2 bg-[#D4A017] text-[#0F2340] px-6 py-3.5 rounded-2xl font-bold shadow-xl hover:bg-[#F5C842] active:scale-95 transition">
+          className="inline-flex items-center gap-2 bg-brand-yellow-400 text-brand-ink px-6 py-3.5 rounded-2xl font-bold shadow-xl hover:bg-brand-yellow-500 active:scale-95 transition">
           <Download className="w-5 h-5" /> {t.installBtn}
         </button>
       )}
-      <Link href={appPage} className="text-sm font-semibold text-white/80 underline underline-offset-4 hover:text-white">{t.promoMore}</Link>
+      <Link href={appPage} className="text-sm font-bold text-brand-blue-700 underline underline-offset-4 hover:text-brand-blue-600">{t.promoMore}</Link>
     </div>
   );
 }

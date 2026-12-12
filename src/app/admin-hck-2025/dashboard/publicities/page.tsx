@@ -1,4 +1,5 @@
 'use client';
+import { BRAND } from '@/lib/brand';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -48,8 +49,8 @@ function MiniBars({ days, stats }: { days: string[]; stats: Map<string, DayStat>
         const v = s?.views ?? 0;
         return (
           <div key={d} className="group relative flex-1 h-full flex items-end">
-            <div className="w-full rounded-t-[4px] bg-[#1B5FBF]/80 group-hover:bg-[#0F2340] transition-colors" style={{ height: `${Math.max(v ? 8 : 2, (v / max) * 100)}%`, opacity: v ? 1 : 0.25 }} />
-            <div className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1 hidden group-hover:block whitespace-nowrap rounded-md bg-[#0F2340] text-white text-[11px] px-2 py-1 z-10">
+            <div className="w-full rounded-t-[4px] bg-brand-blue-700/80 group-hover:bg-brand-blue-600 transition-colors" style={{ height: `${Math.max(v ? 8 : 2, (v / max) * 100)}%`, opacity: v ? 1 : 0.25 }} />
+            <div className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1 hidden group-hover:block whitespace-nowrap rounded-md bg-brand-blue-600 text-white text-[11px] px-2 py-1 z-10">
               {fmtDay(d)} · {v} views · {s?.clicks ?? 0} clicks
             </div>
           </div>
@@ -143,26 +144,26 @@ export default function PublicitiesPage() {
     <div className="space-y-6 max-w-6xl">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[#0F2340] flex items-center gap-2" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
-            <Megaphone className="w-6 h-6 text-[#C8102E]" /> Publicities
+          <h1 className="text-2xl font-bold text-brand-ink flex items-center gap-2" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
+            <Megaphone className="w-6 h-6 text-brand-red-500" /> Publicities
           </h1>
-          <p className="text-sm text-[#8896B3]">Create advert pop-ups, banners and cards, schedule them, and follow how many visitors see and click them.</p>
+          <p className="text-sm text-brand-muted">Create advert pop-ups, banners and cards, schedule them, and follow how many visitors see and click them.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <a href="/?ad_preview=all" target="_blank" rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 border border-[#D1DCF5] bg-white px-4 py-2.5 rounded-lg text-sm font-semibold text-[#0F2340] hover:border-[#0F2340]">
+            className="inline-flex items-center gap-2 border border-brand-blue-100 bg-white px-4 py-2.5 rounded-lg text-sm font-semibold text-brand-ink hover:border-brand-blue-600">
             <Eye className="w-4 h-4" /> Preview rotation
           </a>
           <div className="relative">
-            <button type="button" onClick={() => setMenu(m => !m)} className="inline-flex items-center gap-2 bg-[#C8102E] text-white px-4 py-2.5 rounded-lg text-sm font-semibold hover:bg-[#a50d26]">
+            <button type="button" onClick={() => setMenu(m => !m)} className="inline-flex items-center gap-2 bg-brand-red-500 text-white px-4 py-2.5 rounded-lg text-sm font-semibold hover:bg-brand-red-600">
               <Plus className="w-4 h-4" /> New publicity <ChevronDown className="w-4 h-4" />
             </button>
             {menu && (
-              <div className="absolute right-0 mt-1 w-80 bg-white border border-[#D1DCF5] rounded-xl shadow-xl z-30 p-1.5">
+              <div className="absolute right-0 mt-1 w-80 bg-white border border-brand-blue-100 rounded-xl shadow-xl z-30 p-1.5">
                 {PUB_LAYOUTS.map(l => (
-                  <Link key={l.value} href={`${BASE}/new?layout=${l.value}`} className="flex gap-3 rounded-lg p-2.5 hover:bg-[#F4F7FD]">
-                    <LayoutTemplate className="w-5 h-5 text-[#1B5FBF] shrink-0 mt-0.5" />
-                    <span><span className="block text-sm font-semibold text-[#0F2340]">{l.label}</span><span className="block text-xs text-[#8896B3]">{l.hint}</span></span>
+                  <Link key={l.value} href={`${BASE}/new?layout=${l.value}`} className="flex gap-3 rounded-lg p-2.5 hover:bg-surface-soft">
+                    <LayoutTemplate className="w-5 h-5 text-brand-blue-700 shrink-0 mt-0.5" />
+                    <span><span className="block text-sm font-semibold text-brand-ink">{l.label}</span><span className="block text-xs text-brand-muted">{l.hint}</span></span>
                   </Link>
                 ))}
               </div>
@@ -175,24 +176,24 @@ export default function PublicitiesPage() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[
           { label: 'Showing now', value: String(showing.length), icon: Sparkles, color: '#047857' },
-          { label: 'Views · 30 days', value: totals.views.toLocaleString('en'), icon: Eye, color: '#1B5FBF' },
-          { label: 'Clicks · 30 days', value: totals.clicks.toLocaleString('en'), icon: MousePointerClick, color: '#C8102E' },
-          { label: 'Click rate', value: pct(totals.clicks, totals.views), icon: BarChart3, color: '#0F2340' },
+          { label: 'Views · 30 days', value: totals.views.toLocaleString('en'), icon: Eye, color: BRAND.blue600 },
+          { label: 'Clicks · 30 days', value: totals.clicks.toLocaleString('en'), icon: MousePointerClick, color: '#DB2777' },
+          { label: 'Click rate', value: pct(totals.clicks, totals.views), icon: BarChart3, color: BRAND.blue700 },
         ].map(k => (
-          <div key={k.label} className="bg-white rounded-xl border border-[#D1DCF5] p-4">
-            <div className="flex items-center justify-between"><span className="text-xs font-semibold text-[#8896B3]">{k.label}</span><k.icon className="w-4 h-4" style={{ color: k.color }} /></div>
-            <p className="mt-1 text-2xl font-bold text-[#0F2340] tabular-nums">{k.value}</p>
+          <div key={k.label} className="bg-white rounded-xl border border-brand-blue-100 p-4">
+            <div className="flex items-center justify-between"><span className="text-xs font-semibold text-brand-muted">{k.label}</span><k.icon className="w-4 h-4" style={{ color: k.color }} /></div>
+            <p className="mt-1 text-2xl font-bold text-brand-ink tabular-nums">{k.value}</p>
           </div>
         ))}
       </div>
 
       {/* Rotation + main campaign */}
       <div className="grid lg:grid-cols-[1.4fr_1fr] gap-4 items-start">
-        <section className="bg-white rounded-xl border border-[#D1DCF5]">
+        <section className="bg-white rounded-xl border border-brand-blue-100">
           <button type="button" onClick={() => setShowSettings(v => !v)} className="w-full flex items-center justify-between p-4 text-left">
             <span>
-              <span className="flex items-center gap-2 font-bold text-[#0F2340]"><Settings2 className="w-4 h-4" /> How publicities take turns</span>
-              <span className="block text-xs text-[#8896B3] mt-0.5">
+              <span className="flex items-center gap-2 font-bold text-brand-ink"><Settings2 className="w-4 h-4" /> How publicities take turns</span>
+              <span className="block text-xs text-brand-muted mt-0.5">
                 {!s.enabled ? 'Turned off — no publicity is shown.' : s.mode === 'carousel'
                   ? `Slideshow: all current publicities in one pop-up, ${s.carousel_seconds || 'manual'}${s.carousel_seconds ? ' s per slide' : ''}.`
                   : `One after the other, ${s.gap_seconds} s apart${s.max_per_visit ? `, at most ${s.max_per_visit} per visit` : ''}.`}
@@ -200,16 +201,16 @@ export default function PublicitiesPage() {
                 {s.enabled && s.repeat_minutes > 0 ? ` Repeats every ${s.repeat_minutes} min as a reminder.` : ''}
               </span>
             </span>
-            <ChevronDown className={`w-5 h-5 text-[#8896B3] transition-transform ${showSettings ? 'rotate-180' : ''}`} />
+            <ChevronDown className={`w-5 h-5 text-brand-muted transition-transform ${showSettings ? 'rotate-180' : ''}`} />
           </button>
           {showSettings && (
-            <div className="border-t border-[#E3E9F7] p-4 space-y-4">
+            <div className="border-t border-brand-blue-100 p-4 space-y-4">
               <Toggle checked={s.enabled} onChange={v => setS('enabled', v)} label="Show publicities on the website and in the app" />
               <div className="grid sm:grid-cols-2 gap-2">
                 {([['sequence', 'One after the other', 'Each publicity opens on its own; the next one follows after a pause.'], ['carousel', 'Slideshow', 'All current pop-ups in one window, sliding automatically.']] as const).map(([v, l, h]) => (
-                  <label key={v} className={`flex gap-3 p-3 rounded-lg border cursor-pointer ${s.mode === v ? 'border-[#0F2340] bg-[#0F2340]/5' : 'border-[#D1DCF5]'}`}>
+                  <label key={v} className={`flex gap-3 p-3 rounded-lg border cursor-pointer ${s.mode === v ? 'border-brand-blue-600 bg-brand-blue-600/5' : 'border-brand-blue-100'}`}>
                     <input type="radio" name="mode" checked={s.mode === v} onChange={() => setS('mode', v)} className="mt-1" />
-                    <span><span className="block text-sm font-semibold">{l}</span><span className="block text-xs text-[#8896B3]">{h}</span></span>
+                    <span><span className="block text-sm font-semibold">{l}</span><span className="block text-xs text-brand-muted">{h}</span></span>
                   </label>
                 ))}
               </div>
@@ -227,10 +228,10 @@ export default function PublicitiesPage() {
           )}
         </section>
 
-        <section className="bg-gradient-to-br from-[#0b1a8f] to-[#0F2340] text-white rounded-xl p-4">
-          <p className="text-xs font-bold uppercase tracking-wider text-[#F5C842]">Main campaign pop-up</p>
+        <section className="bg-gradient-to-br from-brand-blue-700 to-brand-blue-600 text-white rounded-xl p-4">
+          <p className="text-xs font-bold uppercase tracking-wider text-white">Main campaign pop-up</p>
           <p className="mt-1 font-bold">{campaign.title} {campaign.title_accent}</p>
-          <p className="text-xs text-white/70">{cs.phase === 'ongoing' ? `Live · ${cs.daysLeft} day(s) left` : cs.phase === 'upcoming' ? `Starts in ${cs.daysToStart} day(s)` : cs.phase === 'ended' ? 'Ended' : 'Turned off'} — shown first, before the publicities below.</p>
+          <p className="text-xs text-brand-blue-50">{cs.phase === 'ongoing' ? `Live · ${cs.daysLeft} day(s) left` : cs.phase === 'upcoming' ? `Starts in ${cs.daysToStart} day(s)` : cs.phase === 'ended' ? 'Ended' : 'Turned off'} — shown first, before the publicities below.</p>
           <Link href="/admin-hck-2025/dashboard/campaign" className="mt-3 inline-flex items-center gap-1.5 bg-white/15 hover:bg-white/25 rounded-lg px-3 py-1.5 text-sm font-semibold">
             <Pencil className="w-4 h-4" /> Edit the main campaign
           </Link>
@@ -241,22 +242,22 @@ export default function PublicitiesPage() {
       <div className="flex flex-wrap items-center gap-2">
         {FILTERS.map(f => (
           <button key={f.key} type="button" onClick={() => setFilter(f.key)}
-            className={`px-3 py-1.5 rounded-full text-sm font-semibold border ${filter === f.key ? 'bg-[#0F2340] text-white border-[#0F2340]' : 'bg-white text-[#0F2340] border-[#D1DCF5]'}`}>
+            className={`px-3 py-1.5 rounded-full text-sm font-semibold border ${filter === f.key ? 'bg-brand-blue-600 text-white border-brand-blue-600' : 'bg-white text-brand-ink border-brand-blue-100'}`}>
             {f.label} <span className="opacity-60">{counts[f.key] ?? 0}</span>
           </button>
         ))}
         <div className="relative ml-auto w-full sm:w-64">
-          <Search className="w-4 h-4 text-[#8896B3] absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-brand-muted absolute left-3 top-1/2 -translate-y-1/2" />
           <input className={`${inputCls} pl-9`} placeholder="Search…" value={q} onChange={e => setQ(e.target.value)} />
         </div>
       </div>
 
-      {error && <p className="text-sm text-[#C8102E]">{error}</p>}
+      {error && <p className="text-sm text-brand-red-500">{error}</p>}
       {loading ? (
         <div className="space-y-3">{[0, 1].map(i => <div key={i} className="h-40 bg-white rounded-xl animate-pulse" />)}</div>
       ) : visible.length === 0 ? (
         <Card title="No publicity here yet">
-          <p className="text-sm text-[#4A5568]">Use <b>New publicity</b> to create one: upload a flyer, write the text, pick a design and the dates.</p>
+          <p className="text-sm text-brand-body">Use <b>New publicity</b> to create one: upload a flyer, write the text, pick a design and the dates.</p>
         </Card>
       ) : (
         <ul className="space-y-3">
@@ -268,51 +269,51 @@ export default function PublicitiesPage() {
             const layout = PUB_LAYOUTS.find(l => l.value === a.design.layout)?.label;
             const effect = PUB_EFFECTS.find(e => e.value === a.design.effect)?.label;
             return (
-              <li key={a.id} className="bg-white rounded-xl border border-[#D1DCF5] p-4 flex flex-col md:flex-row gap-4">
-                <Link href={`${BASE}/${a.id}`} className="shrink-0 w-full md:w-36 h-40 md:h-auto rounded-lg overflow-hidden border border-[#E3E9F7] flex items-center justify-center" style={{ background: PUB_THEMES[a.design.theme]?.bg }}>
+              <li key={a.id} className="bg-white rounded-xl border border-brand-blue-100 p-4 flex flex-col md:flex-row gap-4">
+                <Link href={`${BASE}/${a.id}`} className="shrink-0 w-full md:w-36 h-40 md:h-auto rounded-lg overflow-hidden border border-brand-blue-100 flex items-center justify-center" style={{ background: PUB_THEMES[a.design.theme]?.bg }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {a.content.image_url ? <img src={a.content.image_url} alt="" className="w-full h-full object-cover object-top" /> : <Megaphone className="w-8 h-8 text-white/70" />}
+                  {a.content.image_url ? <img src={a.content.image_url} alt="" className="w-full h-full object-cover object-top" /> : <Megaphone className="w-8 h-8 text-brand-blue-50" />}
                 </Link>
                 <div className="flex-1 min-w-0 space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${PHASE[ph].cls}`}>{PHASE[ph].label}</span>
-                    <span className="text-[11px] font-semibold text-[#8896B3]">#{i + 1} in the rotation</span>
+                    <span className="text-[11px] font-semibold text-brand-muted">#{i + 1} in the rotation</span>
                   </div>
-                  <Link href={`${BASE}/${a.id}`} className="block font-bold text-[#0F2340] hover:underline truncate">{a.name}</Link>
-                  <p className="text-xs text-[#4A5568] flex items-center gap-1.5"><CalendarRange className="w-3.5 h-3.5" /> {fmtDay(a.start_date)} → {fmtDay(a.end_date)}{a.rules.promote_before_days ? ` · announced ${a.rules.promote_before_days} day(s) before` : ''}</p>
+                  <Link href={`${BASE}/${a.id}`} className="block font-bold text-brand-ink hover:underline truncate">{a.name}</Link>
+                  <p className="text-xs text-brand-body flex items-center gap-1.5"><CalendarRange className="w-3.5 h-3.5" /> {fmtDay(a.start_date)} → {fmtDay(a.end_date)}{a.rules.promote_before_days ? ` · announced ${a.rules.promote_before_days} day(s) before` : ''}</p>
                   <div className="flex flex-wrap gap-1.5">
                     {[layout, effect, PUB_THEMES[a.design.theme]?.label, a.rules.audience === 'all' ? 'Website + app' : a.rules.audience === 'web' ? 'Website only' : 'App only',
                       a.rules.pages === 'all' ? 'All pages' : a.rules.pages === 'home' ? 'Homepage' : `${a.rules.page_paths.length} page(s)`,
                       a.rules.device !== 'all' ? (a.rules.device === 'mobile' ? 'Phones' : 'Computers') : null,
                       a.rules.language !== 'all' ? a.rules.language.toUpperCase() : null].filter(Boolean).map(tag => (
-                      <span key={tag} className="text-[11px] bg-[#F4F7FD] text-[#0F2340] rounded-md px-2 py-0.5">{tag}</span>
+                      <span key={tag} className="text-[11px] bg-surface-soft text-brand-ink rounded-md px-2 py-0.5">{tag}</span>
                     ))}
                   </div>
                 </div>
                 <div className="md:w-56 shrink-0 space-y-2">
                   <div className="grid grid-cols-3 gap-2 text-center">
-                    <div><p className="text-lg font-bold text-[#0F2340] tabular-nums">{a.views ?? 0}</p><p className="text-[10px] text-[#8896B3] uppercase">Views</p></div>
-                    <div><p className="text-lg font-bold text-[#0F2340] tabular-nums">{a.clicks ?? 0}</p><p className="text-[10px] text-[#8896B3] uppercase">Clicks</p></div>
-                    <div><p className="text-lg font-bold text-[#0F2340] tabular-nums">{pct(a.clicks ?? 0, a.views ?? 0)}</p><p className="text-[10px] text-[#8896B3] uppercase">Rate</p></div>
+                    <div><p className="text-lg font-bold text-brand-ink tabular-nums">{a.views ?? 0}</p><p className="text-[10px] text-brand-muted uppercase">Views</p></div>
+                    <div><p className="text-lg font-bold text-brand-ink tabular-nums">{a.clicks ?? 0}</p><p className="text-[10px] text-brand-muted uppercase">Clicks</p></div>
+                    <div><p className="text-lg font-bold text-brand-ink tabular-nums">{pct(a.clicks ?? 0, a.views ?? 0)}</p><p className="text-[10px] text-brand-muted uppercase">Rate</p></div>
                   </div>
                   <MiniBars days={days} stats={st} />
                 </div>
                 <div className="flex md:flex-col flex-wrap gap-1.5 md:w-36 shrink-0">
-                  <Link href={`${BASE}/${a.id}`} className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F2340] text-white px-3 py-1.5 text-xs font-semibold"><Pencil className="w-3.5 h-3.5" /> Edit & design</Link>
-                  <a href={`/?ad_preview=${a.id}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-[#D1DCF5] px-3 py-1.5 text-xs font-semibold text-[#0F2340]"><Eye className="w-3.5 h-3.5" /> Preview on site</a>
+                  <Link href={`${BASE}/${a.id}`} className="inline-flex items-center gap-1.5 rounded-lg bg-brand-blue-600 text-white px-3 py-1.5 text-xs font-semibold"><Pencil className="w-3.5 h-3.5" /> Edit & design</Link>
+                  <a href={`/?ad_preview=${a.id}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-brand-blue-100 px-3 py-1.5 text-xs font-semibold text-brand-ink"><Eye className="w-3.5 h-3.5" /> Preview on site</a>
                   <button type="button" disabled={!!busy} onClick={() => act(a.id, { status: a.status === 'active' ? 'paused' : 'active' }, 'status')}
                     className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${a.status === 'active' ? 'bg-amber-50 text-amber-800' : 'bg-green-50 text-green-800'}`}>
                     {isBusy('status') ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : a.status === 'active' ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />} {a.status === 'active' ? 'Pause' : 'Activate'}
                   </button>
                   <div className="flex gap-1">
-                    <button type="button" title="Earlier in the rotation" disabled={!!busy || i === 0} onClick={() => move(i, -1)} className="flex-1 inline-flex justify-center rounded-lg border border-[#D1DCF5] py-1.5 disabled:opacity-40"><ArrowUp className="w-3.5 h-3.5" /></button>
-                    <button type="button" title="Later in the rotation" disabled={!!busy || i === ads.length - 1} onClick={() => move(i, 1)} className="flex-1 inline-flex justify-center rounded-lg border border-[#D1DCF5] py-1.5 disabled:opacity-40"><ArrowDown className="w-3.5 h-3.5" /></button>
-                    <button type="button" title="Duplicate" disabled={!!busy} onClick={() => duplicate(a)} className="flex-1 inline-flex justify-center rounded-lg border border-[#D1DCF5] py-1.5">{isBusy('dup') ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Copy className="w-3.5 h-3.5" />}</button>
+                    <button type="button" title="Earlier in the rotation" disabled={!!busy || i === 0} onClick={() => move(i, -1)} className="flex-1 inline-flex justify-center rounded-lg border border-brand-blue-100 py-1.5 disabled:opacity-40"><ArrowUp className="w-3.5 h-3.5" /></button>
+                    <button type="button" title="Later in the rotation" disabled={!!busy || i === ads.length - 1} onClick={() => move(i, 1)} className="flex-1 inline-flex justify-center rounded-lg border border-brand-blue-100 py-1.5 disabled:opacity-40"><ArrowDown className="w-3.5 h-3.5" /></button>
+                    <button type="button" title="Duplicate" disabled={!!busy} onClick={() => duplicate(a)} className="flex-1 inline-flex justify-center rounded-lg border border-brand-blue-100 py-1.5">{isBusy('dup') ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Copy className="w-3.5 h-3.5" />}</button>
                   </div>
                   <div className="flex gap-1">
-                    <button type="button" title="Show it again to visitors who already closed it" disabled={!!busy} onClick={() => act(a.id, { action: 'show_again' }, 'again')} className="flex-1 inline-flex justify-center rounded-lg border border-[#D1DCF5] py-1.5">{isBusy('again') ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}</button>
-                    <button type="button" title="Reset the statistics" disabled={!!busy} onClick={() => { if (confirm('Reset the views and clicks of this publicity?')) act(a.id, { action: 'reset_stats' }, 'reset'); }} className="flex-1 inline-flex justify-center rounded-lg border border-[#D1DCF5] py-1.5"><RotateCcw className="w-3.5 h-3.5" /></button>
-                    <button type="button" title="Delete" disabled={!!busy} onClick={() => remove(a)} className="flex-1 inline-flex justify-center rounded-lg border border-red-200 text-[#C8102E] py-1.5">{isBusy('delete') ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}</button>
+                    <button type="button" title="Show it again to visitors who already closed it" disabled={!!busy} onClick={() => act(a.id, { action: 'show_again' }, 'again')} className="flex-1 inline-flex justify-center rounded-lg border border-brand-blue-100 py-1.5">{isBusy('again') ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}</button>
+                    <button type="button" title="Reset the statistics" disabled={!!busy} onClick={() => { if (confirm('Reset the views and clicks of this publicity?')) act(a.id, { action: 'reset_stats' }, 'reset'); }} className="flex-1 inline-flex justify-center rounded-lg border border-brand-blue-100 py-1.5"><RotateCcw className="w-3.5 h-3.5" /></button>
+                    <button type="button" title="Delete" disabled={!!busy} onClick={() => remove(a)} className="flex-1 inline-flex justify-center rounded-lg border border-red-200 text-brand-red-500 py-1.5">{isBusy('delete') ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}</button>
                   </div>
                 </div>
               </li>

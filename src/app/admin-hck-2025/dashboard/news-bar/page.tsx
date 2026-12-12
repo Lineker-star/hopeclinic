@@ -172,20 +172,20 @@ export default function NewsBarManager() {
 
       <div className="flex items-start justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-[#0F2340]" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
+          <h1 className="text-2xl font-bold text-brand-ink" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
             News Bar Manager
           </h1>
-          <p className="text-[#8896B3] text-sm mt-1">
+          <p className="text-brand-muted text-sm mt-1">
             {activeCount} active · {items.length} total · changes sync to frontend in real-time
           </p>
         </div>
         <div className="flex gap-2">
           <button onClick={load} disabled={loading} title="Reload from DB"
-            className="p-2 rounded-lg border border-[#D1DCF5] text-[#4A5568] hover:bg-[#EBF0FB] disabled:opacity-50">
+            className="p-2 rounded-lg border border-brand-blue-100 text-brand-body hover:bg-brand-blue-50 disabled:opacity-50">
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
           <button onClick={saveOrder} disabled={saving || loading}
-            className="flex items-center gap-2 bg-[#0F2340] text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-[#1B3A6B] transition-colors disabled:opacity-60">
+            className="flex items-center gap-2 bg-brand-blue-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-brand-blue-700 transition-colors disabled:opacity-60">
             {saving ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : null}
             Save Order
           </button>
@@ -193,16 +193,16 @@ export default function NewsBarManager() {
       </div>
 
       {/* Add new */}
-      <div className="bg-white rounded-xl border border-[#D1DCF5] p-5 mb-5">
-        <p className="text-xs font-semibold text-[#0F2340] uppercase tracking-wide mb-2">Add New Announcement</p>
+      <div className="bg-white rounded-xl border border-brand-blue-100 p-5 mb-5">
+        <p className="text-xs font-semibold text-brand-ink uppercase tracking-wide mb-2">Add New Announcement</p>
         <div className="flex gap-2">
           <input value={newText} onChange={e => setNewText(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && !adding && add()}
             placeholder="🏥 Your announcement text..."
-            className="flex-1 border border-[#D1DCF5] rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F2340]/20 focus:border-[#0F2340]"
+            className="flex-1 border border-brand-blue-100 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue-600/20 focus:border-brand-blue-600"
           />
           <button onClick={add} disabled={!newText.trim() || adding}
-            className="flex-shrink-0 flex items-center gap-1.5 bg-[#D4A017] text-[#0F2340] px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-[#F5C842] transition-colors disabled:opacity-50">
+            className="flex-shrink-0 flex items-center gap-1.5 bg-brand-yellow-400 text-brand-ink px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-brand-yellow-500 transition-colors disabled:opacity-50">
             {adding ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
             {adding ? 'Adding…' : 'Add'}
           </button>
@@ -210,34 +210,34 @@ export default function NewsBarManager() {
       </div>
 
       {/* Items */}
-      <div className="bg-white rounded-xl border border-[#D1DCF5] overflow-hidden">
-        <div className="px-5 py-3 bg-[#F8FAFF] border-b border-[#D1DCF5] flex justify-between text-xs font-semibold text-[#4A5568] uppercase tracking-wide">
+      <div className="bg-white rounded-xl border border-brand-blue-100 overflow-hidden">
+        <div className="px-5 py-3 bg-surface-soft border-b border-brand-blue-100 flex justify-between text-xs font-semibold text-brand-body uppercase tracking-wide">
           <span>Announcements (click to edit inline)</span>
           <span>{activeCount} showing on site</span>
         </div>
 
         {loading ? (
-          <div className="p-10 text-center text-[#8896B3]">
+          <div className="p-10 text-center text-brand-muted">
             <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 opacity-40" />
             <p className="text-sm">Loading from database…</p>
           </div>
         ) : items.length === 0 ? (
-          <div className="p-10 text-center text-[#8896B3]">
+          <div className="p-10 text-center text-brand-muted">
             <p className="text-sm font-medium mb-1">No announcements in database</p>
             <p className="text-xs">Add your first announcement above.</p>
           </div>
         ) : (
-          <div className="divide-y divide-[#F0F4FF]">
+          <div className="divide-y divide-brand-blue-100">
             {items.map((item, idx) => (
               <div key={item.id}
-                className={`flex items-center gap-3 px-4 py-3.5 transition-colors ${!item.is_active ? 'opacity-50 bg-[#F8FAFF]' : 'hover:bg-[#FAFBFF]'}`}>
-                <GripVertical className="w-4 h-4 text-[#D1DCF5] flex-shrink-0 cursor-grab" />
-                <span className="text-[#D1DCF5] text-xs w-5 text-center flex-shrink-0">{idx + 1}</span>
+                className={`flex items-center gap-3 px-4 py-3.5 transition-colors ${!item.is_active ? 'opacity-50 bg-surface-soft' : 'hover:bg-surface-soft'}`}>
+                <GripVertical className="w-4 h-4 text-brand-blue-100 flex-shrink-0 cursor-grab" />
+                <span className="text-brand-blue-100 text-xs w-5 text-center flex-shrink-0">{idx + 1}</span>
 
                 {editId === item.id ? (
                   <div className="flex-1 flex gap-2">
                     <input value={editText} onChange={e => setEditText(e.target.value)}
-                      className="flex-1 border border-[#0F2340] rounded-lg px-3 py-1 text-sm focus:outline-none"
+                      className="flex-1 border border-brand-blue-600 rounded-lg px-3 py-1 text-sm focus:outline-none"
                       onKeyDown={e => {
                         if (e.key === 'Enter') saveEdit(item.id);
                         if (e.key === 'Escape') setEditId(null);
@@ -245,15 +245,15 @@ export default function NewsBarManager() {
                       autoFocus
                     />
                     <button onClick={() => saveEdit(item.id)}
-                      className="text-xs bg-[#0F2340] text-white px-3 py-1 rounded-lg hover:bg-[#1B3A6B]">
+                      className="text-xs bg-brand-blue-600 text-white px-3 py-1 rounded-lg hover:bg-brand-blue-700">
                       Save
                     </button>
-                    <button onClick={() => setEditId(null)} className="text-xs text-[#8896B3] hover:text-[#0F2340]">
+                    <button onClick={() => setEditId(null)} className="text-xs text-brand-muted hover:text-brand-ink">
                       Cancel
                     </button>
                   </div>
                 ) : (
-                  <p className="flex-1 text-sm text-[#2D2D2D] cursor-pointer hover:text-[#0F2340]"
+                  <p className="flex-1 text-sm text-brand-body cursor-pointer hover:text-brand-ink"
                     onClick={() => { setEditId(item.id); setEditText(item.content); }}
                     title="Click to edit">
                     {item.content}
@@ -262,12 +262,12 @@ export default function NewsBarManager() {
 
                 <div className="flex items-center gap-1 flex-shrink-0">
                   <button onClick={() => toggle(item.id)}
-                    className={`p-1.5 rounded-lg transition-colors ${item.is_active ? 'text-green-600 hover:bg-green-50' : 'text-[#8896B3] hover:bg-[#F0F4FF]'}`}
+                    className={`p-1.5 rounded-lg transition-colors ${item.is_active ? 'text-green-600 hover:bg-green-50' : 'text-brand-muted hover:bg-brand-blue-50'}`}
                     title={item.is_active ? 'Hide from ticker' : 'Show in ticker'}>
                     {item.is_active ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
                   </button>
                   <button onClick={() => remove(item.id)}
-                    className="p-1.5 rounded-lg text-[#C8102E] hover:bg-red-50 transition-colors" title="Delete">
+                    className="p-1.5 rounded-lg text-brand-red-500 hover:bg-red-50 transition-colors" title="Delete">
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
@@ -277,7 +277,7 @@ export default function NewsBarManager() {
         )}
       </div>
 
-      <p className="text-[#8896B3] text-xs mt-3 text-center">
+      <p className="text-brand-muted text-xs mt-3 text-center">
         Click any item to edit inline · Use drag handles + &ldquo;Save Order&rdquo; to reorder
       </p>
     </div>
