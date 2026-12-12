@@ -124,6 +124,23 @@ The Play Store app (`org.koume.hopeclinic`) is a Trusted Web Activity: it shows 
 - **Phone footer:** on phones the website uses a compact footer.
 - **App extras:** pull to refresh, an offline banner, haptic tab bar, and live refresh of the home screen when admins change content.
 
+## AI assistant: ministry knowledge
+
+The assistant answers questions about CMFI/CMCI, the ZTF Foundation, Mercy Works and the Christian
+faith from public pages, with links to its sources. Clinic questions still use the site's own content.
+
+1. `npm run knowledge:crawl` reads the pages listed in `scripts/knowledge/sources.ts` (Playwright, at most
+   one page per second, robots.txt respected). Snapshots go to `data/knowledge/raw`, which is not committed.
+2. `npm run knowledge:ingest` cleans and cuts them into pieces, and sends the index to the site. It is kept in a
+   private Supabase bucket (`hope-clinic-knowledge`); the server then embeds new pieces with the Gemini key.
+   Add `-- --dry` to build the index without sending it.
+3. `npm run knowledge:eval -- --url http://localhost:3000` asks the questions of `scripts/knowledge/eval.json`.
+
+The *Ministry knowledge refresh* workflow does 1 and 2 every Monday; use *Run workflow* to start it by hand.
+Admin → Ministry Knowledge shows the sources, failures and unanswered questions. Hand-checked basics are in
+`data/knowledge/curated.md` and `curated.fr.md`: edit both together. ZTF Books and the Mercy Works site are not
+crawled because their terms forbid it; do not add them without their written permission.
+
 ## Tests, monitoring and offline
 
 - `npm test` runs unit tests for booking rules, calendar files, French messages, phone numbers and SMS texts (`tests/`). CI runs them on every push.

@@ -60,3 +60,7 @@ next-env.d.ts
 
 # Supabase CLI local state
 supabase/.temp/
+
+# Knowledge crawl: third-party text is never committed (this repository is public)
+/data/knowledge/raw/
+/data/knowledge/index.json

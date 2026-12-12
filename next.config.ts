@@ -12,6 +12,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // The assistant's hand-checked ministry pages are read from disk at run time
+  outputFileTracingIncludes: { '/api/**': ['./data/knowledge/curated*.md'] },
   // Lets open apps notice a new deployment and reload themselves (see /api/version, UpdateToast)
   env: { NEXT_PUBLIC_BUILD_ID: process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA || String(Date.now()) },
   async rewrites() {

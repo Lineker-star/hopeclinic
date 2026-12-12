@@ -8,7 +8,11 @@
     "start": "node server.js",
     "start:next": "next start",
     "lint": "eslint",
-    "test": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON \"tests/**/*.test.ts\""
+    "test": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON \"tests/**/*.test.ts\"",
+    "knowledge:crawl": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/knowledge/crawl.ts",
+    "knowledge:ingest": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/knowledge/ingest.ts",
+    "knowledge:refresh": "npm run knowledge:crawl && npm run knowledge:ingest",
+    "knowledge:eval": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/knowledge/eval.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.18.0",
@@ -59,6 +63,7 @@
     "@types/web-push": "^3.6.4",
     "eslint": "^9",
     "eslint-config-next": "16.2.6",
+    "playwright": "^1.66.0",
     "tailwindcss": "^4",
     "typescript": "^5"
   }
