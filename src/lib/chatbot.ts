@@ -34,7 +34,7 @@ export interface ChatbotConfig {
   instructions: string;
   /** Admin-written answers the assistant must prefer (and the only source when no AI key is set). */
   faq: FaqEntry[];
-  features: { preconsultation: boolean; health_education: boolean; site_guide: boolean };
+  features: { preconsultation: boolean; health_education: boolean; site_guide: boolean; ministry: boolean };
   show_on: { website: boolean; app: boolean; booking_page: boolean };
   /** Open the chat bubble by itself once per visit after N seconds (0 = never). */
   auto_open_seconds: number;
@@ -56,12 +56,12 @@ export const DEFAULT_CHATBOT: ChatbotConfig = {
   enabled: true,
   name: 'Hope Assistant',
   greeting: {
-    en: 'Hello! I’m Hope Assistant, the AI assistant of Hope Clinic Koumé. I can answer your questions about the clinic, explain health topics, help you prepare a consultation and guide you around the site. How can I help?',
-    fr: 'Bonjour ! Je suis Hope Assistant, l’assistant IA de Hope Clinic Koumé. Je réponds à vos questions sur la clinique, j’explique des sujets de santé, je vous aide à préparer une consultation et je vous guide sur le site. Comment puis-je vous aider ?',
+    en: 'Hello! I’m Hope Assistant, the AI assistant of Hope Clinic Koumé. Ask me about the clinic, your health, our ministry (CMFI, ZTF Foundation, Mercy Works) or your questions about faith. How can I help?',
+    fr: 'Bonjour ! Je suis Hope Assistant, l’assistant IA de Hope Clinic Koumé. Posez-moi vos questions sur la clinique, la santé, notre ministère (CMCI, Fondation ZTF, Mercy Works) ou la foi. Comment puis-je vous aider ?',
   },
   suggestions: {
-    en: ['How do I book an appointment?', 'What services do you offer?', 'I have a fever and headache — what should I do?', 'Tell me about the health campaign'],
-    fr: ['Comment prendre rendez-vous ?', 'Quels services proposez-vous ?', 'J’ai de la fièvre et mal à la tête — que faire ?', 'Parlez-moi de la campagne de santé'],
+    en: ['Book an appointment', 'Emergency', 'What is CMFI?', 'Tell me about the ZTF Foundation', 'Books on prayer and fasting', 'How can I know Christ?', 'Learn about Christ’s mercy', 'Faith and healing'],
+    fr: ['Prendre rendez-vous', 'Urgence', 'Qu’est-ce que la CMCI ?', 'Parlez-moi de la Fondation ZTF', 'Livres sur la prière et le jeûne', 'Comment connaître Christ ?', 'Découvrir la miséricorde de Christ', 'Foi et guérison'],
   },
   model: 'claude-opus-5-5',
   effort: 'low',
@@ -73,20 +73,33 @@ export const DEFAULT_CHATBOT: ChatbotConfig = {
   gemini_model: 'gemini-3.5-flash-lite',
   instructions: '',
   faq: [],
-  features: { preconsultation: true, health_education: true, site_guide: true },
+  features: { preconsultation: true, health_education: true, site_guide: true, ministry: true },
   show_on: { website: true, app: true, booking_page: false },
   auto_open_seconds: 0,
   save_conversations: true,
   retention_days: 90,
   daily_limit: 60,
   disclaimer: {
-    en: 'AI assistant — information only, not a medical diagnosis. In an emergency, call the clinic.',
-    fr: 'Assistant IA — information uniquement, pas un diagnostic médical. En cas d’urgence, appelez la clinique.',
+    en: 'AI assistant. Not a substitute for professional medical advice. In an emergency call +237 650 441 422.',
+    fr: 'Assistant IA. Ne remplace pas l’avis d’un professionnel de santé. En cas d’urgence, appelez le +237 650 441 422.',
   },
 };
 
+/**
+ * Default texts of earlier versions. The admin page saves every field, so a saved copy of an old
+ * default is not a choice the clinic made: it is replaced by the new default.
+ */
+const OLD_DEFAULTS = new Set([
+  'Hello! I’m Hope Assistant, the AI assistant of Hope Clinic Koumé. I can answer your questions about the clinic, explain health topics, help you prepare a consultation and guide you around the site. How can I help?',
+  'Bonjour ! Je suis Hope Assistant, l’assistant IA de Hope Clinic Koumé. Je réponds à vos questions sur la clinique, j’explique des sujets de santé, je vous aide à préparer une consultation et je vous guide sur le site. Comment puis-je vous aider ?',
+  'How do I book an appointment?|What services do you offer?|I have a fever and headache — what should I do?|Tell me about the health campaign',
+  'Comment prendre rendez-vous ?|Quels services proposez-vous ?|J’ai de la fièvre et mal à la tête — que faire ?|Parlez-moi de la campagne de santé',
+  'AI assistant — information only, not a medical diagnosis. In an emergency, call the clinic.',
+  'Assistant IA — information uniquement, pas un diagnostic médical. En cas d’urgence, appelez la clinique.',
+]);
+
 const isObj = (v: unknown): v is Record<string, unknown> => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
-const str = (v: unknown, d: string, max = 4000) => (typeof v === 'string' ? v.slice(0, max) : d);
+const str = (v: unknown, d: string, max = 4000) => (typeof v === 'string' && !OLD_DEFAULTS.has(v) ? v.slice(0, max) : d);
 const bool = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d);
 const num = (v: unknown, d: number, min: number, max: number) => {
   const n = typeof v === 'number' ? v : Number(v);
@@ -97,7 +110,7 @@ const langs = (v: unknown, d: Record<ChatLang, string>, max = 1000): Record<Chat
   const o = isObj(v) ? v : {};
   return { en: str(o.en, d.en, max), fr: str(o.fr, d.fr, max) };
 };
-const list = (v: unknown, d: string[]) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.trim() !== '').map(x => x.slice(0, 160)).slice(0, 8) : d);
+const list = (v: unknown, d: string[]) => (Array.isArray(v) && !OLD_DEFAULTS.has(v.join('|')) ? v.filter((x): x is string => typeof x === 'string' && x.trim() !== '').map(x => x.slice(0, 160)).slice(0, 8) : d);
 
 /** Gemini models that never answer on free keys (tested Dec 2026) — replaced by the working default. */
 export const GEMINI_BROKEN = new Set(['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-pro']);
@@ -157,6 +170,7 @@ export function normalizeChatbot(raw: unknown): ChatbotConfig {
       preconsultation: bool(feat.preconsultation, D.features.preconsultation),
       health_education: bool(feat.health_education, D.features.health_education),
       site_guide: bool(feat.site_guide, D.features.site_guide),
+      ministry: bool(feat.ministry, D.features.ministry),
     },
     show_on: { website: bool(show.website, D.show_on.website), app: bool(show.app, D.show_on.app), booking_page: bool(show.booking_page, D.show_on.booking_page) },
     auto_open_seconds: num(c.auto_open_seconds, D.auto_open_seconds, 0, 600),
@@ -172,10 +186,12 @@ export interface PublicChatConfig {
   enabled: boolean; ai: boolean; name: string;
   greeting: Record<ChatLang, string>; suggestions: Record<ChatLang, string[]>; disclaimer: Record<ChatLang, string>;
   show_on: ChatbotConfig['show_on']; auto_open_seconds: number; save_conversations: boolean;
+  /** Ministry and faith questions, and the “Ask for prayer” button. */
+  ministry: boolean;
 }
 export const toPublicChat = (c: ChatbotConfig, ai: boolean): PublicChatConfig => ({
   enabled: c.enabled, ai, name: c.name, greeting: c.greeting, suggestions: c.suggestions, disclaimer: c.disclaimer,
-  show_on: c.show_on, auto_open_seconds: c.auto_open_seconds, save_conversations: c.save_conversations,
+  show_on: c.show_on, auto_open_seconds: c.auto_open_seconds, save_conversations: c.save_conversations, ministry: c.features.ministry,
 });
 
 /* ── Text helpers ── */
@@ -213,18 +229,28 @@ const URGENT = [
   'du mal a respirer', 'difficulte a respirer', 'essouffle', 'unconscious', 'inconscient', 'evanoui', 'fainted', 'seizure', 'convulsion', 'stroke', 'avc',
   'paralys', 'heavy bleeding', 'saigne beaucoup', 'hemorragie', 'saignement abondant', 'suicid', 'kill myself', 'me tuer', 'overdose', 'poison', 'empoisonn',
   'snake bite', 'morsure de serpent', 'severe burn', 'brulure grave', 'not breathing', 'ne respire plus', 'baby not moving', 'bebe ne bouge plus', 'accident',
+  'it is an emergency', 'this is an emergency', 'c est une urgence', 'coughing blood', 'vomiting blood', 'crache du sang', 'vomit du sang', 'bleeding and pregnant', 'enceinte et je saigne', 'pregnant and bleeding',
 ];
+/** Words that point to suicide or self-harm: urgent, and answered with special care. */
+const SELF_HARM = [
+  'suicid', 'kill myself', 'killing myself', 'want to die', 'wish i was dead', 'wish i were dead', 'end my life', 'ending my life', 'take my own life', 'hurt myself', 'harm myself', 'no reason to live', 'better off dead',
+  'me tuer', 'me suicider', 'envie de mourir', 'veux mourir', 'mettre fin a mes jours', 'mettre fin a ma vie', 'en finir avec la vie', 'me faire du mal', 'plus envie de vivre', 'plus de raison de vivre',
+];
+export function looksSelfHarm(text: string): boolean {
+  const t = ` ${fold(text)} `;
+  return SELF_HARM.some(k => t.includes(` ${k}`));
+}
 export function looksUrgent(text: string): boolean {
   const t = ` ${fold(text)} `;
-  return URGENT.some(k => t.includes(` ${k}`));
+  return /^ (an? )?(emergency|urgences?|help) $/.test(t) || looksSelfHarm(text) || URGENT.some(k => t.includes(` ${k}`));
 }
 
-/** Links the assistant may produce: site paths, phone, WhatsApp, Google Maps. Anything else is dropped. */
+/** Links the assistant may produce: site paths, phone, WhatsApp, Google Maps and the ministry's own sites. Anything else is dropped. */
 export function safeHref(href: string): string | null {
   const h = href.trim();
   if (/^\/(?!\/)[\w\-./?=&%#:+,~]*$/.test(h)) return h;
   if (/^tel:\+?[\d\s()-]{6,20}$/.test(h)) return h.replace(/\s/g, '');
-  if (/^https:\/\/(wa\.me|api\.whatsapp\.com|www\.google\.com\/maps|maps\.google\.com|hopeclinic\.koume\.org)\//.test(h)) return h;
+  if (/^https:\/\/(wa\.me|api\.whatsapp\.com|www\.google\.com\/maps|maps\.google\.com|hopeclinic\.koume\.org|(?:www\.)?cmfinternational\.org|(?:www\.)?ztffoundation\.org|(?:www\.)?mercyworks\.site|web\.ztfbooks\.com|www\.bible\.com)(\/|$)/.test(h)) return h;
   return null;
 }
 

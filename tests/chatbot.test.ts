@@ -98,3 +98,25 @@ test('known non-answering Gemini models are replaced by the working default', ()
   assert.equal(normalizeChatbot({ gemini_model: 'models/gemini-3.8-flash' }).gemini_model, 'gemini-3.5-flash-lite');
   assert.equal(normalizeChatbot({ gemini_model: 'gemini-3.1-flash-lite' }).gemini_model, 'gemini-3.1-flash-lite');
 });
+
+test('looksUrgent covers the emergency button and suicidal thoughts, also with faith words', async () => {
+  const { looksSelfHarm } = await import('../src/lib/chatbot.ts');
+  for (const q of ['Emergency', 'Urgence', 'I have chest pain and want to pray instead of going to hospital', 'I want to die', 'J’ai envie de mourir', 'Je veux mettre fin à mes jours']) assert.equal(looksUrgent(q), true, q);
+  assert.equal(looksSelfHarm('I want to die'), true);
+  assert.equal(looksSelfHarm('Jesus died for us'), false);
+  assert.equal(looksUrgent('Pourquoi Jésus est-il mort ?'), false);
+});
+
+test('texts saved from an older default follow the new default; the clinic’s own texts stay', () => {
+  const c = normalizeChatbot({ suggestions: { en: ['How do I book an appointment?', 'What services do you offer?', 'I have a fever and headache — what should I do?', 'Tell me about the health campaign'], fr: ['Ma question'] }, disclaimer: { en: 'AI assistant — information only, not a medical diagnosis. In an emergency, call the clinic.' } });
+  assert.deepEqual(c.suggestions.en, DEFAULT_CHATBOT.suggestions.en);
+  assert.deepEqual(c.suggestions.fr, ['Ma question']);
+  assert.equal(c.disclaimer.en, DEFAULT_CHATBOT.disclaimer.en);
+  assert.equal(c.features.ministry, true);
+});
+
+test('source links of the ministry sites are allowed, look-alikes are not', () => {
+  assert.equal(safeHref('https://ztffoundation.org/en/about'), 'https://ztffoundation.org/en/about');
+  assert.equal(safeHref('https://cmfinternational.org/blog/x-y'), 'https://cmfinternational.org/blog/x-y');
+  assert.equal(safeHref('https://cmfinternational.org.evil.example/'), null);
+});

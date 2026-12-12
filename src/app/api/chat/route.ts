@@ -5,7 +5,9 @@ import { supabaseAdmin, isAdminDbConfigured } from '@/lib/supabase';
 import { isAdminRequest } from '@/lib/admin/crud';
 import { getChatbotConfig, getProviderKey, buildKnowledge, systemPrompt, contextNote, logEngineFailure } from '@/lib/chatbot-server';
 import { streamClaude, streamGemini, streamCompat, OPENROUTER_BASE, ProviderError, isCooling, coolDown, clearCooling, type StreamInput } from '@/lib/chat-providers';
-import { matchFaq, looksUrgent, builtinAnswer, MAX_MESSAGE_CHARS, MAX_TURNS_SENT, type ChatLang, type ChatbotConfig, type ChatProvider } from '@/lib/chatbot';
+import { matchFaq, looksUrgent, looksSelfHarm, builtinAnswer, fold, MAX_MESSAGE_CHARS, MAX_TURNS_SENT, type ChatLang, type ChatbotConfig, type ChatProvider } from '@/lib/chatbot';
+import { buildContext, citedNumbers, detectLang, routeQuestion, terms, LOW_CONFIDENCE, type Citation, type Hit } from '@/lib/knowledge';
+import { findKnowledge, logGap, readCurated, cachedAnswer, rememberAnswer } from '@/lib/knowledge-server';
 import { DEFAULT_SITE_INFO, type SiteInfo } from '@/lib/site-settings';
 
 let infoCache: { at: number; v: SiteInfo } | null = null;
@@ -23,7 +25,7 @@ async function siteInfo(): Promise<SiteInfo> {
 }
 
 type Turn = { role: 'user' | 'assistant'; content: string };
-interface Body { conversationId?: string; visitorId?: string; messages?: Turn[]; lang?: string; page?: string; channel?: string }
+interface Body { conversationId?: string; visitorId?: string; messages?: Turn[]; lang?: string; page?: string; channel?: string; private?: boolean }
 
 /** Longest wait for an engine's first words before moving on to the next engine. */
 const FIRST_TEXT_MS = 15_000;
@@ -32,17 +34,19 @@ const memRate = new Map<string, { day: string; n: number }>();
 const hashIp = (ip: string) => createHash('sha256').update(`${ip}|${process.env.CHAT_SALT ?? 'hope-clinic-chat'}`).digest('hex').slice(0, 32);
 const uuid = (v: unknown) => (typeof v === 'string' && /^[0-9a-f-]{36}$/i.test(v) ? v : null);
 
-/** Messages sent by this visitor in the last 24 h (database when available, else this server's memory). */
+/** Messages sent by this visitor in the last 24 h (database and this server's memory). */
 async function sentToday(ipHash: string): Promise<number> {
+  let saved = 0;
   if (isAdminDbConfigured()) {
     const since = new Date(Date.now() - 86_400_000).toISOString();
     const { count, error } = await supabaseAdmin.from('chat_messages').select('id', { count: 'exact', head: true })
       .eq('ip_hash', ipHash).eq('role', 'user').gte('created_at', since);
-    if (!error && typeof count === 'number') return count;
+    if (!error && typeof count === 'number') saved = count;
   }
+  // Private prayer chats are not saved, so this server's own count matters too
   const day = new Date().toISOString().slice(0, 10);
   const r = memRate.get(ipHash);
-  return r && r.day === day ? r.n : 0;
+  return Math.max(saved, r && r.day === day ? r.n : 0);
 }
 function bumpMem(ipHash: string) {
   const day = new Date().toISOString().slice(0, 10);
@@ -68,6 +72,17 @@ function offlineAnswer(question: string, cfg: ChatbotConfig, lang: ChatLang, urg
   return lang === 'fr'
     ? `Je n’ai pas de réponse précise à cette question pour le moment. Vous pouvez :\n- [Prendre rendez-vous](${p}/booking)\n- [Voir nos services](${p}/services) ou [nos médecins](${p}/doctors)\n- Nous écrire sur [WhatsApp](https://wa.me/${info.whatsapp}) ou appeler le ${telLink}`
     : `I don’t have a precise answer to that yet. You can:\n- [Book an appointment](${p}/booking)\n- [See our services](${p}/services) or [our doctors](${p}/doctors)\n- Message us on [WhatsApp](https://wa.me/${info.whatsapp}) or call ${telLink}`;
+}
+
+/** Ministry answer without the AI: the best matching page, quoted briefly, with its link. */
+async function offlineMinistry(hits: Hit[], confidence: number, lang: ChatLang): Promise<string | null> {
+  const hit = hits.find(h => h.doc.lang === lang && h.doc.curated) ?? hits.find(h => h.doc.lang === lang);
+  if (!hit || confidence < LOW_CONFIDENCE) return null;
+  const max = hit.doc.curated ? 900 : 300;
+  // A hand-checked page is written to be read from its first paragraph
+  const text = (hit.doc.curated && (await readCurated()).chunks.find(c => c.doc === hit.doc.id)?.text) || hit.chunk.text;
+  const cut = text.length > max ? text.slice(0, max).replace(/[^.!?»”]*$/, '') : text;
+  return `**${hit.doc.title}**\n${cut.trim()} [${[...new Set(hits.map(h => h.doc.url))].indexOf(hit.doc.url) + 1}]`;
 }
 
 export async function POST(req: Request) {
@@ -97,10 +112,19 @@ export async function POST(req: Request) {
   }
   bumpMem(ipHash);
   const urgent = looksUrgent(last.content);
+  const personal = body.private === true && cfg.features.ministry; // “Ask for prayer”: nothing is saved or logged
+  const reply: ChatLang = detectLang(last.content) ?? lang;
+
+  // Clinic question, or one for the ministry sources? A short follow-up ("and who founded it?") is read with the question before it.
+  const before = turns.filter(t => t.role === 'user').slice(-2, -1)[0]?.content ?? '';
+  let kind = cfg.features.ministry ? routeQuestion(last.content) : 'clinic' as const;
+  const short = terms(last.content).length <= 3;
+  if (cfg.features.ministry && kind === 'clinic' && short && before && !urgent && !matchFaq(last.content, cfg.faq, reply) && !builtinAnswer(last.content, reply, DEFAULT_SITE_INFO)) kind = routeQuestion(before);
+  if (personal) kind = 'ministry';
 
   // Conversation record (best effort: the chat works even if the tables are missing)
-  const save = cfg.save_conversations && isAdminDbConfigured();
-  let convId = uuid(body.conversationId);
+  const save = cfg.save_conversations && isAdminDbConfigured() && !personal;
+  let convId = personal ? null : uuid(body.conversationId);
   if (save) {
     try {
       if (convId) {
@@ -135,16 +159,38 @@ export async function POST(req: Request) {
       let answer = '';
       let usage = { input: 0, output: 0 };
       let used: ChatProvider | 'offline' = 'offline';
+
+      // Ministry sources: only these excerpts reach the model, and the links come from here, never from the model
+      let hits: Hit[] = []; let confidence = 0; let citations: Citation[] = []; let sourceText = '';
+      if (kind !== 'clinic') {
+        try {
+          ({ hits, confidence } = await findKnowledge(short && before ? `${before} ${last.content}` : last.content, reply));
+          if (urgent) hits = hits.filter(h => h.doc.curated); // an emergency is no time for a long article
+          const c = buildContext(hits, confidence);
+          citations = c.citations; sourceText = c.text;
+        } catch (e) { console.error('[chat] knowledge', e); }
+      }
+      const cacheKey = kind === 'ministry' && !personal && !urgent && turns.length === 1 && last.content.length < 160 ? `${reply}|${lang}|${fold(last.content)}` : null;
+      const remembered = cacheKey ? cachedAnswer(cacheKey) : null;
+      if (remembered) citations = remembered.sources;
+      if (citations.length) send({ t: 's', sources: citations });
+      const ministryText = kind !== 'clinic' && !urgent ? await offlineMinistry(hits, confidence, reply) : null;
       const addOffline = () => {
         const sep = answer.trim() ? '\n\n' : '';
-        const extra = offlineAnswer(last.content, cfg, lang, urgent, info);
+        const extra = ministryText || offlineAnswer(last.content, cfg, lang, urgent, info);
         send({ t: 'd', v: sep + extra });
         answer += sep + extra;
       };
 
-      if (order.length) {
+      if (remembered) { answer = remembered.text; send({ t: 'd', v: answer }); } else if (order.length) {
         const kb = await buildKnowledge();
-        const base = { system: systemPrompt(cfg, kb.text), context: contextNote(lang, page, channel === 'app'), turns };
+        const base = { system: systemPrompt(cfg, kb.text), context: [
+          contextNote(lang, page, channel === 'app', reply),
+          urgent && `URGENT: this message may describe an emergency. Your first sentence must tell the person to call [${info.emergency_phone}](tel:${info.emergency_phone.replace(/\s/g, '')}) now or come straight to the clinic (open 24/7), and not to wait or pray instead of coming. Mention [WhatsApp](https://wa.me/${info.whatsapp}). Then stay brief.`,
+          looksSelfHarm(last.content) && 'The person may be thinking of suicide or self-harm. Begin with one warm, calm sentence, then the number. Ask them not to stay alone and to call someone they trust or local emergency services.',
+          personal && 'The visitor pressed “Ask for prayer”. Be gentle. Write a short prayer for what they shared (3 to 5 sentences). Do not ask for names or private details. Then mention that the Hope Spiritual Clinic team can pray with them if they wish, through [WhatsApp](https://wa.me/' + info.whatsapp + ').',
+          sourceText,
+        ].filter(Boolean).join('\n\n'), turns };
         for (const p of order) {
           // Stall guard: an engine that sends no text within FIRST_TEXT_MS is dropped for the next one,
           // so a hanging model never keeps the visitor waiting for a minute.
@@ -185,6 +231,18 @@ export async function POST(req: Request) {
         }
       }
       if (!answer.trim()) addOffline();
+      // Whatever the engine wrote, an urgent answer always carries the emergency number
+      if (urgent && !answer.replace(/\D/g, '').includes(info.emergency_phone.replace(/\D/g, '').slice(-9))) {
+        const line = `\n\n${offlineAnswer('', cfg, reply, true, info)}`;
+        answer += line; send({ t: 'd', v: line });
+      }
+      if (citations.length) {
+        const cited = citedNumbers(answer);
+        const shown = cited.length ? citations.filter(c => cited.includes(c.n)) : [];
+        send({ t: 's', sources: shown });
+        if (cacheKey && !remembered && used !== 'offline' && confidence >= LOW_CONFIDENCE && answer.length > 80 && !req.signal.aborted) rememberAnswer(cacheKey, { text: answer, sources: shown });
+      }
+      if (kind === 'ministry' && !personal && !urgent && confidence < LOW_CONFIDENCE && channel !== 'admin-test') await logGap(last.content, reply);
 
       if (save && convId && answer) {
         try {
