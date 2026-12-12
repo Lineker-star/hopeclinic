@@ -121,7 +121,7 @@ export default function HomeManager() {
   return (
     <div className="max-w-4xl mx-auto">
       {toast && (
-        <div className="fixed top-4 right-4 z-50 flex items-center gap-2 bg-green-600 text-white px-4 py-3 rounded-xl shadow-xl text-sm font-semibold">
+        <div className="fixed top-4 right-4 z-50 flex items-center gap-2 bg-green-700 text-white px-4 py-3 rounded-xl shadow-xl text-sm font-semibold">
           <CheckCircle className="w-4 h-4" /> {toast}
         </div>
       )}
@@ -163,8 +163,8 @@ export default function HomeManager() {
         <div className="space-y-2 mb-4">
           {images.map((img, i) => (
             <div key={img.id} className={`flex items-center gap-3 p-3 rounded-lg border ${img.is_active ? 'bg-white border-brand-blue-100' : 'bg-surface-soft border-brand-blue-100 opacity-60'}`}>
-              <GripVertical className="w-4 h-4 text-brand-blue-100 cursor-grab flex-shrink-0" />
-              <span className="text-brand-blue-100 text-xs w-4 text-center flex-shrink-0">{i + 1}</span>
+              <GripVertical className="w-4 h-4 text-brand-muted cursor-grab flex-shrink-0" />
+              <span className="text-brand-muted text-xs w-4 text-center flex-shrink-0">{i + 1}</span>
               <div className="w-16 h-9 rounded overflow-hidden bg-brand-blue-50 flex-shrink-0">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={img.url} alt="" className="w-full h-full object-cover" loading="lazy" />

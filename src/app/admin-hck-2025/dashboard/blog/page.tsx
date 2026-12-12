@@ -62,7 +62,7 @@ export default function BlogManager() {
   return (
     <div>
       {toast && (
-        <div className={`fixed top-4 right-4 z-50 flex items-center gap-2 px-4 py-3 rounded-xl shadow-xl text-sm font-semibold ${toast.ok ? 'bg-green-600 text-white' : 'bg-red-600 text-white'}`}>
+        <div className={`fixed top-4 right-4 z-50 flex items-center gap-2 px-4 py-3 rounded-xl shadow-xl text-sm font-semibold ${toast.ok ? 'bg-green-700 text-white' : 'bg-red-600 text-white'}`}>
           {toast.ok ? <CheckCircle className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
           {toast.msg}
         </div>
@@ -145,7 +145,7 @@ export default function BlogManager() {
                       </div>
                     </td>
                     <td className="px-4 py-3">
-                      <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${post.is_published ? 'bg-green-100 text-green-700' : 'bg-[#FEF3C7] text-[#D97706]'}`}>
+                      <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${post.is_published ? 'bg-green-100 text-green-800' : 'bg-[#FEF3C7] text-[#D97706]'}`}>
                         {post.is_published ? 'Published' : 'Draft'}
                       </span>
                     </td>

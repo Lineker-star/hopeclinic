@@ -110,7 +110,7 @@ export default function PaymentsManager() {
                     <td className="py-2 pr-3 font-mono">{r.payment_reference ?? '—'}</td>
                     <td className="py-2 pr-3 text-right">{r.payment_amount ? xaf(r.payment_amount) : '—'}</td>
                     <td className="py-2 text-right">
-                      <button type="button" onClick={() => markPaid(r)} className="bg-green-600 text-white px-3 py-1 rounded-lg text-xs font-semibold hover:bg-green-700">Mark paid</button>
+                      <button type="button" onClick={() => markPaid(r)} className="bg-green-700 text-white px-3 py-1 rounded-lg text-xs font-semibold hover:bg-green-800">Mark paid</button>
                     </td>
                   </tr>
                 ))}

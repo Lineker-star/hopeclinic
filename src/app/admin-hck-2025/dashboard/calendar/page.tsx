@@ -18,7 +18,7 @@ const STATUS: Record<string, { label: string; cls: string }> = {
   RESCHEDULED: { label: 'Rescheduled', cls: 'bg-blue-100 text-blue-800' },
   COMPLETED: { label: 'Completed', cls: 'bg-gray-100 text-gray-700' },
   CANCELLED: { label: 'Cancelled', cls: 'bg-red-100 text-red-700' },
-  NO_SHOW: { label: 'No-show', cls: 'bg-red-50 text-red-600' },
+  NO_SHOW: { label: 'No-show', cls: 'bg-red-50 text-red-700' },
 };
 const fmt = (d: string, opts: Intl.DateTimeFormatOptions) => new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', opts);
 const startOfWeek = (d: string) => addDaysISO(d, -((dayOfWeek(d) + 6) % 7)); // Monday
@@ -135,7 +135,7 @@ export default function CalendarPage() {
                             {phone && <a href={`https://wa.me/${phone.length === 9 ? `237${phone}` : phone}`} target="_blank" rel="noopener noreferrer" className="p-1.5 rounded hover:bg-white" title="WhatsApp"><MessageCircle className="w-4 h-4 text-[#25D366]" /></a>}
                             {busy === a.id ? <Loader2 className="w-4 h-4 animate-spin text-brand-muted mx-2" /> : (
                               <>
-                                {a.status === 'PENDING' && <button type="button" onClick={() => update(a, { status: 'CONFIRMED' })} className="flex items-center gap-1 text-xs font-semibold px-3 py-1.5 min-h-9 rounded bg-green-600 text-white"><CheckCircle className="w-3.5 h-3.5" /> Confirm</button>}
+                                {a.status === 'PENDING' && <button type="button" onClick={() => update(a, { status: 'CONFIRMED' })} className="flex items-center gap-1 text-xs font-semibold px-3 py-1.5 min-h-9 rounded bg-green-700 text-white"><CheckCircle className="w-3.5 h-3.5" /> Confirm</button>}
                                 {['PENDING', 'CONFIRMED', 'RESCHEDULED'].includes(a.status) && <>
                                   <button type="button" onClick={() => update(a, { status: 'COMPLETED' })} className="flex items-center gap-1 text-xs font-semibold px-3 py-1.5 min-h-9 rounded bg-brand-blue-600 text-white" title="Patient seen"><UserCheck className="w-3.5 h-3.5" /> Seen</button>
                                   <button type="button" onClick={() => update(a, { status: 'NO_SHOW' })} className="flex items-center gap-1 text-xs font-semibold px-3 py-1.5 min-h-9 rounded border border-red-200 text-red-700" title="Did not come"><XCircle className="w-3.5 h-3.5" /> No-show</button>

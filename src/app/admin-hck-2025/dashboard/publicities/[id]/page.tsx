@@ -170,7 +170,7 @@ export default function PublicityEditor() {
         </select>
         {!isNew && <a href={`/?ad_preview=${ad.id}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 border border-brand-blue-100 bg-white px-3 py-2 rounded-lg text-sm font-semibold text-brand-ink"><Eye className="w-4 h-4" /> On the site</a>}
         {ad.status !== 'active' && (
-          <button type="button" disabled={saving} onClick={() => save('active')} className="inline-flex items-center gap-1.5 bg-green-600 text-white px-3 py-2 rounded-lg text-sm font-semibold">Save & publish</button>
+          <button type="button" disabled={saving} onClick={() => save('active')} className="inline-flex items-center gap-1.5 bg-green-700 text-white px-3 py-2 rounded-lg text-sm font-semibold">Save & publish</button>
         )}
         <button type="button" disabled={saving} onClick={() => save()} className="inline-flex items-center gap-2 bg-brand-blue-600 text-white px-4 py-2 rounded-lg text-sm font-semibold disabled:opacity-60">
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} Save{dirty ? ' *' : ''}

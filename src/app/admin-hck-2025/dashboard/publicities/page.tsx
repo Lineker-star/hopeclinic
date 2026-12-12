@@ -145,7 +145,7 @@ export default function PublicitiesPage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-brand-ink flex items-center gap-2" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
-            <Megaphone className="w-6 h-6 text-brand-red-500" /> Publicities
+            <Megaphone className="w-6 h-6 text-brand-blue-600" /> Publicities
           </h1>
           <p className="text-sm text-brand-muted">Create advert pop-ups, banners and cards, schedule them, and follow how many visitors see and click them.</p>
         </div>
@@ -155,7 +155,7 @@ export default function PublicitiesPage() {
             <Eye className="w-4 h-4" /> Preview rotation
           </a>
           <div className="relative">
-            <button type="button" onClick={() => setMenu(m => !m)} className="inline-flex items-center gap-2 bg-brand-red-500 text-white px-4 py-2.5 rounded-lg text-sm font-semibold hover:bg-brand-red-600">
+            <button type="button" onClick={() => setMenu(m => !m)} className="inline-flex items-center gap-2 bg-brand-blue-600 text-white px-4 py-2.5 rounded-lg text-sm font-semibold hover:bg-brand-blue-700">
               <Plus className="w-4 h-4" /> New publicity <ChevronDown className="w-4 h-4" />
             </button>
             {menu && (

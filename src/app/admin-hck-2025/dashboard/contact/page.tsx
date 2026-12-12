@@ -101,7 +101,7 @@ export default function ContactManager() {
   return (
     <div>
       {toast && (
-        <div className={`fixed top-4 right-4 z-50 flex items-center gap-2 px-4 py-3 rounded-xl shadow-xl text-sm font-semibold ${toast.ok ? 'bg-green-600 text-white' : 'bg-red-600 text-white'}`}>
+        <div className={`fixed top-4 right-4 z-50 flex items-center gap-2 px-4 py-3 rounded-xl shadow-xl text-sm font-semibold ${toast.ok ? 'bg-green-700 text-white' : 'bg-red-600 text-white'}`}>
           {toast.ok ? <CheckCircle className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
           {toast.msg}
         </div>
@@ -152,7 +152,7 @@ export default function ContactManager() {
                     <p className="text-xs text-brand-muted truncate">{msg.message.slice(0, 60)}…</p>
                     <div className="flex items-center gap-2 mt-1">
                       {!msg.is_read && <span className="text-[10px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-full font-semibold">New</span>}
-                      {msg.is_replied && <span className="text-[10px] bg-green-100 text-green-700 px-1.5 py-0.5 rounded-full font-semibold">Replied</span>}
+                      {msg.is_replied && <span className="text-[10px] bg-green-100 text-green-800 px-1.5 py-0.5 rounded-full font-semibold">Replied</span>}
                       <span className="text-[10px] text-brand-muted uppercase">{msg.language}</span>
                     </div>
                   </div>
@@ -222,7 +222,7 @@ export default function ContactManager() {
             <div className="flex flex-col items-center justify-center h-full py-16 text-brand-muted">
               <MessageSquare className="w-12 h-12 mb-3 opacity-25" />
               <p className="text-sm">Select a message to read it</p>
-              {unread > 0 && <p className="text-xs mt-1 text-amber-600 font-medium">{unread} unread message{unread > 1 ? 's' : ''}</p>}
+              {unread > 0 && <p className="text-xs mt-1 text-amber-700 font-medium">{unread} unread message{unread > 1 ? 's' : ''}</p>}
             </div>
           )}
         </div>

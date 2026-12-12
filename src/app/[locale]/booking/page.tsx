@@ -460,7 +460,7 @@ export default function BookingPage() {
                                 : 'bg-white border-brand-blue-100 text-brand-body hover:border-brand-blue-600 hover:text-brand-ink'
                           }`}>
                           <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" />{sl.time}</span>
-                          {label && <span className={`text-[10px] leading-tight no-underline ${active ? 'text-white' : sl.available ? 'text-amber-600' : 'text-gray-400'}`}>{label}</span>}
+                          {label && <span className={`text-[10px] leading-tight no-underline ${active ? 'text-white' : sl.available ? 'text-amber-700' : 'text-gray-400'}`}>{label}</span>}
                         </button>
                       );
                     })}
@@ -575,7 +575,7 @@ export default function BookingPage() {
               </button>
             ) : (
               <button onClick={submit} disabled={submitting}
-                className="flex items-center gap-2 bg-green-600 text-white px-6 py-2.5 rounded-xl text-sm font-semibold hover:bg-green-700 transition-colors disabled:opacity-60">
+                className="flex items-center gap-2 bg-green-700 text-white px-6 py-2.5 rounded-xl text-sm font-semibold hover:bg-green-800 transition-colors disabled:opacity-60">
                 {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
                 {submitting ? t.sending : t.confirmBtn}
               </button>

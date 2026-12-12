@@ -213,7 +213,7 @@ export async function notifyClinicOfBooking(b: BookingInfo) {
   const phone = (b.patient_phone ?? '').replace(/[^\d+]/g, '');
   const actions = [
     button(`${SITE}/admin-hck-2025/dashboard/appointments`, 'Open in admin'),
-    phone ? button(`https://wa.me/${phone.replace(/\D/g, '')}`, 'WhatsApp patient', '#25D366') : '',
+    phone ? button(`https://wa.me/${phone.replace(/\D/g, '')}`, 'WhatsApp patient', '#15803D') : '',
   ].join('');
   await sendEmail({
     to: clinicInboxes(),

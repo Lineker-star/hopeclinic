@@ -81,7 +81,7 @@ export default function BlogEditor() {
   return (
     <div className="max-w-4xl mx-auto">
       {toast && (
-        <div className="fixed top-4 right-4 z-50 flex items-center gap-2 bg-green-600 text-white px-4 py-3 rounded-xl shadow-xl text-sm font-semibold">
+        <div className="fixed top-4 right-4 z-50 flex items-center gap-2 bg-green-700 text-white px-4 py-3 rounded-xl shadow-xl text-sm font-semibold">
           <CheckCircle className="w-4 h-4" /> {toast}
         </div>
       )}
@@ -99,7 +99,7 @@ export default function BlogEditor() {
         </div>
         <div className="flex items-center gap-2">
           <button onClick={() => set('is_published', !form.is_published)}
-            className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition-colors ${form.is_published ? 'bg-green-100 text-green-700 hover:bg-green-200' : 'bg-[#FEF3C7] text-[#D97706] hover:bg-[#FDE68A]'}`}>
+            className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition-colors ${form.is_published ? 'bg-green-100 text-green-800 hover:bg-green-200' : 'bg-[#FEF3C7] text-[#D97706] hover:bg-[#FDE68A]'}`}>
             {form.is_published ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
             {form.is_published ? 'Published' : 'Draft'}
           </button>

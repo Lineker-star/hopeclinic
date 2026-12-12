@@ -135,7 +135,7 @@ export interface PubTheme {
 export const PUB_THEMES: Record<string, PubTheme> = {
   royal:    { label: 'Royal blue',  bg: 'linear-gradient(135deg,#0F4FB8 0%,#1769E0 100%)', text: '#ffffff', muted: 'rgba(255,255,255,0.78)', panel: 'rgba(255,255,255,0.10)', accent: '#FFD60A', accentText: '#0B2A55' },
   sunshine: { label: 'Sunshine',    bg: 'linear-gradient(160deg,#ffffff 0%,#EEF4FF 55%,#FFF3B8 100%)', text: '#0B2A55', muted: '#3A4F72', panel: 'rgba(23,105,224,0.07)', accent: '#1769E0', accentText: '#ffffff' },
-  burgundy: { label: 'Burgundy',    bg: 'linear-gradient(135deg,#5b0b23 0%,#8A1538 50%,#3d0718 100%)', text: '#ffffff', muted: 'rgba(255,255,255,0.8)', panel: 'rgba(255,255,255,0.10)', accent: '#27B6F0', accentText: '#ffffff' },
+  burgundy: { label: 'Burgundy',    bg: 'linear-gradient(135deg,#5b0b23 0%,#8A1538 50%,#3d0718 100%)', text: '#ffffff', muted: 'rgba(255,255,255,0.8)', panel: 'rgba(255,255,255,0.10)', accent: '#27B6F0', accentText: '#3d0718' },
   crimson:  { label: 'Crimson',     bg: 'linear-gradient(135deg,#7a0717 0%,#B9211C 55%,#4a0410 100%)', text: '#ffffff', muted: 'rgba(255,255,255,0.8)', panel: 'rgba(255,255,255,0.12)', accent: '#FFD54A', accentText: '#4a0410' },
   emerald:  { label: 'Emerald',     bg: 'linear-gradient(135deg,#064e3b 0%,#047857 50%,#022c22 100%)', text: '#ffffff', muted: 'rgba(255,255,255,0.8)', panel: 'rgba(255,255,255,0.10)', accent: '#FDE68A', accentText: '#064e3b' },
   midnight: { label: 'Midnight',    bg: 'linear-gradient(135deg,#0B2A55 0%,#0F4FB8 100%)', text: '#ffffff', muted: 'rgba(255,255,255,0.75)', panel: 'rgba(255,255,255,0.08)', accent: '#FFD60A', accentText: '#0B2A55' },

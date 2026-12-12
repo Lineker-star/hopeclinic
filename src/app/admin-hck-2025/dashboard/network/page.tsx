@@ -16,7 +16,7 @@ interface Location {
 const REGIONS  = ['East Cameroon', 'Cameroon', 'Africa', 'World'];
 const STATUSES = ['ACTIVE', 'PLANNED', 'IN_CONSTRUCTION', 'HISTORICAL'];
 const STATUS_COLORS: Record<string, string> = {
-  ACTIVE: 'bg-green-100 text-green-700',
+  ACTIVE: 'bg-green-100 text-green-800',
   PLANNED: 'bg-blue-100 text-blue-700',
   IN_CONSTRUCTION: 'bg-amber-100 text-amber-700',
   HISTORICAL: 'bg-gray-100 text-gray-600',
@@ -215,7 +215,7 @@ export default function NetworkManager() {
   return (
     <div>
       {toast && (
-        <div className={`fixed top-4 right-4 z-50 flex items-center gap-2 px-4 py-3 rounded-xl shadow-xl text-sm font-semibold ${toast.ok ? 'bg-green-600 text-white' : 'bg-red-600 text-white'}`}>
+        <div className={`fixed top-4 right-4 z-50 flex items-center gap-2 px-4 py-3 rounded-xl shadow-xl text-sm font-semibold ${toast.ok ? 'bg-green-700 text-white' : 'bg-red-600 text-white'}`}>
           {toast.ok ? <CheckCircle className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
           {toast.msg}
         </div>

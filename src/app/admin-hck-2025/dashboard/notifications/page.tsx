@@ -143,7 +143,7 @@ export default function NotificationsPage() {
               </div>
             </div>
           )}
-          <button type="submit" disabled={sending} className="inline-flex items-center gap-2 bg-brand-red-500 text-white px-5 py-2.5 rounded-lg text-sm font-semibold disabled:opacity-60">
+          <button type="submit" disabled={sending} className="inline-flex items-center gap-2 bg-brand-blue-600 text-white px-5 py-2.5 rounded-lg text-sm font-semibold disabled:opacity-60">
             {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />} Send to {stats?.news ?? 0} device(s)
           </button>
         </form>

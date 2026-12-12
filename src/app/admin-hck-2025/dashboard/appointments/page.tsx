@@ -18,11 +18,11 @@ interface Appointment {
 
 const STATUS = {
   PENDING:     { label: 'Pending',     cls: 'bg-amber-100 text-amber-700',  icon: AlertCircle  },
-  CONFIRMED:   { label: 'Confirmed',   cls: 'bg-green-100 text-green-700',  icon: CheckCircle  },
+  CONFIRMED:   { label: 'Confirmed',   cls: 'bg-green-100 text-green-800',  icon: CheckCircle  },
   COMPLETED:   { label: 'Completed',   cls: 'bg-gray-100  text-gray-600',   icon: CheckCircle  },
   CANCELLED:   { label: 'Cancelled',   cls: 'bg-red-100   text-red-700',    icon: XCircle      },
   RESCHEDULED: { label: 'Rescheduled', cls: 'bg-blue-100  text-blue-700',   icon: Calendar     },
-  NO_SHOW:     { label: 'No-show',     cls: 'bg-red-50    text-red-600',    icon: XCircle      },
+  NO_SHOW:     { label: 'No-show',     cls: 'bg-red-50    text-red-700',    icon: XCircle      },
 } as const;
 
 type StatusKey = keyof typeof STATUS;
@@ -117,7 +117,7 @@ export default function AppointmentsManager() {
           <button key={s} onClick={() => setStatusFilter(s)}
             className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${statusFilter === s ? 'bg-brand-blue-600 text-white' : 'bg-white text-brand-body border border-brand-blue-100 hover:border-brand-blue-600'}`}>
             {s === 'ALL' ? `All (${appointments.length})` : STATUS[s as StatusKey]?.label}
-            {s === 'PENDING' && pending > 0 && <span className="ml-1 bg-amber-500 text-white text-[10px] px-1 rounded-full">{pending}</span>}
+            {s === 'PENDING' && pending > 0 && <span className="ml-1 bg-brand-yellow-400 text-brand-ink text-[10px] px-1 rounded-full">{pending}</span>}
           </button>
         ))}
         <button onClick={() => setCampaignOnly(v => !v)} aria-pressed={campaignOnly}
@@ -175,7 +175,7 @@ export default function AppointmentsManager() {
                           <div className="flex gap-1" onClick={e => e.stopPropagation()}>
                             {apt.status === 'PENDING' && (
                               <button onClick={() => updateStatus(apt.id, 'CONFIRMED')}
-                                className="text-[11px] bg-green-600 text-white px-2 py-1 rounded hover:bg-green-700 transition-colors">Confirm</button>
+                                className="text-[11px] bg-green-700 text-white px-2 py-1 rounded hover:bg-green-800 transition-colors">Confirm</button>
                             )}
                             {!['CANCELLED', 'COMPLETED'].includes(apt.status) && (
                               <button onClick={() => updateStatus(apt.id, 'CANCELLED')}
@@ -241,7 +241,7 @@ export default function AppointmentsManager() {
               <div className="flex flex-col gap-2 mb-4">
                 {selected.status === 'PENDING' && (
                   <button onClick={() => updateStatus(selected.id, 'CONFIRMED')}
-                    className="w-full bg-green-600 text-white py-2 rounded-lg text-sm font-semibold hover:bg-green-700 transition-colors flex items-center justify-center gap-2">
+                    className="w-full bg-green-700 text-white py-2 rounded-lg text-sm font-semibold hover:bg-green-800 transition-colors flex items-center justify-center gap-2">
                     <CheckCircle className="w-4 h-4" /> Confirm Appointment
                   </button>
                 )}

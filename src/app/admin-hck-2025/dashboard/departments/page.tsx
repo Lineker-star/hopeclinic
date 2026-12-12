@@ -160,7 +160,7 @@ export default function DepartmentsManager() {
   return (
     <div>
       {toast && (
-        <div className={`fixed top-4 right-4 z-50 flex items-center gap-2 px-4 py-3 rounded-xl shadow-xl text-sm font-semibold ${toast.ok ? 'bg-green-600 text-white' : 'bg-red-600 text-white'}`}>
+        <div className={`fixed top-4 right-4 z-50 flex items-center gap-2 px-4 py-3 rounded-xl shadow-xl text-sm font-semibold ${toast.ok ? 'bg-green-700 text-white' : 'bg-red-600 text-white'}`}>
           {toast.ok ? <CheckCircle className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />} {toast.msg}
         </div>
       )}
@@ -201,9 +201,9 @@ export default function DepartmentsManager() {
                       </div>
                     </td>
                     <td className="px-4 py-3 font-mono text-xs text-brand-muted">{d.slug}</td>
-                    <td className="px-4 py-3 text-xs text-brand-body">{d.hod_name ?? <span className="text-brand-blue-100">—</span>}</td>
+                    <td className="px-4 py-3 text-xs text-brand-body">{d.hod_name ?? <span className="text-brand-muted">—</span>}</td>
                     <td className="px-4 py-3">
-                      <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${d.is_active ? 'bg-green-100 text-green-700' : 'bg-brand-blue-50 text-brand-muted'}`}>
+                      <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${d.is_active ? 'bg-green-100 text-green-800' : 'bg-brand-blue-50 text-brand-muted'}`}>
                         {d.is_active ? 'Active' : 'Hidden'}
                       </span>
                     </td>

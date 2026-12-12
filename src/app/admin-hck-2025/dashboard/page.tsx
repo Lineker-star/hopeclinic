@@ -132,7 +132,7 @@ export default function DashboardPage() {
             </div>
             <p className="text-2xl font-bold text-brand-ink tabular-nums">{loading && !updated ? '…' : value.toLocaleString()}</p>
             <p className="text-xs text-brand-muted font-medium">{label}</p>
-            {sub && <p className="text-[11px] text-brand-muted/80">{sub}</p>}
+            {sub && <p className="text-[11px] text-brand-muted">{sub}</p>}
           </Link>
         ))}
       </div>
@@ -216,7 +216,7 @@ function PublicitySummary() {
     <div className="bg-white rounded-2xl border border-brand-blue-100 p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs uppercase tracking-widest text-brand-red-500 font-bold">Publicities</p>
+          <p className="text-xs uppercase tracking-widest text-brand-blue-700 font-bold">Publicities</p>
           <p className="font-bold text-brand-ink">{showing.length} showing now{scheduled ? ` · ${scheduled} scheduled` : ''}</p>
         </div>
         <div className="flex gap-2">

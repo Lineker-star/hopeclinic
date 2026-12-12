@@ -69,7 +69,7 @@ export default function AboutManager() {
   return (
     <div className="max-w-3xl">
       {toast && (
-        <div className="fixed top-4 right-4 z-50 flex items-center gap-2 bg-green-600 text-white px-4 py-3 rounded-xl shadow-xl text-sm font-semibold">
+        <div className="fixed top-4 right-4 z-50 flex items-center gap-2 bg-green-700 text-white px-4 py-3 rounded-xl shadow-xl text-sm font-semibold">
           <CheckCircle className="w-4 h-4" /> {toast}
         </div>
       )}
