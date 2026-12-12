@@ -5,7 +5,7 @@
  * - Never caches the admin area, the API or the feedback page.
  * Updates apply themselves: a new worker activates at once and open apps reload at a
  * safe moment (see UpdateToast), so installed apps never need to be reinstalled. */
-const VERSION = 'hck-v4';
+const VERSION = 'hck-v5';
 const PAGES = `${VERSION}-pages`;
 const ASSETS = `${VERSION}-assets`;
 const IMAGES = `${VERSION}-images`;

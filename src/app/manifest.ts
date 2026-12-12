@@ -1,3 +1,4 @@
+import { BRAND } from '@/lib/brand';
 import type { MetadataRoute } from 'next';
 
 /** Installable app manifest (Android, desktop Chrome/Edge, iOS home screen). */
@@ -12,8 +13,8 @@ export default function manifest(): MetadataRoute.Manifest {
     display: 'standalone',
     display_override: ['standalone', 'minimal-ui'],
     orientation: 'portrait',
-    background_color: '#0F2340',
-    theme_color: '#0F2340',
+    background_color: BRAND.white,
+    theme_color: BRAND.blue600,
     lang: 'en',
     dir: 'ltr',
     categories: ['medical', 'health', 'lifestyle'],
