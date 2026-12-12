@@ -38,7 +38,7 @@ export const SITES: Site[] = [
  * Never read: robots.txt exclusions, accounts, and pages that hold people's personal
  * content (prayer wall, member directory, testimonies, household budgets, family) or song lyrics.
  */
-export const SKIP = [/^\/(admin|api|auth|_next|private|ztf-admin-2025)(\/|$)/, /^\/(prayer|directory|impact-stories|gallery|founder\/gallery|songs|books|changelog|roadmap|profiles?|account)(\/|$)/, /^\/founder\/.*(budget|giving-summary|family|gallery)/];
+export const SKIP = [/^\/(admin|api|auth|_next|private|ztf-admin-2025)(\/|$)/, /^\/(prayer|directory|impact-stories|gallery|founder\/gallery|songs|books|changelog|roadmap|profiles?|account)(\/|$)/, /^\/founder\/.*(budget|bidget|financial-record|giving|family|gallery)/];
 
 /**
  * Sites whose Terms forbid automated extraction are deliberately NOT crawled. Their basics are

@@ -189,6 +189,7 @@ export async function POST(req: Request) {
           urgent && `URGENT: this message may describe an emergency. Your first sentence must tell the person to call [${info.emergency_phone}](tel:${info.emergency_phone.replace(/\s/g, '')}) now or come straight to the clinic (open 24/7), and not to wait or pray instead of coming. Mention [WhatsApp](https://wa.me/${info.whatsapp}). Then stay brief.`,
           looksSelfHarm(last.content) && 'The person may be thinking of suicide or self-harm. Begin with one warm, calm sentence, then the number. Ask them not to stay alone and to call someone they trust or local emergency services.',
           personal && 'The visitor pressed “Ask for prayer”. Be gentle. Write a short prayer for what they shared (3 to 5 sentences). Do not ask for names or private details. Then mention that the Hope Spiritual Clinic team can pray with them if they wish, through [WhatsApp](https://wa.me/' + info.whatsapp + ').',
+          kind !== 'clinic' && !urgent && /\b(fast(s|ed|ing)?|je[uû]n\w*)\b/i.test(last.content) && 'The question is about fasting: include one short, kind sentence saying that anyone who is pregnant, diabetic, on daily medicine, elderly, very young or weak should ask a doctor before a food fast, and must never stop a medicine to fast.',
           sourceText,
         ].filter(Boolean).join('\n\n'), turns };
         for (const p of order) {
