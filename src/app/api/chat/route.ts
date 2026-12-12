@@ -25,7 +25,7 @@ async function siteInfo(): Promise<SiteInfo> {
 }
 
 type Turn = { role: 'user' | 'assistant'; content: string };
-interface Body { conversationId?: string; visitorId?: string; messages?: Turn[]; lang?: string; page?: string; channel?: string; private?: boolean }
+interface Body { conversationId?: string; visitorId?: string; messages?: Turn[]; lang?: string; page?: string; channel?: string; private?: boolean; save?: boolean }
 
 /** Longest wait for an engine's first words before moving on to the next engine. */
 const FIRST_TEXT_MS = 15_000;
@@ -123,7 +123,7 @@ export async function POST(req: Request) {
   if (personal) kind = 'ministry';
 
   // Conversation record (best effort: the chat works even if the tables are missing)
-  const save = cfg.save_conversations && isAdminDbConfigured() && !personal;
+  const save = cfg.save_conversations && isAdminDbConfigured() && !personal && body.save !== false; // save: false → automatic checks (knowledge:eval)
   let convId = personal ? null : uuid(body.conversationId);
   if (save) {
     try {
@@ -242,7 +242,7 @@ export async function POST(req: Request) {
         send({ t: 's', sources: shown });
         if (cacheKey && !remembered && used !== 'offline' && confidence >= LOW_CONFIDENCE && answer.length > 80 && !req.signal.aborted) rememberAnswer(cacheKey, { text: answer, sources: shown });
       }
-      if (kind === 'ministry' && !personal && !urgent && confidence < LOW_CONFIDENCE && channel !== 'admin-test') await logGap(last.content, reply);
+      if (kind === 'ministry' && !personal && !urgent && confidence < LOW_CONFIDENCE && channel !== 'admin-test' && body.save !== false) await logGap(last.content, reply);
 
       if (save && convId && answer) {
         try {

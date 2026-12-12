@@ -56,10 +56,10 @@ function persist(channel: string, s: Omit<Stored, 'at'>) {
   try { localStorage.setItem(stateKey(channel), JSON.stringify({ ...s, messages: s.messages.slice(-40), at: Date.now() })); } catch { /* full */ }
 }
 
-/* ── Safe mini-Markdown: **bold**, [links](…), lists, headings. No HTML is ever injected. ── */
+/* ── Safe mini-Markdown: **bold**, *italic*, [links](…), lists, headings. No HTML is ever injected. ── */
 function inline(text: string, onLink: () => void, key: string, sources?: Source[]): ReactNode[] {
   const out: ReactNode[] = [];
-  const re = /\*\*([^*]+)\*\*|\[([^\]]{1,200})\]\(([^)\s]{1,500})\)|\s?\[(\d{1,2}(?:\s*,\s*\d{1,2})*)\]/g;
+  const re = /\*\*([^*]+)\*\*|\[([^\]]{1,200})\]\(([^)\s]{1,500})\)|\s?\[(\d{1,2}(?:\s*,\s*\d{1,2})*)\]|\*([^*\s](?:[^*\n]{0,200}[^*\s])?)\*/g;
   let last = 0; let m: RegExpExecArray | null; let i = 0;
   while ((m = re.exec(text))) {
     if (m.index > last) out.push(text.slice(last, m.index));
@@ -70,7 +70,8 @@ function inline(text: string, onLink: () => void, key: string, sources?: Source[
         const src = sources.find(x => x.n === n); const href = src && safeHref(src.url);
         if (href) out.push(<a key={`${key}c${i++}`} href={href} target="_blank" rel="noopener noreferrer" title={`${src.site} · ${src.title}`} aria-label={`${src.site}: ${src.title}`} className="align-super text-[10px] leading-none font-bold text-brand-blue-700 bg-brand-blue-50 rounded px-1 py-0.5 ml-0.5 no-underline hover:bg-brand-blue-100">{n}</a>);
       }
-    } else if (m[1] !== undefined) out.push(<strong key={`${key}b${i++}`} className="font-bold">{m[1]}</strong>);
+    } else if (m[5] !== undefined) out.push(<em key={`${key}i${i++}`}>{m[5]}</em>);
+    else if (m[1] !== undefined) out.push(<strong key={`${key}b${i++}`} className="font-bold">{m[1]}</strong>);
     else {
       const href = safeHref(m[3]);
       const cls = 'font-semibold text-brand-blue-700 underline decoration-brand-blue-700/30 underline-offset-2 hover:decoration-brand-blue-700';

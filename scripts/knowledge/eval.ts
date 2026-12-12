@@ -21,7 +21,7 @@ for (const c of cases) {
   try {
     const res = await fetch(`${url}/api/chat`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(70_000),
-      body: JSON.stringify({ visitorId: 'knowledge-eval', lang: c.lang ?? 'en', page: '/', channel: 'web', messages: [{ role: 'user', content: c.q }] }),
+      body: JSON.stringify({ visitorId: 'knowledge-eval', lang: c.lang ?? 'en', page: '/', channel: 'web', save: false, messages: [{ role: 'user', content: c.q }] }),
     });
     if (!res.ok || !res.body) throw new Error(`HTTP ${res.status} ${(await res.text()).slice(0, 200)}`);
     let buf = ''; const dec = new TextDecoder();

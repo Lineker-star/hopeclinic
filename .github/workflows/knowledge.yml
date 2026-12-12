@@ -31,7 +31,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - run: npm install --no-audit --no-fund
       - run: npx playwright install --with-deps chromium-headless-shell
       - run: npm run knowledge:crawl
       - run: npm run knowledge:ingest -- ${{ inputs.force && '--force' || '' }}
