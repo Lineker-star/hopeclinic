@@ -257,6 +257,12 @@ export function safeHref(href: string): string | null {
   return null;
 }
 
+/** Some engines write HTML links or leave a bare [tel:…] mark: turn them into Markdown, or drop them. */
+export const tidyAnswer = (t: string) => t
+  .replace(/<a\s[^>]*?href=["']([^"'\s]+)["'][^>]*>([^<]{1,200})<\/a>/gi, '[$2]($1)')
+  .replace(/\s?\[tel:[^\]]{1,30}\](?!\()/g, '')
+  .replace(/<\/?(?:b|i|p|strong|em|br|ul|li)\s*\/?>/gi, '');
+
 /** Visitor message limits. */
 export const MAX_MESSAGE_CHARS = 2000;
 export const MAX_TURNS_SENT = 24;

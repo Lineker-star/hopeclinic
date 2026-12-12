@@ -6,7 +6,7 @@ import { isAdminRequest } from '@/lib/admin/crud';
 import { getChatbotConfig, getProviderKey, buildKnowledge, systemPrompt, contextNote, logEngineFailure } from '@/lib/chatbot-server';
 import { streamClaude, streamGemini, streamCompat, OPENROUTER_BASE, ProviderError, isCooling, coolDown, clearCooling, type StreamInput } from '@/lib/chat-providers';
 import { matchFaq, looksUrgent, looksSelfHarm, builtinAnswer, fold, MAX_MESSAGE_CHARS, MAX_TURNS_SENT, type ChatLang, type ChatbotConfig, type ChatProvider } from '@/lib/chatbot';
-import { buildContext, citedNumbers, detectLang, routeQuestion, terms, LOW_CONFIDENCE, type Citation, type Hit } from '@/lib/knowledge';
+import { buildContext, citedNumbers, detectLang, isEvent, routeQuestion, terms, LOW_CONFIDENCE, type Citation, type Hit } from '@/lib/knowledge';
 import { findKnowledge, logGap, readCurated, cachedAnswer, rememberAnswer } from '@/lib/knowledge-server';
 import { DEFAULT_SITE_INFO, type SiteInfo } from '@/lib/site-settings';
 
@@ -76,9 +76,9 @@ function offlineAnswer(question: string, cfg: ChatbotConfig, lang: ChatLang, urg
 
 /** Ministry answer without the AI: the best matching page, quoted briefly, with its link. */
 async function offlineMinistry(hits: Hit[], confidence: number, lang: ChatLang): Promise<string | null> {
-  const hit = hits.find(h => h.doc.lang === lang && h.doc.curated) ?? hits.find(h => h.doc.lang === lang);
+  const hit = (hits[0] && isEvent(hits[0].doc) && hits.find(h => h.doc.lang === lang && isEvent(h.doc))) || (hits.find(h => h.doc.lang === lang && h.doc.curated) ?? hits.find(h => h.doc.lang === lang));
   if (!hit || confidence < LOW_CONFIDENCE) return null;
-  const max = hit.doc.curated ? 900 : 300;
+  const max = hit.doc.curated || isEvent(hit.doc) ? 900 : 300;
   // A hand-checked page is written to be read from its first paragraph
   const text = (hit.doc.curated && (await readCurated()).chunks.find(c => c.doc === hit.doc.id)?.text) || hit.chunk.text;
   const cut = text.length > max ? text.slice(0, max).replace(/[^.!?»”]*$/, '') : text;

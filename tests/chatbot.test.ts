@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeChatbot, DEFAULT_CHATBOT, matchFaq, looksUrgent, safeHref, toPublicChat, fold } from '../src/lib/chatbot.ts';
+import { normalizeChatbot, DEFAULT_CHATBOT, matchFaq, looksUrgent, safeHref, tidyAnswer, toPublicChat, fold } from '../src/lib/chatbot.ts';
 
 test('normalizeChatbot fills defaults and clamps bad values', () => {
   const c = normalizeChatbot({ model: 'gpt-4', effort: 'max', daily_limit: 1, retention_days: 99999, name: '   ', faq: [{ q: 'Hours?', a: '24/7' }, { q: '', a: 'x' }, 'junk'] });
@@ -38,6 +38,12 @@ test('looksUrgent spots red-flag symptoms in English and French', () => {
   assert.equal(looksUrgent('I have chest pain and can’t breathe'), true);
   assert.equal(looksUrgent('Mon bébé a des convulsions'), true);
   assert.equal(looksUrgent('What time do you open?'), false);
+});
+
+test('tidyAnswer turns HTML links into Markdown and drops bare phone marks', () => {
+  assert.equal(tidyAnswer('Appelez le <a href="tel:+237650441422">+237 650 441 422</a>.'), 'Appelez le [+237 650 441 422](tel:+237650441422).');
+  assert.equal(tidyAnswer('Call **650** [tel:+237650441422]. [Call](tel:+237650441422)'), 'Call **650**. [Call](tel:+237650441422)');
+  assert.equal(tidyAnswer('a < b, 3 > 2'), 'a < b, 3 > 2');
 });
 
 test('safeHref only allows site links, phone numbers and trusted sites', () => {

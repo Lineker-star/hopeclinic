@@ -50,6 +50,15 @@ test('search finds the right curated page in each language', () => {
   assert.match(top('Que fait MADES ?', 'fr').title, /MADES/);
 });
 
+test('questions about upcoming events reach the events page, even without vectors', () => {
+  const ev = (lang: 'en' | 'fr', title: string, text: string) => ({ doc: { ...index.docs[0], id: `ev-${lang}`, source: 'cmfi', url: 'https://cmfinternational.org/events', title, lang, tags: ['event'], curated: undefined } as KDoc, chunk: { id: `ev-${lang}-0`, doc: `ev-${lang}`, heading: title, text } });
+  const add = [ev('en', 'CMFI Events', '43rd Prayer Siege. Starts: 15 December 2026.'), ev('fr', 'Événements CMCI', '43e siège de prière. Début : 15 décembre 2026.')];
+  const E = buildSearcher({ ...index, docs: [...index.docs, ...add.map(a => a.doc)], chunks: [...index.chunks, ...add.map(a => a.chunk)] });
+  assert.equal(search(E, 'Quels sont les prochains événements de la CMCI ?', { lang: 'fr' }).hits[0].doc.id, 'ev-fr');
+  assert.equal(search(E, 'What upcoming CMFI events are there?', { lang: 'en' }).hits[0].doc.id, 'ev-en');
+  assert.match(search(E, 'What is CMFI?', { lang: 'en' }).hits[0].doc.title, /^What is CMFI/);
+});
+
 test('search filters by source, prefers the visitor’s language and skips deleted pages', () => {
   assert.ok(search(S, 'founder vision mission', { source: 'ztf_foundation' }).hits.every(h => h.doc.source === 'ztf_foundation'));
   assert.equal(top('La prière', 'fr').lang, 'fr');

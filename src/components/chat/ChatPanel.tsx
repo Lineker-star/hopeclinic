@@ -2,7 +2,7 @@
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { Bot, Send, Square, RotateCcw, X, ThumbsUp, ThumbsDown, Phone, Sparkles, ShieldCheck, HandHeart, BookOpen, MessageCircle, Lock } from 'lucide-react';
-import { safeHref, MAX_MESSAGE_CHARS, type ChatLang, type PublicChatConfig } from '@/lib/chatbot';
+import { safeHref, tidyAnswer, MAX_MESSAGE_CHARS, type ChatLang, type PublicChatConfig } from '@/lib/chatbot';
 
 export type Source = { n: number; title: string; url: string; site: string };
 export type ChatMsg = { role: 'user' | 'assistant'; content: string; sources?: Source[] };
@@ -86,7 +86,7 @@ function inline(text: string, onLink: () => void, key: string, sources?: Source[
 }
 
 function Markdown({ text, onLink, sources }: { text: string; onLink: () => void; sources?: Source[] }) {
-  const lines = text.replace(/\r/g, '').split('\n');
+  const lines = tidyAnswer(text).replace(/\r/g, '').split('\n');
   const blocks: ReactNode[] = [];
   let list: { ordered: boolean; items: string[] } | null = null;
   const flush = () => {

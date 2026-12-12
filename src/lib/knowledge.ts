@@ -185,6 +185,8 @@ export function buildSearcher(full: KIndex): Searcher {
 export interface Hit { chunk: KChunk; doc: KDoc; score: number; cosine: number | null }
 export interface SearchOptions { k?: number; lang?: KLang | null; source?: KSource; queryVector?: number[] | null }
 /** confidence: share of the question's meaningful words (weighted by rarity) covered by the best pieces, or the vector match. */
+const ASKS_EVENTS = /\b(events?|upcoming|evenements?|agenda|calendrier|calendar|prochains? (programmes?|rassemblements?|sieges?))\b/;
+export const isEvent = (d: KDoc) => d.tags[0] === 'event';
 export function search(s: Searcher, query: string, opt: SearchOptions = {}): { hits: Hit[]; confidence: number } {
   const k = opt.k ?? 7; const N = s.index.chunks.length;
   const q = [...new Set(terms(query))].slice(0, 40);
@@ -216,7 +218,8 @@ export function search(s: Searcher, query: string, opt: SearchOptions = {}): { h
   fuse(rows.filter(r => r.cosine !== null).sort((a, b) => b.cosine! - a.cosine!), 1.2);
 
   // Rerank: coverage of the question, the visitor's language, hand-checked pages first
-  const ranked = rows.filter(r => score.has(r.i)).map(r => ({ ...r, score: score.get(r.i)! * (1 + 0.8 * r.cover) * (opt.lang && r.doc.lang === opt.lang ? 1.4 : 1) * (r.doc.curated ? 1.25 : 1) }))
+  const events = ASKS_EVENTS.test(foldText(query)); // "what is coming up" is answered by the events page, not by a general one
+  const ranked = rows.filter(r => score.has(r.i)).map(r => ({ ...r, score: score.get(r.i)! * (1 + 0.8 * r.cover) * (opt.lang && r.doc.lang === opt.lang ? 1.4 : 1) * (r.doc.curated ? 1.25 : 1) * (events && isEvent(r.doc) ? 3 : 1) }))
     .sort((a, b) => b.score - a.score);
   const perDoc = new Map<string, number>(); const picked: typeof ranked = [];
   for (const r of ranked) {
