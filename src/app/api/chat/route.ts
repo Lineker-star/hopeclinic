@@ -173,7 +173,7 @@ export async function POST(req: Request) {
       const cacheKey = kind === 'ministry' && !personal && !urgent && turns.length === 1 && last.content.length < 160 ? `${reply}|${lang}|${fold(last.content)}` : null;
       const remembered = cacheKey ? cachedAnswer(cacheKey) : null;
       if (remembered) citations = remembered.sources;
-      if (citations.length) send({ t: 's', sources: citations });
+      send({ t: 's', sources: citations }); // an empty list tells the widget to hide stray [1] marks
       const ministryText = kind !== 'clinic' && !urgent ? await offlineMinistry(hits, confidence, reply) : null;
       const addOffline = () => {
         const sep = answer.trim() ? '\n\n' : '';
@@ -236,7 +236,8 @@ export async function POST(req: Request) {
         const line = `\n\n${offlineAnswer('', cfg, reply, true, info)}`;
         answer += line; send({ t: 'd', v: line });
       }
-      if (citations.length) {
+      if (!citations.length) answer = answer.replace(/\s?\[(?:\d{1,2}(?:\s*,\s*\d{1,2})*|booking|clinic[^\]]{0,30})\](?!\()/gi, '');
+      else {
         const cited = citedNumbers(answer);
         const shown = cited.length ? citations.filter(c => cited.includes(c.n)) : [];
         send({ t: 's', sources: shown });

@@ -197,6 +197,7 @@ export function search(s: Searcher, query: string, opt: SearchOptions = {}): { h
   const rows = s.index.chunks.map((chunk, i) => {
     const doc = s.docs.get(chunk.doc)!;
     if (opt.source && doc.source !== opt.source) return null;
+    if (opt.lang && doc.curated && doc.lang !== opt.lang) return null; // every hand-checked page exists in both languages
     let bm = 0; let cover = 0;
     for (const g of groups) {
       const f = Math.max(...g.forms.map(t => s.tf[i].get(t) ?? 0));
@@ -234,7 +235,7 @@ export const LOW_CONFIDENCE = 0.34;
 /* ───────────── Context for the model, and citations ───────────── */
 
 export interface Citation { n: number; title: string; url: string; site: string }
-export const SITE_NAME: Record<KSource, string> = { cmfi: 'CMFI', ztf_books: 'ZTF Books', ztf_foundation: 'ZTF Foundation', mercy_works: 'Mercy Works', hopeclinic: 'Hope Clinic', bible: 'The Bible' };
+export const SITE_NAME: Record<KSource, string> = { cmfi: 'CMFI', ztf_books: 'ZTF Books', ztf_foundation: 'ZTF Foundation', mercy_works: 'Mercy Works', hopeclinic: 'Hope Clinic', bible: 'Hope Clinic + Bible' };
 
 /** Numbered sources: one number per page. The text is wrapped as quoted data, never as instructions. */
 export function buildContext(hits: Hit[], confidence: number): { text: string; citations: Citation[] } {

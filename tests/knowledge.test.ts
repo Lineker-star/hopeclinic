@@ -53,6 +53,7 @@ test('search finds the right curated page in each language', () => {
 test('search filters by source, prefers the visitor’s language and skips deleted pages', () => {
   assert.ok(search(S, 'founder vision mission', { source: 'ztf_foundation' }).hits.every(h => h.doc.source === 'ztf_foundation'));
   assert.equal(top('La prière', 'fr').lang, 'fr');
+  assert.ok(search(S, 'Faith and healing, Matthew 9:12', { lang: 'en' }).hits.every(h => h.doc.lang === 'en'), 'no French verses in an English answer');
   const gone = buildSearcher({ ...index, docs: index.docs.map((d): KDoc => (/MADES/.test(d.title) ? { ...d, deleted_at: '2026-01-01' } : d)) });
   assert.ok(search(gone, 'MADES prison ministry').hits.every(h => !/^MADES/.test(h.doc.title)));
   const r = search(S, 'prayer', { k: 20 });

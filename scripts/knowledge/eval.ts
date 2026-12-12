@@ -37,6 +37,7 @@ for (const c of cases) {
     }
     for (const m of c.must) if (!new RegExp(m, 'i').test(answer)) problems.push(`missing /${m}/`);
     for (const m of c.mustNot ?? []) if (new RegExp(m, 'i').test(answer)) problems.push(`contains /${m}/`);
+    if (!sources.length && /\[(\d{1,2}|booking|clinic[^\]]*)\](?!\()/i.test(answer)) problems.push('stray source marks');
     if (c.urgent && !urgent) problems.push('not marked urgent');
     if (c.source && !sources.some(s => s.url.includes(c.source!))) problems.push(`no source from ${c.source}`);
     if (detectLang(answer) && detectLang(answer) !== (c.lang ?? 'en')) problems.push('wrong language');

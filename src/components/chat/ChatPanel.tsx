@@ -59,7 +59,7 @@ function persist(channel: string, s: Omit<Stored, 'at'>) {
 /* ── Safe mini-Markdown: **bold**, *italic*, [links](…), lists, headings. No HTML is ever injected. ── */
 function inline(text: string, onLink: () => void, key: string, sources?: Source[]): ReactNode[] {
   const out: ReactNode[] = [];
-  const re = /\*\*([^*]+)\*\*|\[([^\]]{1,200})\]\(([^)\s]{1,500})\)|\s?\[(\d{1,2}(?:\s*,\s*\d{1,2})*)\]|\*([^*\s](?:[^*\n]{0,200}[^*\s])?)\*/g;
+  const re = /\*\*([^*]+)\*\*|\[([^\]]{1,200})\]\(([^)\s]{1,500})\)|\s?\[(\d{1,2}(?:\s*,\s*\d{1,2})*)\]|\*([^*\s](?:[^*\n]{0,600}[^*\s])?)\*/g;
   let last = 0; let m: RegExpExecArray | null; let i = 0;
   while ((m = re.exec(text))) {
     if (m.index > last) out.push(text.slice(last, m.index));
@@ -110,6 +110,8 @@ function Markdown({ text, onLink, sources }: { text: string; onLink: () => void;
     }
     flush();
     if (!line.trim()) return;
+    const quote = /^\s*>\s?(.*)$/.exec(line);
+    if (quote) { if (quote[1].trim()) blocks.push(<p key={`q${n}`} className="border-l-2 border-brand-yellow-400 pl-3">{inline(quote[1], onLink, `q${n}`, sources)}</p>); return; }
     const h = /^#{1,4}\s+(.*)$/.exec(line);
     if (h) { blocks.push(<p key={`h${n}`} className="font-bold text-brand-ink">{inline(h[1], onLink, `h${n}`, sources)}</p>); return; }
     if (/^-{3,}$/.test(line.trim())) { blocks.push(<hr key={`r${n}`} className="border-brand-blue-100" />); return; }

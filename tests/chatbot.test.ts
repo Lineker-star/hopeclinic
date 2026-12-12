@@ -43,6 +43,8 @@ test('looksUrgent spots red-flag symptoms in English and French', () => {
 test('safeHref only allows site links, phone numbers and trusted sites', () => {
   assert.equal(safeHref('/booking?department=pediatrics&reason=fever'), '/booking?department=pediatrics&reason=fever');
   assert.equal(safeHref('/fr/doctors'), '/fr/doctors');
+  for (const ok of ['/', '/fr', '/en/', '/blog/malaria-101', '/fr/doctors/12-ab', '/#get-the-app', '/api/app/android', '/fr/my-appointments']) assert.equal(safeHref(ok), ok);
+  for (const invented of ['/fr/maternite', '/services/emergency', '/frbooking', '/admin-hck-2025']) assert.equal(safeHref(invented), null);
   assert.equal(safeHref('tel:+237 6 99 00 00 00'), 'tel:+237699000000');
   assert.equal(safeHref('https://wa.me/237699000000'), 'https://wa.me/237699000000');
   assert.equal(safeHref('javascript:alert(1)'), null);

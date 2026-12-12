@@ -246,9 +246,12 @@ export function looksUrgent(text: string): boolean {
 }
 
 /** Links the assistant may produce: site paths, phone, WhatsApp, Google Maps and the ministry's own sites. Anything else is dropped. */
+/** Pages that exist: an assistant sometimes invents a path, which would lead visitors to an error page. */
+const SITE_PAGE = /^\/(?:api\/app\/android|(?:(?:en|fr)(?=[/?#]|$)\/?)?(?:(?:about|app|auth\/(?:login|register)|blog(?:\/[\w-]+)?|booking|contact|dashboard|doctors(?:\/[\w-]+)?|feedback|gallery|hope-clinics-network|more|my-appointments|privacy|services|staff)\/?)?)(?:[?#]|$)/;
+
 export function safeHref(href: string): string | null {
   const h = href.trim();
-  if (/^\/(?!\/)[\w\-./?=&%#:+,~]*$/.test(h)) return h;
+  if (/^\/(?!\/)[\w\-./?=&%#:+,~]*$/.test(h)) return SITE_PAGE.test(h) ? h : null;
   if (/^tel:\+?[\d\s()-]{6,20}$/.test(h)) return h.replace(/\s/g, '');
   if (/^https:\/\/(wa\.me|api\.whatsapp\.com|www\.google\.com\/maps|maps\.google\.com|hopeclinic\.koume\.org|(?:www\.)?cmfinternational\.org|(?:www\.)?ztffoundation\.org|(?:www\.)?mercyworks\.site|web\.ztfbooks\.com|www\.bible\.com)(\/|$)/.test(h)) return h;
   return null;
