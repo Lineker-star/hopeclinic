@@ -11,11 +11,12 @@ type SettingsMap = Partial<Record<PublicSettingKey, unknown>>;
 // One shared request per page load, however many components ask.
 let cache: Promise<SettingsMap> | null = null;
 const listeners = new Set<(m: SettingsMap) => void>();
-const ALL_KEYS = 'site_info,campaign_popup,home_hero,home_hero_images,home_stats,home_about_page,payments,android_app';
+const ALL_KEYS = 'site_info,campaign_popup,home_page,home_hero,home_hero_images,home_stats,home_about_page,payments,android_app';
 
 function load(force = false): Promise<SettingsMap> {
   if (!cache || force) {
-    cache = fetch(`/api/settings?keys=${ALL_KEYS}`, { cache: 'no-store' })
+    // After a change, skip the copy kept for a few seconds by the CDN
+    cache = fetch(`/api/settings?keys=${ALL_KEYS}${force ? `&v=${Math.floor(Date.now() / 3000)}` : ''}`, { cache: 'no-store' })
       .then(r => (r.ok ? r.json() : {}))
       .catch(() => ({}));
     cache.then(m => listeners.forEach(l => l(m)));

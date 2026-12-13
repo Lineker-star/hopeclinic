@@ -6,12 +6,15 @@ import Image from '@/components/ui/SafeImage';
 import { useCampaign } from '@/hooks/useSiteSettings';
 import { campaignStatus } from '@/lib/site-settings';
 import { viewportOnce } from '@/lib/animations';
+import { useHome, useSection } from '@/components/home/HomeContent';
 
 /** Inline homepage section mirroring the campaign pop-up (managed in the CMS). */
 export default function CampaignSpotlight() {
   const { campaign: c } = useCampaign();
+  const sec = useSection('campaign');
+  const { editing } = useHome();
   const status = campaignStatus(c);
-  if (!status.live) return null;
+  if (!status.live) return editing ? <p className="bg-brand-blue-50 text-brand-body text-center text-sm py-6 px-4">Health campaign: hidden for visitors now, because no campaign is running. Change its dates in Website Content → Main Campaign.</p> : null;
 
   const fmt = (s: string) => new Date(`${s}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -35,7 +38,7 @@ export default function CampaignSpotlight() {
           <h2 className="mt-3 text-3xl sm:text-4xl lg:text-5xl font-black uppercase leading-none">
             {c.title} <span className="text-brand-yellow-300">{c.title_accent}</span>
           </h2>
-          <p className="mt-2 text-brand-blue-50 font-semibold">Thème : <span className="text-brand-rose-100">{c.theme}</span> <span className="text-brand-blue-50 italic">— {c.theme_translation}</span></p>
+          <p className="mt-2 text-brand-blue-50 font-semibold">{sec.t('theme_label')} <span className="text-brand-rose-100">{c.theme}</span> <span className="text-brand-blue-50 italic">— {c.theme_translation}</span></p>
 
           <div className="mt-5 flex flex-wrap gap-3 text-sm">
             <span className="inline-flex items-center gap-2 rounded-xl bg-brand-blue-700 border border-white/15 px-3 py-2">
@@ -62,7 +65,7 @@ export default function CampaignSpotlight() {
             </Link>
             <button type="button" onClick={() => window.dispatchEvent(new Event('hc:open-campaign'))}
               className="inline-flex items-center gap-2 rounded-xl border border-white/30 px-5 py-3 font-semibold hover:bg-white/10 transition-colors">
-              View flyer & details
+              {sec.t('details_label')}
             </button>
           </div>
         </motion.div>

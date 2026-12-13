@@ -1,4 +1,5 @@
 'use client';
+import { shrinkImage } from '@/lib/upload-image';
 import { BRAND } from '@/lib/brand';
 import { useEffect, useState, useCallback } from 'react';
 import { Plus, Edit3, Trash2, ToggleLeft, ToggleRight, X, Save, RefreshCw, CheckCircle, Upload, AlertCircle } from 'lucide-react';
@@ -22,7 +23,7 @@ function Modal({ dept, onClose, onSave }: {
 
   const uploadImg = async (file: File) => {
     setUploading(true);
-    const fd = new FormData(); fd.append('file', file); fd.append('folder', 'departments');
+    const fd = new FormData(); fd.append('file', await shrinkImage(file)); fd.append('folder', 'departments');
     try {
       const r = await fetch('/api/admin/upload', { method: 'POST', body: fd });
       if (r.ok) { const { url } = await r.json() as { url: string }; if (url) set('image_url', url); }

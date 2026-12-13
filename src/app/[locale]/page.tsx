@@ -1,32 +1,29 @@
-import HeroSection from '@/components/home/HeroSection';
-import CampaignSpotlight from '@/components/campaign/CampaignSpotlight';
-import StatsSection from '@/components/home/StatsSection';
-import WelcomeSection from '@/components/home/WelcomeSection';
-import DepartmentsGrid from '@/components/home/DepartmentsGrid';
-import WorkingHours from '@/components/home/WorkingHours';
-import FeaturedDoctors from '@/components/home/FeaturedDoctors';
-import EmergencyBanner from '@/components/home/EmergencyBanner';
-import BlogPreview from '@/components/home/BlogPreview';
-import TestimonialsSection from '@/components/home/TestimonialsSection';
-import MercyWorksSection from '@/components/home/MercyWorksSection';
-import CTABooking from '@/components/home/CTABooking';
-import PartnersSection from '@/components/home/PartnersSection';
+import QRCode from 'qrcode';
 import AppHome from '@/components/app/AppHome';
-import AppPromoSection from '@/components/home/AppPromoSection';
+import HomeSections from '@/components/home/HomeSections';
+import { BRAND } from '@/lib/brand';
+import { resolveHome } from '@/lib/home-content';
 import type { Metadata } from 'next';
-import { getCampaignServer } from '@/lib/server-content';
+import { getCampaignServer, getHomeServer } from '@/lib/server-content';
 import { campaignStatus } from '@/lib/site-settings';
 
-// Re-check the CMS every 5 minutes (campaign on/off, dates, flyer)
+// Re-check the CMS every 5 minutes (campaign dates…); publishing the homepage refreshes it at once
 export const revalidate = 300;
 
-const DEFAULT_TITLE = 'Hope Clinic Koumé — Healthcare for Everyone | CMFI Mercy Works';
-const DEFAULT_DESCRIPTION = 'Quality medical care in Bertoua, Cameroon. Emergency: +237 650 441 422. Hope Clinic Koumé — Healing Body, Mind & Spirit.';
+const SITE = process.env.NEXT_PUBLIC_APP_URL || 'https://hopeclinic.koume.org';
 
 /** While a campaign is live, shared links to the homepage show its flyer and dates. */
-export async function generateMetadata(): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const c = await getCampaignServer();
-  if (!campaignStatus(c).live) return { title: { absolute: DEFAULT_TITLE }, description: DEFAULT_DESCRIPTION };
+  if (!campaignStatus(c).live) {
+    const seo = resolveHome(await getHomeServer()).sections.seo;
+    const own = (await params).locale === 'fr' ? seo.fr : undefined;
+    const title = own?.title || String(seo.title); const description = own?.description || String(seo.description); const image = String(seo.image);
+    return {
+      title: { absolute: title }, description,
+      ...(image ? { openGraph: { type: 'website' as const, title, description, images: [{ url: image }] }, twitter: { card: 'summary_large_image' as const, title, description, images: [image] } } : {}),
+    };
+  }
   const title = `${c.title} ${c.title_accent} — ${c.subtitle.split('·').pop()?.trim() ?? ''} | Hope Clinic Koumé`;
   const description = `${c.theme_translation || c.theme}. ${c.services.length} specialties, ${c.highlight} ${c.highlight_accent}, health check-ups at ${c.location}. Book online or call ${c.phones[0] ?? ''}.`;
   // Social networks preview JPEG more reliably than WebP
@@ -41,26 +38,12 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
+  const qr = await QRCode.toString(`${SITE}${locale === 'fr' ? '/fr' : ''}/app?source=qr`, { type: 'svg', margin: 1, color: { dark: BRAND.ink, light: BRAND.white } });
   return (
     <>
       {/* Installed app: native-style home screen instead of the website homepage */}
-      <div className="app-only"><AppHome /></div>
-      <div className="web-only">
-      <HeroSection />
-      <AppPromoSection locale={locale} />
-      <CampaignSpotlight />
-      <StatsSection />
-      <WelcomeSection />
-      <DepartmentsGrid />
-      <WorkingHours />
-      <FeaturedDoctors />
-      <EmergencyBanner />
-      <BlogPreview />
-      <TestimonialsSection />
-      <MercyWorksSection />
-      <PartnersSection />
-      <CTABooking />
-      </div>
+      <div className="app-only" data-home="app_home"><AppHome /></div>
+      <div className="web-only"><HomeSections qr={qr} /></div>
     </>
   );
 }

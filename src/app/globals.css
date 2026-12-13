@@ -296,3 +296,10 @@ html[data-app="1"] .chat-fab > button { height: 52px; padding-left: 14px; paddin
 html[data-app="1"] .chat-fab-label { display: none !important; }
 @media (min-width: 1024px) { html[data-app="1"] .chat-fab { bottom: 24px; } }
 @media print { .chat-fab { display: none !important; } }
+
+/* Homepage editor (Admin → Homepage): the page inside the preview frame */
+html[data-edit="1"], html[data-edit="1"] * { cursor: pointer !important; }
+html[data-edit="1"] [data-home] { position: relative; scroll-margin-top: 124px; }
+html[data-edit="1"] [data-home]:is(:hover, [data-home-active])::after { content: ""; position: absolute; inset: 0; z-index: 60; pointer-events: none; border: 3px dashed #1769E0; }
+html[data-edit="1"] [data-home][data-home-active]::after { border-style: solid; border-color: #FFC400; }
+html[data-edit="1"] [data-home="header"]::after { position: fixed !important; inset: 0 0 auto !important; height: 112px; }

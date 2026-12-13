@@ -2,18 +2,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { fadeInUp, staggerContainer, viewportOnce } from '@/lib/animations';
-import { useSettingsMap } from '@/hooks/useSiteSettings';
+import { parseFigure } from '@/lib/home-content';
+import { useSection } from './HomeContent';
 
-const DEFAULT_STATS = [
-  { value: 68791,  suffix: '',   label: 'Patients Treated (10 yrs)' },
-  { value: 1135,   suffix: '+',  label: 'Surgeries Performed'       },
-  { value: 1576,   suffix: '+',  label: 'Births / Deliveries'       },
-  { value: 87,     suffix: '',   label: 'Dedicated Staff'           },
-  { value: 15,     suffix: '',   label: 'Hope Clinics Worldwide'    },
-  { value: 23,     suffix: '',   label: 'Health Campaigns'          },
-];
-
-function Counter({ target, suffix }: { target: number; suffix: string }) {
+function Counter({ target, before, suffix }: { target: number; before: string; suffix: string }) {
   const [count, setCount]   = useState(0);
   const [started, setStarted] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
@@ -39,23 +31,12 @@ function Counter({ target, suffix }: { target: number; suffix: string }) {
     return () => clearInterval(t);
   }, [started, target]);
 
-  return <span ref={ref}>{count.toLocaleString()}{suffix}</span>;
+  return <span ref={ref}>{before}{count.toLocaleString()}{suffix}</span>;
 }
 
 export default function StatsSection() {
-  const [stats, setStats] = useState(DEFAULT_STATS);
-
-  const { map } = useSettingsMap();
-  useEffect(() => {
-    const raw = map.home_stats;
-    if (Array.isArray(raw) && raw.length > 0) {
-      setStats((raw as Array<{ value: string; label: string }>).map(st => ({
-        value: parseInt(String(st.value).replace(/[^0-9]/g, ''), 10) || 0,
-        suffix: String(st.value).replace(/[0-9,.\s]/g, '').trim(),
-        label: st.label,
-      })));
-    }
-  }, [map]);
+  const sec = useSection('stats');
+  const stats = sec.list('items').filter(x => x.has('value') || x.has('label'));
   return (
     <section className="brand-band text-white py-14">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -65,9 +46,9 @@ export default function StatsSection() {
           viewport={viewportOnce}
           transition={{ duration: 0.5 }}
           className="text-center mb-8">
-          <p className="brand-kicker">10 Years of Excellence</p>
+          {sec.has('kicker') && <p className="brand-kicker">{sec.t('kicker')}</p>}
           <h2 className="text-2xl sm:text-3xl font-bold text-white mt-3" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
-            Our Impact in Numbers
+            {sec.t('title')}
           </h2>
         </motion.div>
 
@@ -76,17 +57,20 @@ export default function StatsSection() {
           initial="initial"
           whileInView="animate"
           viewport={viewportOnce}
-          className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-6 text-center">
-          {stats.map(({ value, suffix, label }) => (
-            <motion.div key={label} variants={fadeInUp} className="group">
+          className="flex flex-wrap justify-center gap-y-6 text-center *:w-1/2 sm:*:w-1/3 lg:*:w-1/6 *:px-3">
+          {stats.map((x, i) => {
+            const f = parseFigure(x.s('value'));
+            return (
+            <motion.div key={i} variants={fadeInUp} className="group">
               <div className="text-3xl sm:text-4xl font-bold text-white mb-1 group-hover:text-brand-yellow-300 transition-colors"
                 style={{ fontFamily: 'Cormorant Garamond, serif' }}>
-                <Counter target={value} suffix={suffix} />
+                {f ? <Counter target={f.n} before={f.before} suffix={f.after} /> : x.s('value')}
               </div>
-              <p className="text-brand-blue-50 text-xs font-medium leading-tight">{label}</p>
+              <p className="text-brand-blue-50 text-xs font-medium leading-tight">{x.t('label')}</p>
               <div className="w-8 h-1 rounded-full bg-brand-yellow-400 mx-auto mt-2" />
             </motion.div>
-          ))}
+            );
+          })}
         </motion.div>
       </div>
     </section>

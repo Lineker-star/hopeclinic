@@ -1,4 +1,5 @@
 'use client';
+import { shrinkImage } from '@/lib/upload-image';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import Image from '@/components/ui/SafeImage';
 import { Plus, Trash2, Eye, EyeOff, Upload, X, RefreshCw, CheckCircle, ImageIcon, AlertCircle } from 'lucide-react';
@@ -50,7 +51,7 @@ export default function GalleryManager() {
     setUploading(true);
     let uploaded = 0;
     for (const file of Array.from(files)) {
-      const fd = new FormData(); fd.append('file', file); fd.append('folder', 'gallery');
+      const fd = new FormData(); fd.append('file', await shrinkImage(file)); fd.append('folder', 'gallery');
       try {
         const r = await fetch('/api/admin/upload', { method: 'POST', body: fd });
         if (r.ok) {

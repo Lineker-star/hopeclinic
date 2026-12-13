@@ -1,77 +1,36 @@
 'use client';
-import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, Phone } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { useSettingsMap } from '@/hooks/useSiteSettings';
+import { useSiteInfo } from '@/hooks/useSiteSettings';
+import { telHref } from '@/lib/site-settings';
+import { useSection, Buttons } from './HomeContent';
 import { HeroAppButtons } from '@/components/app/InstallAppButton';
 
 
-const DEFAULT_IMAGES = [
-  '/images/site/hero-surgery.webp',
-  '/images/site/hero-neonatal.webp',
-  '/images/site/hero-ward-round.webp',
-  '/images/site/hero-laboratory.webp',
-  '/images/site/hero-dental.webp',
-];
-
-interface HeroState {
-  badge:    string;
-  title:    string;
-  subtitle: string;
-  cta1:     string;
-  cta2:     string;
-}
-
-const DEFAULT_HERO: HeroState = {
-  badge:    'CMFI Mercy Works — Hope Clinic Koumé',
-  title:    'Quality Medical Care at Our Modern Clinic',
-  subtitle: 'With our modern facilities and skilled medical staff, we provide quality care in a comfortable and healing environment.',
-  cta1: 'Book Appointment',
-  cta2: 'View Our Services',
-};
-
-function applyImages(raw: unknown): string[] | null {
-  if (!Array.isArray(raw)) return null;
-  const active = (raw as Array<{ url: string; is_active: boolean; order_index: number }>)
-    .filter(x => x.is_active)
-    .sort((a, b) => a.order_index - b.order_index)
-    .map(x => x.url)
-    .filter(Boolean);
-  return active.length > 0 ? active : null;
-}
-
+/** First screen. Texts, photos and buttons: Admin → Homepage → Welcome banner. */
 export default function HeroSection() {
+  const hero = useSection('hero');
+  const info = useSiteInfo();
   const [current, setCurrent] = useState(0);
-  const [images,  setImages]  = useState<string[]>(DEFAULT_IMAGES);
-  const [hero,    setHero]    = useState<HeroState>(DEFAULT_HERO);
-
-  const { map } = useSettingsMap();
-  useEffect(() => {
-    const v = map.home_hero as Partial<HeroState> | undefined;
-    if (v && typeof v === 'object') {
-      setHero(prev => ({
-        badge: v.badge || prev.badge, title: v.title || prev.title, subtitle: v.subtitle || prev.subtitle,
-        cta1: v.cta1 || prev.cta1, cta2: v.cta2 || prev.cta2,
-      }));
-    }
-    const imgs = applyImages(map.home_hero_images);
-    if (imgs) { setImages(imgs); setCurrent(0); }
-  }, [map]);
+  const images = useMemo(() => hero.list('images').filter(x => x.on('on') && x.has('url')), [hero]);
+  const active = current < images.length ? current : 0;
+  const ms = Math.max(2, hero.n('seconds')) * 1000;
 
   useEffect(() => {
-    const t = setInterval(() => setCurrent((c) => (c + 1) % images.length), 5500);
+    if (images.length < 2) return;
+    const t = setInterval(() => setCurrent((c) => (c + 1) % images.length), ms);
     return () => clearInterval(t);
-  }, [images.length]);
+  }, [images.length, ms]);
 
   return (
     <section className="relative h-screen min-h-[600px] flex items-center justify-center overflow-hidden">
       {/* Background slideshow */}
       {images.map((img, i) => (
-        <div key={img} className="absolute inset-0 transition-opacity duration-[1500ms]"
-          style={{ opacity: i === current ? 1 : 0 }}>
+        <div key={`${img.s('url')}-${i}`} className="absolute inset-0 transition-opacity duration-[1500ms]"
+          style={{ opacity: i === active ? 1 : 0 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={img} alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover"
+          <img src={img.s('url')} style={{ objectPosition: img.s('focus') }} alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover"
             loading={i === 0 ? 'eager' : 'lazy'} fetchPriority={i === 0 ? 'high' : 'low'} />
         </div>
       ))}
@@ -83,14 +42,14 @@ export default function HeroSection() {
 
       {/* Content */}
       <div className="relative z-10 text-center text-white px-4 sm:px-6 max-w-5xl mx-auto">
-        <motion.div
+        {hero.has('badge') && <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
           className="inline-flex items-center gap-2 bg-white text-brand-ink shadow-lg rounded-full px-4 py-1.5 text-sm font-bold mb-6">
           <span className="w-2 h-2 rounded-full bg-brand-yellow-500 animate-pulse inline-block" />
-          {hero.badge}
-        </motion.div>
+          {hero.t('badge')}
+        </motion.div>}
 
         <motion.h1
           initial={{ opacity: 0, y: 30 }}
@@ -98,7 +57,7 @@ export default function HeroSection() {
           transition={{ duration: 0.7, delay: 0.1 }}
           className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold mb-4 leading-tight"
           style={{ fontFamily: 'Cormorant Garamond, serif' }}>
-          {hero.title}
+          {hero.t('title')}
         </motion.h1>
 
         <motion.p
@@ -106,50 +65,42 @@ export default function HeroSection() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, delay: 0.2 }}
           className="text-base sm:text-lg md:text-xl text-brand-blue-50 mb-8 max-w-2xl mx-auto">
-          {hero.subtitle}
+          {hero.t('subtitle')}
         </motion.p>
 
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.3 }}
-          className="flex flex-col sm:flex-row gap-4 justify-center">
-          <Link href="/booking"
-            className="bg-brand-yellow-400 text-brand-ink px-8 py-3.5 rounded-xl font-bold text-base hover:bg-brand-yellow-500 transition-all shadow-lg hover:scale-105 inline-flex items-center justify-center gap-2">
-            {hero.cta1}
-          </Link>
-          <Link href="/services"
-            className="bg-white text-brand-blue-700 shadow-lg px-8 py-3.5 rounded-xl font-semibold text-base hover:bg-brand-blue-50 hover:scale-105 transition-all inline-flex items-center justify-center gap-2">
-            {hero.cta2}
-          </Link>
+          transition={{ duration: 0.7, delay: 0.3 }}>
+          <Buttons sec={hero} on="dark" className="justify-center" size="w-full sm:w-auto px-8 py-3.5 rounded-xl text-base hover:scale-105" />
         </motion.div>
 
         {/* Get the app: Android download + install, right in the first screen */}
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.45 }}>
+        {hero.on('show_app') && <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.45 }}>
           <HeroAppButtons />
-        </motion.div>
+        </motion.div>}
 
-        <motion.div
+        {hero.on('show_emergency') && <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.6 }}
           className="mt-8">
-          <a href="tel:+237650441422"
+          <a href={telHref(info.emergency_phone)}
             className="inline-flex items-center gap-2 text-brand-blue-50 hover:text-white text-sm transition-colors">
             <span className="flex items-center gap-1.5 bg-brand-red-500 rounded-full px-4 py-1.5 shadow-lg">
               <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
               <Phone className="w-3 h-3 text-white" />
-              <span className="text-white font-bold text-sm">Emergency 24/7: +237 650 441 422</span>
+              <span className="text-white font-bold text-sm">{hero.t('emergency_label')} {info.emergency_phone}</span>
             </span>
           </a>
-        </motion.div>
+        </motion.div>}
       </div>
 
       {/* Slide dots */}
       <div className="absolute bottom-20 left-1/2 -translate-x-1/2 flex z-10">
-        {images.map((_, i) => (
+        {images.length > 1 && images.map((_, i) => (
           <button key={i} onClick={() => setCurrent(i)} aria-label={`Show slide ${i + 1}`}
-            className={`box-content p-2 bg-clip-content h-2 rounded-full transition-all ${i === current ? 'bg-brand-yellow-400 w-6' : 'bg-white/70 w-2'}`} />
+            className={`box-content p-2 bg-clip-content h-2 rounded-full transition-all ${i === active ? 'bg-brand-yellow-400 w-6' : 'bg-white/70 w-2'}`} />
         ))}
       </div>
 

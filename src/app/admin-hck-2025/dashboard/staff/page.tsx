@@ -1,4 +1,5 @@
 'use client';
+import { shrinkImage } from '@/lib/upload-image';
 import { useEffect, useState, useCallback } from 'react';
 import Image from '@/components/ui/SafeImage';
 import {
@@ -36,7 +37,7 @@ function Modal({ member, activeTab, onClose, onSave }: {
 
   const uploadPhoto = async (file: File) => {
     setUploading(true);
-    const fd = new FormData(); fd.append('file', file); fd.append('folder', 'staff');
+    const fd = new FormData(); fd.append('file', await shrinkImage(file)); fd.append('folder', 'staff');
     try {
       const r = await fetch('/api/admin/upload', { method: 'POST', body: fd });
       if (r.ok) { const { url } = await r.json() as { url: string }; if (url) set('image_url', url); }

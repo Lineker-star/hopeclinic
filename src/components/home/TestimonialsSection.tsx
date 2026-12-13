@@ -6,6 +6,7 @@ import { motion } from 'framer-motion';
 import { viewportOnce } from '@/lib/animations';
 import { testimonials as seedTestimonials } from '@/data/testimonials';
 import { useSupabaseData } from '@/hooks/useSupabaseData';
+import { useSection, Heading } from './HomeContent';
 import { initials } from '@/lib/utils';
 
 interface TestimonialRow {
@@ -23,6 +24,7 @@ const seedFallback: TestimonialRow[] = seedTestimonials.map(t => ({
 }));
 
 export default function TestimonialsSection() {
+  const sec = useSection('testimonials');
   const { data: rows } = useSupabaseData<TestimonialRow>('testimonials', {
     filter: { is_active: true },
     orderBy: 'order_index',
@@ -47,15 +49,7 @@ export default function TestimonialsSection() {
   return (
     <section className="py-20 brand-wash">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
-          viewport={viewportOnce} className="text-center mb-12">
-          <span className="brand-eyebrow">Patient Stories</span>
-          <h2 className="text-3xl sm:text-4xl font-bold text-brand-ink mt-2 gold-underline gold-underline-center"
-            style={{ fontFamily: 'Cormorant Garamond, serif' }}>
-            What Our Patients Say
-          </h2>
-        </motion.div>
+        <Heading sec={sec} />
 
         <div className="max-w-3xl mx-auto">
           <motion.div

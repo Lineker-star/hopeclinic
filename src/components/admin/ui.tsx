@@ -2,6 +2,7 @@
 /**
  * Small shared building blocks for the admin CMS pages.
  */
+import { shrinkImage } from '@/lib/upload-image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Upload, Loader2, CheckCircle, AlertTriangle, Plus, X, Save } from 'lucide-react';
 
@@ -106,7 +107,7 @@ export function ImageUpload({ value, onChange, folder = 'general', label = 'Imag
     setBusy(true); setErr('');
     try {
       const fd = new FormData();
-      fd.append('file', file);
+      fd.append('file', await shrinkImage(file));
       fd.append('folder', folder);
       const res = await fetch('/api/admin/upload', { method: 'POST', body: fd });
       const data = await res.json().catch(() => ({}));

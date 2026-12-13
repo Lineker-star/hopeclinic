@@ -18,6 +18,7 @@ import { DEPARTMENTS_FR } from '@/lib/fr-content';
 import { splitPath } from './AppShell';
 import { haptic } from './AppExtras';
 import { createClient } from '@/lib/supabase/client';
+import { useSection, SmartLink } from '@/components/home/HomeContent';
 
 interface Dept { id: string; slug: string; name: string; color: string }
 
@@ -42,6 +43,7 @@ export default function AppHome() {
   const lang = appLang(locale);
   const t = APP[lang];
   const info = useSiteInfo();
+  const home = useSection('app_home'); // Admin → Homepage → App home screen
   const { campaign } = useCampaign();
   const live = campaignStatus(campaign).live;
 
@@ -85,16 +87,16 @@ export default function AppHome() {
   }, [lang]);
 
   const maps = `https://www.google.com/maps/dir/?api=1&destination=${info.map_lat},${info.map_lng}`;
-  const tiles = useMemo(() => [
-    { href: `${lp}/doctors`, label: t.quick.doctors, icon: Stethoscope, tint: 'text-brand-blue-700 bg-brand-blue-50' },
-    { href: `${lp}/services`, label: t.quick.services, icon: Sparkles, tint: 'text-[#7C3AED] bg-[#F1EAFE]' },
-    { href: telHref(info.emergency_phone), label: t.emergency, icon: HeartPulse, tint: 'text-brand-red-500 bg-brand-rose-100', ext: true },
-    { href: waHref(info.whatsapp), label: t.whatsapp, icon: MessageCircle, tint: 'text-[#128C4B] bg-[#E3F9EC]', ext: true },
-    { href: maps, label: t.quick.map, icon: MapPin, tint: 'text-[#B45309] bg-[#FEF3C7]', ext: true },
-    { href: `${lp}/blog`, label: t.tiles.news, icon: Newspaper, tint: 'text-[#0E7490] bg-[#E0F7FA]' },
-    { href: `${lp}/contact`, label: t.quick.contact, icon: Mail, tint: 'text-brand-blue-700 bg-brand-blue-50' },
-    { href: '#assistant', label: lang === 'fr' ? 'Assistant IA' : 'Ask AI', icon: Bot, tint: 'text-white bg-gradient-to-br from-brand-blue-600 to-brand-blue-700', chat: true },
-  ] as { href: string; label: string; icon: typeof Bot; tint: string; ext?: boolean; chat?: boolean }[], [lp, t, info, maps, lang]);
+  const tiles = useMemo(() => ([
+    { id: 'doctors', href: `${lp}/doctors`, label: t.quick.doctors, icon: Stethoscope, tint: 'text-brand-blue-700 bg-brand-blue-50' },
+    { id: 'services', href: `${lp}/services`, label: t.quick.services, icon: Sparkles, tint: 'text-[#7C3AED] bg-[#F1EAFE]' },
+    { id: 'emergency', href: telHref(info.emergency_phone), label: t.emergency, icon: HeartPulse, tint: 'text-brand-red-500 bg-brand-rose-100', ext: true },
+    { id: 'whatsapp', href: waHref(info.whatsapp), label: t.whatsapp, icon: MessageCircle, tint: 'text-[#128C4B] bg-[#E3F9EC]', ext: true },
+    { id: 'map', href: maps, label: t.quick.map, icon: MapPin, tint: 'text-[#B45309] bg-[#FEF3C7]', ext: true },
+    { id: 'news', href: `${lp}/blog`, label: t.tiles.news, icon: Newspaper, tint: 'text-[#0E7490] bg-[#E0F7FA]' },
+    { id: 'contact', href: `${lp}/contact`, label: t.quick.contact, icon: Mail, tint: 'text-brand-blue-700 bg-brand-blue-50' },
+    { id: 'chat', href: '#assistant', label: lang === 'fr' ? 'Assistant IA' : 'Ask AI', icon: Bot, tint: 'text-white bg-gradient-to-br from-brand-blue-600 to-brand-blue-700', chat: true },
+  ] as { id: string; href: string; label: string; icon: typeof Bot; tint: string; ext?: boolean; chat?: boolean }[]).filter(x => home.on(`tile_${x.id}`)), [lp, t, info, maps, lang, home]);
 
   const fmt = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
   const tap = () => haptic();
@@ -107,7 +109,7 @@ export default function AppHome() {
         <div className="relative max-w-3xl mx-auto flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[13px] text-brand-blue-50">{clock ? t.greeting(clock.hour) : t.greeting(10)} 👋</p>
-            <h2 className="text-[22px] font-bold leading-tight" style={{ fontFamily: 'Cormorant Garamond, serif' }}>{t.welcome}</h2>
+            <h2 className="text-[22px] font-bold leading-tight" style={{ fontFamily: 'Cormorant Garamond, serif' }}>{home.has('welcome') ? home.t('welcome') : t.welcome}</h2>
           </div>
           {clock && (
             <span className={`shrink-0 mt-1 inline-flex items-center gap-1.5 text-[11px] font-bold rounded-full px-2.5 py-1 ${clock.open ? 'bg-white text-emerald-800' : 'bg-white text-amber-800'}`}>
@@ -143,6 +145,10 @@ export default function AppHome() {
           </div>
         )}
 
+        {home.has('message') && (
+          <SmartLink href={home.s('message_href')} className="block rounded-2xl bg-brand-yellow-50 border border-brand-yellow-400 px-4 py-3 text-sm font-semibold text-brand-ink whitespace-pre-line">{home.t('message')}</SmartLink>
+        )}
+
         {/* Primary actions */}
         <div className="grid grid-cols-2 gap-3">
           <Link href={`${lp}/booking`} onClick={tap} className="relative overflow-hidden flex items-center gap-3 rounded-2xl p-3.5 bg-gradient-to-br from-brand-yellow-400 to-brand-yellow-500 text-brand-ink shadow-lg shadow-brand-yellow-500/30 active:scale-[.98] transition-transform">
@@ -156,7 +162,7 @@ export default function AppHome() {
         </div>
 
         {/* Health campaign */}
-        {live && (
+        {live && home.on('campaign') && (
           <Link href={`${lp}/booking?campaign=${encodeURIComponent(campaign.campaign_id)}`} onClick={tap}
             className="flex items-center gap-3 rounded-2xl bg-gradient-to-r from-brand-blue-700 to-brand-blue-600 text-white p-2.5 pr-3 shadow-lg active:scale-[.99] transition-transform">
             <span className="relative w-12 h-14 rounded-xl overflow-hidden bg-white/15 shrink-0">
@@ -172,7 +178,7 @@ export default function AppHome() {
         )}
 
         {/* Tiles */}
-        <div className="grid grid-cols-4 gap-2.5">
+        {home.on('tiles') && tiles.length > 0 && <div className="grid grid-cols-4 gap-2.5">
           {tiles.map(q => {
             const inner = (
               <>
@@ -186,10 +192,10 @@ export default function AppHome() {
               ? <a key={q.label} href={q.href} onClick={tap} target={q.href.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer" className={cls}>{inner}</a>
               : <Link key={q.label} href={q.href} onClick={tap} className={cls}>{inner}</Link>;
           })}
-        </div>
+        </div>}
 
         {/* Services: one swipeable row → book straight into that service */}
-        <section>
+        {home.on('services') && <section>
           <div className="flex items-center justify-between mb-2 px-1">
             <h3 className="text-sm font-bold text-brand-ink">{t.departments}</h3>
             <Link href={`${lp}/services`} className="text-xs font-bold text-brand-blue-700 flex items-center gap-0.5">{t.seeAll} <ChevronRight className="w-3.5 h-3.5" /></Link>
@@ -202,14 +208,14 @@ export default function AppHome() {
               </Link>
             ))}
           </div>
-        </section>
+        </section>}
 
         {/* Emergency line */}
-        <a href={telHref(info.emergency_phone)} className="flex items-center gap-3 bg-brand-red-500 text-white rounded-2xl px-3.5 py-2.5 shadow-lg shadow-brand-red-500/25 active:scale-[.99] transition-transform">
+        {home.on('emergency') && <a href={telHref(info.emergency_phone)} className="flex items-center gap-3 bg-brand-red-500 text-white rounded-2xl px-3.5 py-2.5 shadow-lg shadow-brand-red-500/25 active:scale-[.99] transition-transform">
           <span className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center"><Phone className="w-5 h-5" /></span>
           <span className="flex-1 text-[11px] font-bold uppercase tracking-wider text-white">{t.quick.emergency}</span>
           <span className="text-base font-black tabular-nums">{info.emergency_phone}</span>
-        </a>
+        </a>}
       </div>
     </div>
   );

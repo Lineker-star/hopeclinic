@@ -127,7 +127,7 @@ export const DEFAULT_ABOUT: AboutContent = {
 
 /** Keys anyone may read through the public settings endpoint. */
 export const PUBLIC_SETTING_KEYS = [
-  'site_info', 'campaign_popup', 'home_hero', 'home_hero_images', 'home_stats', 'home_about_page', 'payments', 'android_app',
+  'site_info', 'campaign_popup', 'home_page', 'home_hero', 'home_hero_images', 'home_stats', 'home_about_page', 'payments', 'android_app',
 ] as const;
 export type PublicSettingKey = (typeof PUBLIC_SETTING_KEYS)[number];
 

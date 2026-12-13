@@ -6,6 +6,7 @@ import { motion } from 'framer-motion';
 import { fadeInUp, staggerContainer, viewportOnce } from '@/lib/animations';
 import { recentPosts } from '@/data/blog-posts';
 import { useSupabaseData } from '@/hooks/useSupabaseData';
+import { useSection, Buttons, Heading } from './HomeContent';
 
 interface PostRow {
   id: string; slug: string; title: string; excerpt?: string;
@@ -25,6 +26,7 @@ const seedFallback: PostRow[] = recentPosts.map(p => ({
 }));
 
 export default function BlogPreview() {
+  const sec = useSection('blog');
   const { data: allPosts } = useSupabaseData<PostRow>('blog_posts', {
     filter: { is_published: true },
     orderBy: 'published_at',
@@ -33,23 +35,12 @@ export default function BlogPreview() {
     realtimeTable: 'blog_posts',
   });
 
-  const posts = allPosts.slice(0, 3);
+  const posts = allPosts.slice(0, sec.n('count'));
 
   return (
     <section className="py-20 bg-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
-          viewport={viewportOnce} className="text-center mb-12">
-          <span className="brand-eyebrow">Stay Informed</span>
-          <h2 className="text-3xl sm:text-4xl font-bold text-brand-ink mt-2 gold-underline gold-underline-center"
-            style={{ fontFamily: 'Cormorant Garamond, serif' }}>
-            Health News &amp; Updates
-          </h2>
-          <p className="text-brand-body mt-5 max-w-xl mx-auto">
-            Health tips, events, and the latest news from Hope Clinic Koumé
-          </p>
-        </motion.div>
+        <Heading sec={sec} />
 
         <motion.div
           variants={staggerContainer} initial="initial" whileInView="animate" viewport={viewportOnce}
@@ -98,7 +89,7 @@ export default function BlogPreview() {
                     </div>
                     <Link href={`/blog/${post.slug}`}
                       className="inline-flex items-center gap-1 text-brand-ink text-sm font-semibold hover:text-brand-blue-600 transition-colors">
-                      Read <ArrowRight className="w-3.5 h-3.5" />
+                      {sec.t('more')} <ArrowRight className="w-3.5 h-3.5" />
                     </Link>
                   </div>
                 </div>
@@ -107,14 +98,7 @@ export default function BlogPreview() {
           })}
         </motion.div>
 
-        <motion.div
-          initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={viewportOnce}
-          transition={{ delay: 0.3 }} className="text-center mt-10">
-          <Link href="/blog"
-            className="inline-flex items-center gap-2 border-2 border-brand-blue-600 text-brand-ink px-8 py-3 rounded-xl font-semibold hover:bg-brand-blue-600 hover:text-white transition-all">
-            View All Articles <ArrowRight className="w-4 h-4" />
-          </Link>
-        </motion.div>
+        <Buttons sec={sec} className="justify-center mt-10" />
       </div>
     </section>
   );

@@ -5,35 +5,15 @@ import { Phone, Mail, MapPin, MessageCircle, Heart, ExternalLink, Navigation, Sm
 import { useInstallAction } from '@/components/app/InstallAppButton';
 import { FaFacebookF, FaInstagram } from 'react-icons/fa';
 import { useSiteInfo } from '@/hooks/useSiteSettings';
+import { useSection, SmartLink, type Sec } from '@/components/home/HomeContent';
 import { telHref, waHref } from '@/lib/site-settings';
 
-const quickLinks = [
-  { href: '/',                     label: 'Home' },
-  { href: '/about',                label: 'About Us' },
-  { href: '/services',             label: 'Services' },
-  { href: '/doctors',              label: 'Our Doctors' },
-  { href: '/staff',                label: 'Our Staff' },
-  { href: '/hope-clinics-network', label: 'Our Network' },
-  { href: '/gallery',              label: 'Gallery' },
-  { href: '/blog',                 label: 'Blog' },
-  { href: '/contact',              label: 'Contact' },
-  { href: '/booking',              label: 'Book Appointment' },
-  { href: '/dashboard',            label: 'Track My Appointment' },
-  { href: '/my-appointments',      label: 'My Appointments' },
-  { href: '/app',                  label: '📱 Download the App' },
-];
+const links = (sec: Sec, k: string) => sec.list(k).filter(l => l.has('label')).map((l, i) => ({ key: i, href: l.s('href'), label: l.t('label') }));
 
-const servicesList = [
-  { label: 'Emergency Care', slug: 'emergency' }, { label: 'Intensive Care Unit', slug: 'icu' },
-  { label: 'Surgical Procedures', slug: 'surgery' }, { label: 'Pediatrics', slug: 'pediatrics' },
-  { label: 'Maternity & Midwifery', slug: 'maternity' }, { label: 'Cardiology', slug: 'cardiology' },
-  { label: 'Gynecology & Obstetrics', slug: 'gynecology' }, { label: 'Laboratory & Diagnostics', slug: 'laboratory' },
-  { label: 'Dental Care', slug: 'dental' }, { label: 'Hope Spiritual Clinic', slug: 'spiritual' },
-  { label: 'Hope Mobile Clinic', slug: 'mobile' },
-];
-
+/** Texts and links: Admin → Homepage → Footer. Address, phones and hours: Admin → Settings. */
 export default function Footer() {
   const info = useSiteInfo();
+  const sec = useSection('footer');
   return (
     <footer className="relative brand-band text-white">
       <div className="h-1 bg-[linear-gradient(90deg,var(--brand-yellow-400),var(--brand-rose-300),var(--brand-yellow-400))]" aria-hidden />
@@ -42,18 +22,16 @@ export default function Footer() {
       {/* Partner strip */}
       <div className="border-b border-white/10 py-4">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-center gap-6 text-sm text-brand-blue-50">
-          <span>Part of the</span>
-          <a href="https://www.mercyworks.site" target="_blank" rel="noopener noreferrer"
-            className="text-white hover:text-brand-yellow-300 underline underline-offset-4 decoration-brand-yellow-400 transition-colors flex items-center gap-1 font-semibold">
-            Mercy Works Department <ExternalLink className="w-3 h-3" />
-          </a>
-          <span>•</span>
-          <a href="https://www.ztffoundation.org" target="_blank" rel="noopener noreferrer"
-            className="text-white hover:text-brand-yellow-300 underline underline-offset-4 decoration-brand-yellow-400 transition-colors flex items-center gap-1 font-semibold">
-            ZTF Foundation <ExternalLink className="w-3 h-3" />
-          </a>
-          <span>•</span>
-          <span className="text-brand-blue-50">CMFI — Christian Missionary Fellowship International</span>
+          {sec.has('strip_intro') && <span>{sec.t('strip_intro')}</span>}
+          {links(sec, 'strip_links').map(l => (
+            <span key={l.key} className="contents">
+              <SmartLink href={l.href} className="text-white hover:text-brand-yellow-300 underline underline-offset-4 decoration-brand-yellow-400 transition-colors flex items-center gap-1 font-semibold">
+                {l.label} <ExternalLink className="w-3 h-3" />
+              </SmartLink>
+              <span>•</span>
+            </span>
+          ))}
+          <span className="text-brand-blue-50">{sec.t('strip_text')}</span>
         </div>
       </div>
 
@@ -65,20 +43,19 @@ export default function Footer() {
           <div>
             <div className="flex items-center gap-3 mb-4">
               <div className="relative w-12 h-12 rounded-lg overflow-hidden bg-white p-1 flex-shrink-0">
-                <Image src="/images/Hope_Clinic_logo.jpg" alt="Hope Clinic Koumé"
+                <Image src={sec.s('logo')} alt="Hope Clinic Koumé"
                   fill className="object-contain" sizes="48px" />
               </div>
               <div>
                 <div className="font-bold text-white text-base"
                   style={{ fontFamily: 'Cormorant Garamond, serif' }}>
-                  HOPE CLINIC KOUMÉ
+                  {sec.t('name')}
                 </div>
-                <div className="text-white text-xs font-semibold tracking-wider">CMFI MERCY WORKS</div>
+                <div className="text-white text-xs font-semibold tracking-wider">{sec.t('subname')}</div>
               </div>
             </div>
             <p className="text-brand-blue-50 text-sm mb-5 leading-relaxed">
-              Healthcare for Everyone — Healing Body, Mind &amp; Spirit.
-              A Christian Healing Ministry in the Heart of Cameroon.
+              {sec.t('text')}
             </p>
             <div className="flex gap-3">
               {[
@@ -97,16 +74,16 @@ export default function Footer() {
           {/* Col 2: Quick Links */}
           <div>
             <h3 className="font-semibold text-white mb-4 text-sm uppercase tracking-wider pb-2 border-b border-brand-yellow-400">
-              Quick Links
+              {sec.t('links_title')}
             </h3>
             <ul className="space-y-2">
-              {quickLinks.map(({ href, label }) => (
-                <li key={href}>
-                  <Link href={href}
+              {links(sec, 'links').map(({ key, href, label }) => (
+                <li key={key}>
+                  <SmartLink href={href}
                     className="text-brand-blue-50 hover:text-brand-yellow-300 text-sm transition-colors flex items-center gap-1.5">
                     <span className="w-1 h-1 rounded-full bg-brand-yellow-400 inline-block flex-shrink-0" />
                     {label}
-                  </Link>
+                  </SmartLink>
                 </li>
               ))}
             </ul>
@@ -115,16 +92,16 @@ export default function Footer() {
           {/* Col 3: Services */}
           <div>
             <h3 className="font-semibold text-white mb-4 text-sm uppercase tracking-wider pb-2 border-b border-brand-yellow-400">
-              Our Services
+              {sec.t('services_title')}
             </h3>
             <ul className="space-y-2">
-              {servicesList.map(({ label, slug }) => (
-                <li key={slug}>
-                  <Link href={`/services#${slug}`}
+              {links(sec, 'services').map(({ key, href, label }) => (
+                <li key={key}>
+                  <SmartLink href={href}
                     className="text-brand-blue-50 hover:text-brand-yellow-300 text-sm transition-colors flex items-center gap-1.5">
                     <span className="w-1 h-1 rounded-full bg-brand-rose-300 inline-block flex-shrink-0" />
                     {label}
-                  </Link>
+                  </SmartLink>
                 </li>
               ))}
             </ul>
@@ -133,7 +110,7 @@ export default function Footer() {
           {/* Col 4: Contact */}
           <div>
             <h3 className="font-semibold text-white mb-4 text-sm uppercase tracking-wider pb-2 border-b border-brand-yellow-400">
-              Contact
+              {sec.t('contact_title')}
             </h3>
             <div className="space-y-3">
               <div className="flex items-start gap-2.5">
@@ -154,7 +131,7 @@ export default function Footer() {
               </div>
 
               <div className="mt-4 p-3 bg-brand-blue-700/80 rounded-lg border border-white/25">
-                <p className="text-brand-yellow-300 text-xs font-bold mb-1.5 uppercase tracking-wide">Working Hours</p>
+                <p className="text-brand-yellow-300 text-xs font-bold mb-1.5 uppercase tracking-wide">{sec.t('hours_title')}</p>
                 {info.hours.filter(h => !h.emergency).map(h => (
                   <p key={h.days} className="text-brand-blue-50 text-xs">{h.days}: {h.hours}</p>
                 ))}
@@ -171,12 +148,12 @@ export default function Footer() {
       {/* Bottom Bar */}
       <div className="border-t border-white/10 py-4">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-brand-blue-50">
-          <p>© {new Date().getFullYear()} Hope Clinic Koumé — CMFI Mercy Works. All rights reserved. · <Link href="/privacy" className="hover:text-brand-yellow-300 underline-offset-2 hover:underline">Privacy policy</Link></p>
-          <div className="flex items-center gap-1">
-            <span>Made with</span>
+          <p>© {new Date().getFullYear()} {sec.t('copyright')} · <Link href="/privacy" className="hover:text-brand-yellow-300 underline-offset-2 hover:underline">Privacy policy</Link></p>
+          {(sec.has('made_before') || sec.has('made_after')) && <div className="flex items-center gap-1">
+            <span>{sec.t('made_before')}</span>
             <Heart className="w-3 h-3 text-brand-rose-300 fill-brand-rose-300 mx-0.5" />
-            <span>for Africa</span>
-          </div>
+            <span>{sec.t('made_after')}</span>
+          </div>}
         </div>
       </div>
       </div>
@@ -184,16 +161,10 @@ export default function Footer() {
   );
 }
 
-const mobileLinks = [
-  { href: '/services', label: 'Services' }, { href: '/doctors', label: 'Doctors' },
-  { href: '/booking', label: 'Book a visit' }, { href: '/dashboard', label: 'Track a booking' },
-  { href: '/my-appointments', label: 'My appointments' }, { href: '/about', label: 'About us' },
-  { href: '/blog', label: 'News' }, { href: '/contact', label: 'Contact' },
-];
-
 /** Phones: a compact, app-like footer instead of the four-column website footer. */
 function MobileFooter() {
   const info = useSiteInfo();
+  const sec = useSection('footer');
   const { t, run, hidden } = useInstallAction();
   const actions = [
     { href: telHref(info.emergency_phone), label: 'Call', icon: Phone, cls: 'bg-brand-red-500' },
@@ -224,17 +195,17 @@ function MobileFooter() {
       </div>
 
       <nav aria-label="Footer" className="mt-6 grid grid-cols-2 gap-2">
-        {mobileLinks.map(l => (
-          <Link key={l.href} href={l.href} className="flex items-center justify-between bg-brand-blue-700/70 border border-white/25 rounded-xl px-3 py-2.5 text-sm text-brand-blue-50 active:bg-brand-blue-700">
+        {links(sec, 'mobile').map(l => (
+          <SmartLink key={l.key} href={l.href} className="flex items-center justify-between bg-brand-blue-700/70 border border-white/25 rounded-xl px-3 py-2.5 text-sm text-brand-blue-50 active:bg-brand-blue-700">
             {l.label} <ChevronRight className="w-4 h-4 text-brand-yellow-300" />
-          </Link>
+          </SmartLink>
         ))}
       </nav>
 
       <div className="mt-6 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="relative w-9 h-9 rounded-lg overflow-hidden bg-white p-0.5 shrink-0">
-            <Image src="/images/Hope_Clinic_logo.jpg" alt="" fill className="object-contain" sizes="36px" />
+            <Image src={sec.s('logo')} alt="" fill className="object-contain" sizes="36px" />
           </span>
           <span className="min-w-0">
             <span className="block text-sm font-bold truncate">Hope Clinic Koumé</span>

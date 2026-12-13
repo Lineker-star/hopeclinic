@@ -1,23 +1,12 @@
 'use client';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import Image from '@/components/ui/SafeImage';
 import { usePathname } from 'next/navigation';
 import { Menu, X, Globe, ChevronDown, Search as SearchIcon } from 'lucide-react';
 import { routing } from '@/i18n/routing';
+import { useSection, SmartLink } from '@/components/home/HomeContent';
 import InstallAppButton from '@/components/app/InstallAppButton';
-
-const navLinks = [
-  { href: '/',                     label: 'Home' },
-  { href: '/about',                label: 'About' },
-  { href: '/services',             label: 'Services' },
-  { href: '/doctors',              label: 'Doctors' },
-  { href: '/staff',                label: 'Staff' },
-  { href: '/blog',                 label: 'Blog' },
-  { href: '/hope-clinics-network', label: 'Network' },
-  { href: '/gallery',              label: 'Gallery' },
-  { href: '/contact',              label: 'Contact' },
-];
 
 const languages = [
   { code: 'en', label: 'English',   flag: '🇬🇧' },
@@ -47,6 +36,8 @@ export default function Navbar() {
   const [langOpen, setLangOpen] = useState(false);
   const pathname = usePathname() ?? '/';
   const { locale, path } = splitLocale(pathname);
+  const sec = useSection('header');
+  const navLinks = sec.list('links').filter(l => l.has('label')).map((l, key) => ({ key, href: l.s('href') || '/', label: l.t('label') }));
   const currentLang = languages.find(l => l.code === locale) ?? languages[0];
 
   useEffect(() => {
@@ -79,22 +70,22 @@ export default function Navbar() {
         <div className="flex items-center justify-between h-16">
           <Link href="/" className="flex items-center gap-3 flex-shrink-0">
             <div className="relative w-10 h-10 rounded-lg overflow-hidden bg-white p-0.5">
-              <Image src="/images/Hope_Clinic_logo.jpg" alt="Hope Clinic Koumé" fill className="object-contain" sizes="40px" priority />
+              <Image src={sec.s('logo')} alt="Hope Clinic Koumé" fill className="object-contain" sizes="40px" priority />
             </div>
             <div className="hidden sm:block lg:max-xl:hidden whitespace-nowrap">
-              <div className="font-bold text-brand-ink text-sm leading-tight tracking-wide" style={{ fontFamily: 'Cormorant Garamond, serif' }}>HOPE CLINIC</div>
-              <div className="text-brand-blue-600 text-[10px] leading-tight font-semibold tracking-widest">KOUMÉ — CMFI</div>
+              <div className="font-bold text-brand-ink text-sm leading-tight tracking-wide" style={{ fontFamily: 'Cormorant Garamond, serif' }}>{sec.t('name')}</div>
+              <div className="text-brand-blue-600 text-[10px] leading-tight font-semibold tracking-widest">{sec.t('subname')}</div>
             </div>
           </Link>
 
           <div className="hidden lg:flex items-center gap-0.5">
-            {navLinks.map(({ href, label }) => (
-              <Link key={href} href={href} aria-current={isActive(href) ? 'page' : undefined}
+            {navLinks.map(({ key, href, label }) => (
+              <SmartLink key={key} href={href} aria-current={isActive(href) ? 'page' : undefined}
                 className={`px-2 xl:px-2.5 2xl:px-3 py-2 text-sm font-medium rounded-md transition-colors ${
                   isActive(href) ? 'text-brand-blue-700 bg-brand-blue-100 font-semibold' : 'text-brand-blue-700 hover:bg-brand-blue-50'
                 }`}>
                 {label}
-              </Link>
+              </SmartLink>
             ))}
           </div>
 
@@ -123,7 +114,7 @@ export default function Navbar() {
               )}
             </div>
 
-            <Link href="/dashboard" title="Track my appointment"
+            <Link href="/dashboard" title={sec.s('track')}
               className="hidden md:flex items-center gap-1 text-brand-blue-700 px-2 py-1.5 rounded-md hover:bg-brand-blue-50 text-sm">
               <SearchIcon className="w-4 h-4" /><span className="hidden 2xl:inline">Track</span>
             </Link>
@@ -131,10 +122,10 @@ export default function Navbar() {
             <InstallAppButton variant="nav" />
             <InstallAppButton variant="icon" />
 
-            <Link href="/booking"
+            <SmartLink href={sec.s('book_href') || '/booking'}
               className="hidden md:flex items-center whitespace-nowrap gap-1 bg-brand-yellow-400 text-brand-ink px-4 py-2 rounded-lg text-sm font-bold hover:bg-brand-yellow-500 hover:-translate-y-0.5 transition-all shadow-md">
-              Book Appointment
-            </Link>
+              {sec.t('book')}
+            </SmartLink>
 
             <button onClick={() => setMobileOpen(o => !o)} aria-label={mobileOpen ? 'Close menu' : 'Open menu'} aria-expanded={mobileOpen}
               className="lg:hidden p-2 rounded-md text-brand-blue-700 hover:bg-brand-blue-50 transition-colors">
@@ -145,25 +136,25 @@ export default function Navbar() {
 
         {mobileOpen && (
           <div className="lg:hidden border-t border-brand-blue-100 py-3 bg-white max-h-[calc(100vh-110px)] overflow-y-auto">
-            {navLinks.map(({ href, label }) => (
-              <Link key={href} href={href}
+            {navLinks.map(({ key, href, label }) => (
+              <SmartLink key={key} href={href}
                 className={`block px-4 py-2.5 text-sm font-medium transition-colors ${
                   isActive(href) ? 'text-brand-blue-700 bg-brand-blue-100 font-semibold' : 'text-brand-blue-700 hover:bg-brand-blue-50'
                 }`}>
                 {label}
-              </Link>
+              </SmartLink>
             ))}
             <Link href="/dashboard" className="block px-4 py-2.5 text-sm font-medium text-brand-blue-700 hover:bg-brand-blue-50">
-              Track my appointment
+              {sec.t('track')}
             </Link>
             <Link href="/app" className="block px-4 py-2.5 text-sm font-semibold text-brand-blue-600 hover:bg-brand-blue-50">
               📱 Download the app
             </Link>
             <div className="px-4 pt-3 pb-1 border-t border-brand-blue-100 mt-2">
-              <Link href="/booking"
+              <SmartLink href={sec.s('book_href') || '/booking'}
                 className="w-full block text-center bg-brand-yellow-400 text-brand-ink px-4 py-2.5 rounded-lg text-sm font-bold hover:bg-brand-yellow-500 transition-colors">
-                Book Appointment
-              </Link>
+                {sec.t('book')}
+              </SmartLink>
             </div>
           </div>
         )}

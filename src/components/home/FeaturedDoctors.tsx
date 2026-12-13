@@ -6,6 +6,7 @@ import { motion } from 'framer-motion';
 import { fadeInUp, staggerContainer, viewportOnce } from '@/lib/animations';
 import { featuredDoctors } from '@/data/doctors';
 import { useSupabaseData } from '@/hooks/useSupabaseData';
+import { useSection, Buttons, Heading } from './HomeContent';
 import { initials } from '@/lib/utils';
 
 interface DoctorRow {
@@ -26,6 +27,7 @@ const seedFallback: DoctorRow[] = featuredDoctors.map(d => ({
 }));
 
 export default function FeaturedDoctors() {
+  const sec = useSection('doctors');
   const { data: rawDoctors } = useSupabaseData<DoctorRow>('doctors', {
     filter: { is_active: true },
     orderBy: 'order_index',
@@ -34,24 +36,12 @@ export default function FeaturedDoctors() {
   });
 
   const featured = rawDoctors.filter(d => d.is_featured);
-  const doctors = (featured.length ? featured : rawDoctors).slice(0, 3);
+  const doctors = (featured.length ? featured : rawDoctors).slice(0, sec.n('count'));
 
   return (
     <section className="py-20 bg-brand-blue-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
-          viewport={viewportOnce} transition={{ duration: 0.5 }}
-          className="text-center mb-12">
-          <span className="brand-eyebrow">Meet Our Team</span>
-          <h2 className="text-3xl sm:text-4xl font-bold text-brand-ink mt-2 gold-underline gold-underline-center"
-            style={{ fontFamily: 'Cormorant Garamond, serif' }}>
-            Our Dedicated Doctors
-          </h2>
-          <p className="text-brand-body mt-5 max-w-xl mx-auto">
-            Expert medical professionals committed to your wellbeing and healing
-          </p>
-        </motion.div>
+        <Heading sec={sec} />
 
         <motion.div
           variants={staggerContainer} initial="initial" whileInView="animate" viewport={viewportOnce}
@@ -75,9 +65,9 @@ export default function FeaturedDoctors() {
                     <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-brand-blue-700 to-brand-blue-600 text-white text-5xl font-bold" style={{ fontFamily: 'Cormorant Garamond, serif' }}>{initials(doctor.name)}</div>
                   )}
                   <div className="absolute inset-0 bg-gradient-to-t from-brand-blue-700/95 to-transparent" />
-                  <div className="absolute top-3 right-3 flex gap-0.5">
+                  {sec.on('stars') && <div className="absolute top-3 right-3 flex gap-0.5">
                     {[...Array(5)].map((_, i) => <Star key={i} className="w-3.5 h-3.5 text-brand-yellow-500 fill-brand-yellow-400" />)}
-                  </div>
+                  </div>}
                   <div className="absolute bottom-0 left-0 right-0 p-4">
                     <h3 className="text-white font-bold text-xl" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
                       {prefix} {doctor.name}
@@ -98,7 +88,7 @@ export default function FeaturedDoctors() {
                   </div>
                   <Link href={`/doctors/${doctor.id}`}
                     className="w-full inline-flex items-center justify-center gap-2 bg-brand-blue-600 text-white py-2.5 rounded-lg text-sm font-semibold hover:bg-brand-blue-700 transition-colors">
-                    View Profile & Book <ArrowRight className="w-4 h-4" />
+                    {sec.t('more')} <ArrowRight className="w-4 h-4" />
                   </Link>
                 </div>
               </motion.div>
@@ -106,14 +96,7 @@ export default function FeaturedDoctors() {
           })}
         </motion.div>
 
-        <motion.div
-          initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={viewportOnce}
-          transition={{ delay: 0.4 }} className="text-center mt-10">
-          <Link href="/doctors"
-            className="inline-flex items-center gap-2 border-2 border-brand-blue-600 text-brand-ink px-8 py-3 rounded-xl font-semibold hover:bg-brand-blue-600 hover:text-white transition-all">
-            View All Doctors <ArrowRight className="w-4 h-4" />
-          </Link>
-        </motion.div>
+        <Buttons sec={sec} className="justify-center mt-10" />
       </div>
     </section>
   );

@@ -1,4 +1,5 @@
 'use client';
+import { shrinkImage } from '@/lib/upload-image';
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { Save, RefreshCw, ArrowLeft, Eye, EyeOff, Star, Upload, CheckCircle } from 'lucide-react';
@@ -49,7 +50,7 @@ export default function BlogEditor() {
 
   const uploadCover = async (file: File) => {
     setUploading(true);
-    const fd = new FormData(); fd.append('file', file); fd.append('folder', 'blog');
+    const fd = new FormData(); fd.append('file', await shrinkImage(file)); fd.append('folder', 'blog');
     try {
       const r = await fetch('/api/admin/upload', { method: 'POST', body: fd });
       if (r.ok) { const { url } = await r.json() as { url: string }; if (url) set('cover_image_url', url); }

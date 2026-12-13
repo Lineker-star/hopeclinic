@@ -1,5 +1,6 @@
 import 'server-only';
 import { supabaseAdmin, isAdminDbConfigured } from '@/lib/supabase';
+import { homeSummary, resolveHome } from '@/lib/home-content';
 import { DEFAULT_SITE_INFO, DEFAULT_CAMPAIGN, DEFAULT_ABOUT, DEFAULT_PAYMENTS, campaignStatus, isExpiredCampaignNews, APK_DOWNLOAD_PATH, type SiteInfo, type CampaignConfig } from '@/lib/site-settings';
 import { normalizeRules } from '@/lib/booking';
 import { normalizePublicity, isShowing, pubPhase } from '@/lib/publicity';
@@ -94,7 +95,7 @@ async function settings(): Promise<Record<string, unknown>> {
   if (!isAdminDbConfigured()) return {};
   try {
     const { data } = await supabaseAdmin.from('site_settings').select('key, value')
-      .in('key', ['site_info', 'campaign_popup', 'home_about_page', 'home_stats', 'booking_rules', 'payments', 'publicity_settings']);
+      .in('key', ['site_info', 'campaign_popup', 'home_about_page', 'home_page', 'home_hero', 'home_hero_images', 'home_stats', 'booking_rules', 'payments', 'publicity_settings']);
     return Object.fromEntries((data ?? []).map(r => [r.key, r.value]));
   } catch { return {}; }
 }
@@ -149,8 +150,7 @@ export async function buildKnowledge(fresh = false): Promise<{ text: string; sta
   out.push(`Vision: ${about.vision}`);
   if (about.core_values?.length) out.push(`Core values: ${about.core_values.join('; ')}.`);
   if (about.stats?.length) out.push(`Key figures: ${about.stats.map(x => `${x.value} ${x.label}`).join('; ')}.`);
-  const hs = set.home_stats as { items?: { value?: unknown; label?: unknown }[] } | undefined;
-  if (Array.isArray(hs?.items)) out.push(`Homepage figures: ${hs.items.map(x => `${s(x.value)} ${s(x.label)}`).join('; ')}.`);
+  out.push(...homeSummary(resolveHome(set))); // figures, welcome text and the blocks added in Admin → Homepage
 
   // Booking rules
   const rules = normalizeRules(set.booking_rules);

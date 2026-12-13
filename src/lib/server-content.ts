@@ -21,6 +21,22 @@ export async function getCampaignServer(): Promise<CampaignConfig> {
   return { ...DEFAULT_CAMPAIGN, ...(value ?? {}) };
 }
 
+/** Saved homepage content (and the older settings it replaces), for the first render. Kept a few seconds so a build does not ask once per page. */
+const HOME_KEYS = ['home_page', 'home_hero', 'home_hero_images', 'home_stats'];
+let homeMemo: { at: number; value: Promise<Record<string, unknown> | null> } | null = null;
+export const forgetHome = () => { homeMemo = null; };
+export function getHomeServer(): Promise<Record<string, unknown> | null> {
+  if (homeMemo && Date.now() - homeMemo.at < 5000) return homeMemo.value;
+  const value = safe(async () => {
+    const { data, error } = await supabaseAdmin.from('site_settings').select('key, value').in('key', HOME_KEYS);
+    if (error || !data) return null;
+    const map = Object.fromEntries(data.map(r => [r.key as string, r.value as unknown]));
+    return map.home_page ? { home_page: map.home_page } : map;
+  });
+  homeMemo = { at: Date.now(), value };
+  return value;
+}
+
 export interface PostMeta { title: string; excerpt: string; cover: string; publishedAt?: string; author?: string }
 
 export async function getPostMeta(slug: string): Promise<PostMeta | null> {

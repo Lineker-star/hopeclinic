@@ -155,3 +155,14 @@ crawled because their terms forbid it; do not add them without their written per
 - Admins can turn on two-step sign-in (Admin → Security). A super admin can reset it for another admin. Every sign-in and every change is recorded in the activity log.
 - Admin sessions are signed with `ADMIN_JWT_SECRET`, or with a key derived from `SUPABASE_SERVICE_ROLE_KEY` when that isn't set.
 - `supabase/content/` holds one-off content updates, such as the December 2026 image and campaign refresh.
+
+## Homepage editor (Admin → Website Content → Homepage)
+
+Every text, photo, button, list, section and block of the homepage, the top bar, the footer, the app home screen and the Google preview is edited here, with a live preview (click a section in it to open its form).
+
+- **Publish** puts the changes online. Until then they are a draft kept on that device. **Versions** keeps the last 20 publications.
+- **English / Français**: an empty French field uses the automatic translation.
+- Doctors, departments, articles, testimonials, partners, news bar, hours: edited in the same forms but saved at once, as they are shared with other pages.
+- Photos are made lighter in the browser before upload (`src/lib/upload-image.ts`).
+
+For developers: `src/lib/home-content.ts` is the single schema for the website, the forms and the server check. To make something new editable, add a field with its default there and read it in the component (`useSection`). Content is stored in `site_settings.home_page`, versions in `site_settings.homepage_history`; no migration is needed.

@@ -13,6 +13,8 @@ import ChatWidget from '@/components/chat/ChatWidget';
 import LanguageBridge from '@/components/layout/LanguageBridge';
 import ServiceWorker from '@/components/layout/ServiceWorker';
 import ClinicJsonLd from '@/components/seo/ClinicJsonLd';
+import { HomeProvider, HiddenInEditor } from '@/components/home/HomeContent';
+import { getHomeServer } from '@/lib/server-content';
 import AppShell, { InstallBanner, UpdateToast } from '@/components/app/AppShell';
 
 // Runs before first paint so the installed app never flashes the website header.
@@ -67,7 +69,10 @@ export default async function LocaleLayout({
   const { locale } = await params;
   if (!(routing.locales as readonly string[]).includes(locale)) notFound();
 
+  const home = await getHomeServer();
+
   return (
+    <HomeProvider initial={home}>
     <div
       lang={locale}
       dir={locale === 'ar' ? 'rtl' : 'ltr'}
@@ -79,8 +84,10 @@ export default async function LocaleLayout({
       </a>
       <script dangerouslySetInnerHTML={{ __html: APP_MODE_SCRIPT }} />
       <div className="web-only">
+        <div data-home="header">
         <TopBar />
         <Navbar />
+        </div>
         <div className="fixed left-0 right-0 z-30" style={{ top: '100px' }}>
           <NewsBar />
         </div>
@@ -90,17 +97,20 @@ export default async function LocaleLayout({
         {children}
       </main>
       <div className="web-only">
-        <Footer />
-        <EmergencyFloat />
+        <div data-home="footer"><Footer /></div>
+        <HiddenInEditor><EmergencyFloat /></HiddenInEditor>
       </div>
-      <InstallBanner />
-      <UpdateToast />
-      <CampaignPopup />
-      <PublicityManager />
-      <ChatWidget />
+      <HiddenInEditor>
+        <InstallBanner />
+        <UpdateToast />
+        <CampaignPopup />
+        <PublicityManager />
+        <ChatWidget />
+      </HiddenInEditor>
       <LanguageBridge locale={locale} />
       <ServiceWorker />
       <ClinicJsonLd />
     </div>
+    </HomeProvider>
   );
 }

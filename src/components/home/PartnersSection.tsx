@@ -1,6 +1,7 @@
 'use client';
 import Image from '@/components/ui/SafeImage';
 import { useSupabaseData } from '@/hooks/useSupabaseData';
+import { useSection, Paragraphs } from './HomeContent';
 
 interface PartnerRow {
   id?: string; name: string;
@@ -21,6 +22,7 @@ const SEED_PARTNERS: PartnerRow[] = [
 ];
 
 export default function PartnersSection() {
+  const sec = useSection('partners');
   const { data: rows } = useSupabaseData<PartnerRow>('partners', {
     filter: { is_active: true },
     orderBy: 'order_index',
@@ -32,13 +34,12 @@ export default function PartnersSection() {
     <section className="py-14 bg-white border-t border-brand-blue-100">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-8">
-          <span className="text-brand-ink font-semibold text-xs uppercase tracking-widest">
-            Partners &amp; Affiliations
-          </span>
+          {sec.has('eyebrow') && <span className="text-brand-ink font-semibold text-xs uppercase tracking-widest">{sec.t('eyebrow')}</span>}
           <h2 className="text-2xl font-bold text-brand-ink mt-1"
             style={{ fontFamily: 'Cormorant Garamond, serif' }}>
-            Our Network of Partners
+            {sec.t('title')}
           </h2>
+          {sec.has('text') && <div className="mt-3 max-w-2xl mx-auto space-y-2"><Paragraphs sec={sec} k="text" className="text-brand-body text-sm" /></div>}
         </div>
 
         <div className="flex flex-wrap items-center justify-center gap-6 sm:gap-10">
@@ -50,7 +51,7 @@ export default function PartnersSection() {
               <Wrapper key={partner.id ?? partner.name} {...(linkUrl ? { href: linkUrl, target: '_blank', rel: 'noopener noreferrer' } : {})}
                 className="group flex flex-col items-center gap-2 transition-all hover:-translate-y-1">
                 {logoSrc && (
-                  <div className="relative w-20 h-14 sm:w-24 sm:h-16 grayscale group-hover:grayscale-0 transition-all duration-300 opacity-60 group-hover:opacity-100">
+                  <div className={`relative w-20 h-14 sm:w-24 sm:h-16 transition-all duration-300 ${sec.on('color') ? '' : 'grayscale group-hover:grayscale-0 opacity-60 group-hover:opacity-100'}`}>
                     <Image src={logoSrc} alt={partner.name} fill className="object-contain" sizes="96px" />
                   </div>
                 )}
