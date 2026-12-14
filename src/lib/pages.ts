@@ -2,8 +2,9 @@
  * Pages edited with the live editor (src/components/admin/PageEditor.tsx).
  * To add one: describe its sections (like about-content.ts), list it here, and draw it with <PageProvider>.
  */
-import { SECTIONS, legacySettings, normalizeHome, resolveHome, type HomeContent, type SectionDef } from './home-content.ts';
+import { SECTIONS, legacySettings, normalizeHome, normalizePage, resolveHome, type HomeContent, type SectionDef } from './home-content.ts';
 import { ABOUT_SECTIONS, legacyAbout, normalizeAbout, resolveAbout } from './about-content.ts';
+import { CONTACT, DOCTORS, GALLERY, NETWORK, SERVICES, STAFF } from './more-pages.ts';
 
 export interface EditablePage {
   title: string;
@@ -21,9 +22,21 @@ export interface EditablePage {
   legacy: (c: HomeContent) => { key: string; value: unknown }[];
 }
 
+/** A page with nothing older to take over. Its name must not start with `home_`. */
+const page = (id: string, title: string, path: string, sections: SectionDef[]): EditablePage => ({
+  title, path, sections, setting: `${id}_page`, history: `${id}page_history`, older: [],
+  normalize: raw => normalizePage(sections, raw), resolve: map => normalizePage(sections, map?.[`${id}_page`]), legacy: () => [],
+});
+
 export const PAGES = {
   home: { title: 'Homepage', path: '/', setting: 'home_page', history: 'homepage_history', older: ['home_hero', 'home_hero_images', 'home_stats'], sections: SECTIONS, normalize: normalizeHome, resolve: resolveHome, legacy: legacySettings },
   about: { title: 'About page', path: '/about', setting: 'about_page', history: 'aboutpage_history', older: ['home_about_page'], sections: ABOUT_SECTIONS, normalize: normalizeAbout, resolve: resolveAbout, legacy: legacyAbout },
+  services: page('services', 'Services page', '/services', SERVICES),
+  doctors: page('doctors', 'Doctors page', '/doctors', DOCTORS),
+  staff: page('staff', 'Staff page', '/staff', STAFF),
+  gallery: page('gallery', 'Gallery page', '/gallery', GALLERY),
+  network: page('network', 'Network page', '/hope-clinics-network', NETWORK),
+  contact: page('contact', 'Contact page', '/contact', CONTACT),
 } satisfies Record<string, EditablePage>;
 export type PageId = keyof typeof PAGES;
 export const isPageId = (v: unknown): v is PageId => typeof v === 'string' && Object.hasOwn(PAGES, v);

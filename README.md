@@ -156,13 +156,13 @@ crawled because their terms forbid it; do not add them without their written per
 - Admin sessions are signed with `ADMIN_JWT_SECRET`, or with a key derived from `SUPABASE_SERVICE_ROLE_KEY` when that isn't set.
 - `supabase/content/` holds one-off content updates, such as the December 2026 image and campaign refresh.
 
-## Live page editor (Admin → Website Content → Homepage, About Page)
+## Live page editor (Admin → Website Content → Homepage, and Admin → Website Pages)
 
-Every text, photo, button, list, section and block of the homepage, the About page, the top bar, the footer, the app home screen and the Google previews is edited here, with a live preview (click a section in it to open its form).
+Every text, photo, button, list, section and block of the homepage, the About, Services, Doctors, Staff, Gallery, Network and Contact pages, the top bar, the footer, the app home screen and the Google previews is edited here, with a live preview (click a section in it to open its form).
 
 - **Publish** puts the changes online. Until then they are a draft kept on that device. **Versions** keeps the last 20 publications.
 - **English / Français**: an empty French field uses the automatic translation.
 - Doctors, departments, articles, testimonials, partners, news bar, hours: edited in the same forms but saved at once, as they are shared with other pages.
 - Photos are made lighter in the browser before upload (`src/lib/upload-image.ts`).
 
-For developers: `src/lib/home-content.ts` is the single schema for the website, the forms and the server check. To make something new editable, add a field with its default there and read it in the component (`useSection`). `src/lib/pages.ts` lists the edited pages and how to add one (the About page is in `src/lib/about-content.ts`). Content is stored in `site_settings` (`home_page`, `about_page`), versions in `homepage_history` and `aboutpage_history`; no migration is needed.
+For developers: `src/lib/home-content.ts` is the single schema for the website, the forms and the server check. To make something new editable, add a field with its default there and read it in the component (`useSection`). `src/lib/pages.ts` lists the edited pages and how to add one (sections in `src/lib/about-content.ts` and `src/lib/more-pages.ts`, display in `src/components/pages/`). Content is stored in `site_settings` (`home_page`, `about_page`, `services_page`…), versions in `homepage_history`, `aboutpage_history`…; no migration is needed.

@@ -31,7 +31,9 @@ export interface SectionDef {
   /** Header, footer, app screen, search preview: not part of the movable page sections */
   fixed?: boolean;
   /** Content kept in another admin page and shown in this section */
-  linked?: 'departments' | 'doctors' | 'blog' | 'testimonials' | 'partners' | 'hours' | 'campaign' | 'news';
+  linked?: 'departments' | 'doctors' | 'blog' | 'testimonials' | 'partners' | 'hours' | 'campaign' | 'news' | 'staff' | 'gallery' | 'network';
+  /** Uses the contact details of Site Settings */
+  settings?: boolean;
 }
 
 export const ICONS = ['phone', 'scissors', 'flask', 'shield', 'heart', 'heart-pulse', 'stethoscope', 'baby', 'ambulance', 'hospital', 'pill', 'syringe', 'microscope', 'brain', 'eye', 'bone', 'activity', 'users', 'hand-heart', 'cross', 'book', 'calendar', 'clock', 'map-pin', 'mail', 'message', 'star', 'check', 'award', 'globe', 'truck', 'sparkles', 'megaphone', 'gift', 'sun', 'leaf', 'home', 'graduation', 'smartphone', 'info'] as const;
@@ -49,6 +51,18 @@ export const buttons = (max = 4): Field => ({
 });
 const links = (k: string, label: string, max = 20): Field => ({ k, label, type: 'list', one: 'Link', max, item: [text('label', 'Text', 60), link('href', 'Opens')] });
 const L = (label: string, href: string) => ({ label, href });
+
+/** The title banner every page starts with, and what Google shows for it. */
+export const banner = (page: string, defaults: Obj): SectionDef => ({
+  id: `${page}_hero`, label: 'Top banner', help: 'Title of the page over a photo.',
+  fields: [text('kicker', 'Badge', 80), text('title', 'Title'), text('text', 'Subtitle'), image('image', 'Background photo'), focus, text('crumb', 'Name of the page in “Home / …”', 40)],
+  defaults: { focus: 'center', ...defaults },
+});
+export const seo = (page: string, title: string, description: string): SectionDef => ({
+  id: `${page}_seo`, fixed: true, label: 'Google & sharing', help: 'What Google, WhatsApp and Facebook show for this page.',
+  fields: [text('title', 'Title', 120), area('description', 'Description', 'About 150 characters.', 300), image('image', 'Picture', 'Best size: 1200 × 630.')],
+  defaults: { title, description, image: '' },
+});
 
 const heading = [text('eyebrow', 'Small label above the title', 80), text('title', 'Title'), area('text', 'Introduction')];
 
@@ -198,7 +212,7 @@ export const SECTIONS: SectionDef[] = [
 
   /* Fixed parts */
   {
-    id: 'header', fixed: true, linked: 'news', label: 'Top bar & menu', help: 'Logo, menu and booking button, on every page. Phone, email and social links come from Site Settings.',
+    id: 'header', fixed: true, settings: true, linked: 'news', label: 'Top bar & menu', help: 'Logo, menu and booking button, on every page. Phone, email and social links come from Site Settings.',
     fields: [
       text('emergency_label', 'Text before the emergency number', 40), image('logo', 'Logo'), plain('name', 'Name'), plain('subname', 'Line under the name'),
       links('links', 'Menu', 12), text('track', 'Tracking link', 60), text('book', 'Booking button', 40), link('book_href', 'Booking button opens'),
@@ -210,7 +224,7 @@ export const SECTIONS: SectionDef[] = [
     },
   },
   {
-    id: 'footer', fixed: true, label: 'Footer', help: 'Bottom of every page. Address, phones, email and hours come from Site Settings.',
+    id: 'footer', fixed: true, settings: true, label: 'Footer', help: 'Bottom of every page. Address, phones, email and hours come from Site Settings.',
     fields: [
       text('strip_intro', 'Top line: first words', 60), links('strip_links', 'Top line: links', 6), text('strip_text', 'Top line: last words', 120),
       image('logo', 'Logo'), plain('name', 'Name'), plain('subname', 'Line under the name'), area('text', 'Presentation'),

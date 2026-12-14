@@ -6,7 +6,7 @@ import { motion } from 'framer-motion';
 import { viewportOnce } from '@/lib/animations';
 import { testimonials as seedTestimonials } from '@/data/testimonials';
 import { useSupabaseData } from '@/hooks/useSupabaseData';
-import { useSection, Heading } from './HomeContent';
+import { useSection, Heading, RowText } from './HomeContent';
 import { initials } from '@/lib/utils';
 
 interface TestimonialRow {
@@ -65,7 +65,7 @@ export default function TestimonialsSection() {
               ))}
             </div>
             <p className="text-brand-body text-lg leading-relaxed text-center mb-6 italic">
-              &ldquo;{t.text}&rdquo;
+              &ldquo;{row?.content ? <RowText row={row} k="content" /> : t.text}&rdquo;
             </p>
             <div className="flex items-center justify-center gap-4">
               <div className="relative w-14 h-14 rounded-full overflow-hidden border-2 border-brand-blue-600">

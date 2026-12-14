@@ -6,7 +6,7 @@ import { motion } from 'framer-motion';
 import { fadeInUp, staggerContainer, viewportOnce } from '@/lib/animations';
 import { featuredDoctors } from '@/data/doctors';
 import { useSupabaseData } from '@/hooks/useSupabaseData';
-import { useSection, Buttons, Heading } from './HomeContent';
+import { useSection, Buttons, Heading, RowText } from './HomeContent';
 import { initials } from '@/lib/utils';
 
 interface DoctorRow {
@@ -72,7 +72,7 @@ export default function FeaturedDoctors() {
                     <h3 className="text-white font-bold text-xl" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
                       {prefix} {doctor.name}
                     </h3>
-                    <p className="text-brand-yellow-300 text-sm font-bold">{doctor.specialization}</p>
+                    <p className="text-brand-yellow-300 text-sm font-bold"><RowText row={doctor} k="specialization" /></p>
                   </div>
                 </div>
                 <div className="p-5">
@@ -80,7 +80,7 @@ export default function FeaturedDoctors() {
                     <span className="text-xs px-2.5 py-1 bg-brand-blue-50 text-brand-ink rounded-full font-medium">{dept}</span>
                     <span className="text-brand-muted text-xs">{exp}+ yrs</span>
                   </div>
-                  <p className="text-brand-body text-sm leading-relaxed mb-4 line-clamp-3">{doctor.bio}</p>
+                  <p className="text-brand-body text-sm leading-relaxed mb-4 line-clamp-3"><RowText row={doctor} k="bio" /></p>
                   <div className="flex flex-wrap gap-1.5 mb-4">
                     {langs.slice(0, 3).map((l) => (
                       <span key={l} className="text-xs px-2 py-0.5 bg-brand-blue-50 text-brand-body rounded-full">{l}</span>

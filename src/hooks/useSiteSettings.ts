@@ -11,7 +11,7 @@ type SettingsMap = Partial<Record<PublicSettingKey, unknown>>;
 // One shared request per page load, however many components ask.
 let cache: Promise<SettingsMap> | null = null;
 const listeners = new Set<(m: SettingsMap) => void>();
-const ALL_KEYS = 'site_info,campaign_popup,home_page,about_page,home_hero,home_hero_images,home_stats,home_about_page,payments,android_app';
+const ALL_KEYS = 'site_info,campaign_popup,home_page,home_hero,home_hero_images,home_stats,payments,android_app';
 
 function load(force = false): Promise<SettingsMap> {
   if (!cache || force) {

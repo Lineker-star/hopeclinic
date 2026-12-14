@@ -6,7 +6,7 @@ import { ArrowRight } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { fadeInUp, staggerContainer, viewportOnce } from '@/lib/animations';
 import { useSupabaseData } from '@/hooks/useSupabaseData';
-import { useSection, Buttons, Heading } from './HomeContent';
+import { useSection, Buttons, Heading, RowText } from './HomeContent';
 
 interface DeptRow {
   id?: string; slug: string; name: string;
@@ -63,9 +63,9 @@ export default function DepartmentsGrid() {
                 <div className="p-5 bg-white border-t-4" style={{ borderColor }}>
                   <h3 className="font-bold text-brand-ink text-base mb-2 group-hover:text-brand-ink transition-colors"
                     style={{ fontFamily: 'Cormorant Garamond, serif' }}>
-                    {dept.name}
+                    <RowText row={dept} k="name" />
                   </h3>
-                  <p className="text-brand-body text-sm leading-relaxed mb-3">{dept.description}</p>
+                  <p className="text-brand-body text-sm leading-relaxed mb-3"><RowText row={dept} k="description" /></p>
                   {sec.has('more') && <Link href={`/services#${dept.slug}`}
                     className="inline-flex items-center gap-1 text-brand-ink text-sm font-semibold hover:gap-2 transition-all hover:text-brand-blue-600">
                     {sec.t('more')} <ArrowRight className="w-3.5 h-3.5" />

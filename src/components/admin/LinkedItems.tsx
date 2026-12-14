@@ -4,14 +4,15 @@ import Link from 'next/link';
 import { ArrowDown, ArrowUp, ChevronDown, ExternalLink, Eye, EyeOff, Loader2, Plus, Trash2 } from 'lucide-react';
 import { DEFAULT_SITE_INFO, type SiteInfo } from '@/lib/site-settings';
 import type { SectionDef } from '@/lib/home-content';
+import { GALLERY_GROUPS, REGIONS, STAFF_GROUPS } from '@/lib/more-pages';
 import type { Lang } from './HomeFields';
 import { Field, SaveButton, StatusMessage, Toggle, inputCls, labelCls, useSetting } from './ui';
 import { PhotoField } from './MediaPicker';
 
 const BASE = '/admin-hck-2025/dashboard';
 type Row = Record<string, unknown> & { id: string };
-type Col = { k: string; label: string; type?: 'area' | 'image' | 'number' | 'toggle' | 'color'; fr?: 'translations' | 'content_fr'; min?: number; max?: number };
-interface Source { api: string; page: string; title: string; note: string; name: string; image?: string; on: string; order?: boolean; cols: Col[]; add?: Record<string, unknown>; max?: number }
+type Col = { k: string; label: string; type?: 'area' | 'image' | 'number' | 'toggle' | 'color' | 'select'; options?: [string, string][]; fr?: 'translations' | 'content_fr'; min?: number; max?: number };
+interface Source { api: string; page: string; title: string; note: string; name: string; image?: string; /** Column that shows or hides the item */ on?: string; order?: boolean; cols: Col[]; add?: Record<string, unknown>; max?: number }
 
 /** What can be edited in place. The complete forms stay in their own admin pages. */
 const SOURCES: Partial<Record<NonNullable<SectionDef['linked']>, Source>> = {
@@ -21,6 +22,9 @@ const SOURCES: Partial<Record<NonNullable<SectionDef['linked']>, Source>> = {
   testimonials: { api: 'testimonials', page: 'testimonials', title: 'Testimonials', note: 'All the visible ones are shown, in this order.', name: 'patient_name', image: 'image_url', on: 'is_active', order: true, add: { patient_name: 'New testimonial', content: '…', rating: 5, is_active: false }, cols: [{ k: 'patient_name', label: 'Name' }, { k: 'patient_location', label: 'Place' }, { k: 'content', label: 'Testimonial', type: 'area', fr: 'translations' }, { k: 'rating', label: 'Stars', type: 'number', min: 1, max: 5 }, { k: 'image_url', label: 'Photo', type: 'image' }] },
   partners: { api: 'partners', page: 'partners', title: 'Partners', note: 'All the visible ones are shown, in this order.', name: 'name', image: 'logo_url', on: 'is_active', order: true, add: { name: 'New partner', is_active: false }, cols: [{ k: 'name', label: 'Name' }, { k: 'logo_url', label: 'Logo', type: 'image' }, { k: 'website_url', label: 'Website' }] },
   news: { api: 'news-bar', page: 'news-bar', title: 'News bar (scrolling line)', note: 'All the visible messages scroll, in this order.', name: 'content', on: 'is_active', order: true, add: { content: 'New message', is_active: false }, cols: [{ k: 'content', label: 'Message', type: 'area', fr: 'content_fr' }] },
+  staff: { api: 'staff', page: 'staff', title: 'People', note: 'Each person appears in the tab of their group.', name: 'name', image: 'image_url', on: 'is_active', order: true, add: { name: 'New person', title: 'Role', category: 'SUPPORT_STAFF', is_active: false }, cols: [{ k: 'name', label: 'Name' }, { k: 'title', label: 'Role', fr: 'translations' }, { k: 'category', label: 'Group', type: 'select', options: STAFF_GROUPS }, { k: 'department', label: 'Department' }, { k: 'bio', label: 'Presentation', type: 'area', fr: 'translations' }, { k: 'image_url', label: 'Photo', type: 'image' }] },
+  gallery: { api: 'gallery', page: 'gallery', title: 'Photos and videos', note: 'All the visible ones are shown, in this order.', name: 'caption', image: 'url', on: 'is_active', order: true, add: { type: 'image', url: '/images/site/page-gallery.webp', caption: 'New photo', category: 'facility', is_active: false }, cols: [{ k: 'url', label: 'Photo (for a video: change it in “All options”)', type: 'image' }, { k: 'caption', label: 'Caption', fr: 'translations' }, { k: 'category', label: 'Category', type: 'select', options: GALLERY_GROUPS }] },
+  network: { api: 'network', page: 'network', title: 'Clinics', note: 'To add a clinic or move it on the map, use “All options”.', name: 'name', order: true, cols: [{ k: 'name', label: 'Name', fr: 'translations' }, { k: 'city', label: 'City' }, { k: 'country', label: 'Country' }, { k: 'region', label: 'Region', type: 'select', options: REGIONS }, { k: 'status', label: 'Status', type: 'select', options: [['ACTIVE', 'Active'], ['PLANNED', 'Planned'], ['IN_CONSTRUCTION', 'In construction'], ['HISTORICAL', 'Historical']] }, { k: 'year_founded', label: 'Year founded', type: 'number', min: 1990, max: 2100 }, { k: 'description', label: 'Description', type: 'area', fr: 'translations' }] },
 };
 
 async function send(url: string, method: string, body?: unknown) {
@@ -73,7 +77,7 @@ function Items({ src, lang, onSaved }: { src: Source; lang: Lang; onSaved: () =>
       {!rows && <Loader2 className="w-5 h-5 animate-spin text-brand-muted" />}
       <div className="space-y-1.5 max-h-[520px] overflow-y-auto">
         {rows?.map((r, i) => {
-          const on = r[src.on] !== false;
+          const on = !src.on || r[src.on] !== false;
           const get = (c: Col) => draft[c.k] ?? r[c.k];
           const frKey = (c: Col) => (c.fr === 'content_fr' ? 'content_fr' : `${c.k}_translations`);
           const getFr = (c: Col) => String(c.fr === 'content_fr' ? draft.content_fr ?? r.content_fr ?? '' : ((draft[frKey(c)] ?? r[frKey(c)]) as Record<string, string> | null)?.fr ?? '');
@@ -86,10 +90,10 @@ function Items({ src, lang, onSaved }: { src: Source; lang: Lang; onSaved: () =>
                   <ChevronDown className={`w-4 h-4 shrink-0 text-brand-muted transition-transform ${open === r.id ? 'rotate-180' : ''}`} />
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {src.image && r[src.image] ? <img src={String(r[src.image])} alt="" loading="lazy" className="w-10 h-7 rounded object-cover shrink-0" /> : null}
-                  <span className={`truncate ${on ? '' : 'line-through text-brand-muted'}`}>{String(r[src.name] ?? '')}</span>
+                  <span className={`truncate ${on ? '' : 'line-through text-brand-muted'}`}>{String(r[src.name] || `${src.title} ${i + 1}`)}</span>
                 </button>
                 {busy === r.id && <Loader2 className="w-4 h-4 animate-spin text-brand-muted" />}
-                <button type="button" className={small} disabled={Boolean(busy)} onClick={() => patch(r.id, { [src.on]: !on })} aria-label={`${on ? 'Hide' : 'Show'} ${String(r[src.name] ?? '')}`}>{on ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}</button>
+                {src.on && <button type="button" className={small} disabled={Boolean(busy)} onClick={() => patch(r.id, { [src.on!]: !on })} aria-label={`${on ? 'Hide' : 'Show'} ${String(r[src.name] ?? '')}`}>{on ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}</button>}
                 {src.order && <>
                   <button type="button" className={small} disabled={i === 0 || Boolean(busy)} onClick={() => move(i, -1)} aria-label="Move up"><ArrowUp className="w-3.5 h-3.5" /></button>
                   <button type="button" className={small} disabled={i === rows.length - 1 || Boolean(busy)} onClick={() => move(i, 1)} aria-label="Move down"><ArrowDown className="w-3.5 h-3.5" /></button>
@@ -102,6 +106,7 @@ function Items({ src, lang, onSaved }: { src: Source; lang: Lang; onSaved: () =>
                     const v = get(c); const set = (x: unknown) => setDraft(d => ({ ...d, [c.k]: x }));
                     if (c.type === 'image') return <div key={c.k}><span className={labelCls}>{c.label}</span><PhotoField value={String(v ?? '')} folder={src.api} label={c.label} onChange={set} /></div>;
                     if (c.type === 'toggle') return <Toggle key={c.k} checked={v === true} onChange={set} label={c.label} />;
+                    if (c.type === 'select') return <Field key={c.k} label={c.label}><select className={inputCls} value={String(v ?? '')} onChange={e => set(e.target.value)}>{c.options!.map(([o, l]) => <option key={o} value={o}>{l}</option>)}</select></Field>;
                     return <Field key={c.k} label={c.label}>{c.type === 'area' ? <textarea rows={4} className={inputCls} value={String(v ?? '')} onChange={e => set(e.target.value)} /> : <input type={c.type ?? 'text'} min={c.min} max={c.max} className={c.type === 'color' ? 'h-9 w-16 rounded border border-brand-blue-100' : inputCls} value={String(v ?? (c.type === 'color' ? '#1769E0' : ''))} onChange={e => set(c.type === 'number' ? (e.target.value === '' ? null : Number(e.target.value)) : e.target.value)} />}</Field>;
                   })}
                   <div className="flex items-center gap-3"><SaveButton saving={busy === r.id} label="Save on the website" onClick={() => { if (Object.keys(draft).length) patch(r.id, draft, true); }} />{Object.keys(draft).length > 0 && <span className="text-xs text-brand-muted">Not saved yet</span>}</div>

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ABOUT_SECTIONS, aboutSummary, legacyAbout, resolveAbout } from '../src/lib/about-content.ts';
+import { aboutSummary, legacyAbout, resolveAbout } from '../src/lib/about-content.ts';
 import { PAGES } from '../src/lib/pages.ts';
 import { PUBLIC_SETTING_KEYS } from '../src/lib/site-settings.ts';
 import { normalizeObj, type Obj } from '../src/lib/home-content.ts';
@@ -19,10 +19,11 @@ test('About page: the texts saved before are kept', () => {
   assert.deepEqual(back.sections.about_story, c.sections.about_story);
 });
 
-test('About page: the original content passes its own checks', () => {
-  for (const s of ABOUT_SECTIONS) {
+test('every edited page: the original content passes its own checks', () => {
+  for (const s of Object.values(PAGES).flatMap(p => p.sections)) {
     const out = normalizeObj(s.fields, undefined, s.defaults);
-    for (const [k, v] of Object.entries(s.defaults)) assert.deepEqual(out[k], v, `${s.id}.${k}`);
+    for (const [k, v] of Object.entries(s.defaults)) if (!Array.isArray(v) || !v.length) assert.deepEqual(out[k], v, `${s.id}.${k}`);
+      else (out[k] as Obj[]).forEach((x, i) => { assert.equal((out[k] as Obj[]).length, v.length); for (const [a, b] of Object.entries(v[i])) assert.deepEqual(x[a], b, `${s.id}.${k}[${i}].${a}`); });
   }
 });
 

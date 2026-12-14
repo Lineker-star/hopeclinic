@@ -1,13 +1,11 @@
 'use client';
 import type { ComponentType } from 'react';
-import Link from 'next/link';
 import { CheckCircle, Quote } from 'lucide-react';
 import Image from '@/components/ui/SafeImage';
-import CustomBlock from '@/components/home/CustomBlock';
-import { Buttons, Paragraphs, SmartLink, bgUrl, useHome, useSection, type Sec } from '@/components/home/HomeContent';
+import { Banner, Sections, display, wrap } from './PageParts';
+import { Buttons, Paragraphs, SmartLink, useSection, type Sec } from '@/components/home/HomeContent';
 
-const display = { fontFamily: 'Cormorant Garamond, serif' };
-const wrap = 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8';
+const Hero = () => <Banner id="about_hero" className="py-24" />;
 
 /** Centred label, title and main sentence of a section. */
 function Head({ s, dark = false, className = 'mb-12' }: { s: Sec; dark?: boolean; className?: string }) {
@@ -18,25 +16,6 @@ function Head({ s, dark = false, className = 'mb-12' }: { s: Sec; dark?: boolean
       {label && <span className={dark ? 'brand-kicker' : 'brand-eyebrow'}>{s.t(label)}</span>}
       {s.has('title') && <h2 className={`text-3xl sm:text-4xl font-bold mt-2 ${dark ? 'text-white' : 'text-brand-ink gold-underline gold-underline-center'}`} style={display}>{s.t('title')}</h2>}
       {s.has('text') && <div className="max-w-3xl mx-auto mt-5 space-y-3"><Paragraphs sec={s} k="text" className="text-lg text-brand-blue-700 font-medium leading-relaxed" /></div>}
-    </div>
-  );
-}
-
-function Hero() {
-  const s = useSection('about_hero');
-  return (
-    <div className="page-hero relative py-24 bg-cover bg-brand-blue-600" style={{ backgroundImage: bgUrl(s.s('image')), backgroundPosition: s.s('focus') }}>
-      <div className="absolute inset-0 hero-overlay" />
-      <div className="relative z-10 text-center text-white max-w-3xl mx-auto px-4">
-        {s.has('kicker') && <span className="brand-kicker">{s.t('kicker')}</span>}
-        <h1 className="text-4xl sm:text-5xl font-bold mt-2 mb-3" style={display}>{s.t('title')}</h1>
-        {s.has('text') && <p className="text-brand-blue-50 text-lg">{s.t('text')}</p>}
-        <nav className="flex items-center justify-center gap-2 mt-4 text-sm text-brand-blue-50">
-          <Link href="/" className="hover:text-brand-yellow-300 transition-colors">Home</Link>
-          <span>/</span>
-          <span className="font-bold text-white">About</span>
-        </nav>
-      </div>
     </div>
   );
 }
@@ -297,11 +276,6 @@ const VIEW: Record<string, ComponentType> = {
   about_structure: Structure, about_history: History, about_achievements: Achievements, about_partners: Partners, about_ztf: Foundation,
 };
 
-/** The About page: its sections and added blocks, in the order chosen in Admin → About Page. */
 export default function AboutSections() {
-  const { content } = useHome();
-  return <div className="bg-surface-soft">{content.layout.filter(l => l.on).map(({ id }) => {
-    const View = VIEW[id];
-    return <div key={id} data-home={id}>{View ? <View /> : <CustomBlock id={id} />}</div>;
-  })}</div>;
+  return <Sections view={VIEW} />;
 }

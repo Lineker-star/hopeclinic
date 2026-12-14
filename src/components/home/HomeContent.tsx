@@ -100,7 +100,18 @@ export function PageProvider({ page, initial, children }: { page: PageId; initia
     return () => { window.removeEventListener('message', onDraft); window.removeEventListener('message', onMessage); document.removeEventListener('click', onClick, true); };
   }, [page]);
 
-  const saved = useMemo(() => PAGES[page].resolve(ready && Object.keys(map).length ? map : initial), [page, ready, map, initial]);
+  // The homepage content (header, footer) comes with the shared settings; another page asks for its own,
+  // and again whenever those settings are read again (change in the admin, return to the tab)
+  const [own, setOwn] = useState<Record<string, unknown> | null>(null);
+  useEffect(() => {
+    if (page === 'home' || !ready) return;
+    let alive = true;
+    fetch(`/api/settings?keys=${[PAGES[page].setting, ...PAGES[page].older].join(',')}&v=${Math.floor(Date.now() / 10_000)}`)
+      .then(r => (r.ok ? r.json() : null)).then(d => { if (alive && d && Object.keys(d).length) setOwn(d); }).catch(() => {});
+    return () => { alive = false; };
+  }, [page, ready, map]);
+
+  const saved = useMemo(() => PAGES[page].resolve(page !== 'home' ? own ?? initial : ready && Object.keys(map).length ? map : initial), [page, own, ready, map, initial]);
   const value = useMemo<Ctx>(() => ({ content: draft ?? saved, editing, fr: locale === 'fr' }), [draft, saved, editing, locale]);
   return <HomeCtx.Provider value={value}>{children}</HomeCtx.Provider>;
 }
@@ -116,6 +127,14 @@ export function useSection(id: string): Sec {
 /** Pop-ups, chat and install banners would cover the preview: leave them out there. */
 export function HiddenInEditor({ children }: { children: ReactNode }) {
   return useHome().editing ? null : children;
+}
+
+/** A text of a database row (doctor, article…): the French typed in the admin on French pages, otherwise the text itself. */
+export function RowText({ row, k }: { row: object; k: string }) {
+  const { fr } = useHome();
+  const r = row as Record<string, unknown>;
+  const own = fr ? (r[`${k}_translations`] as { fr?: string } | null)?.fr || (k === 'content' ? (r.content_fr as string) : '') : '';
+  return own ? <span lang="fr" translate="no" className="notranslate">{own}</span> : <>{String(r[k] ?? '')}</>;
 }
 
 /* ── Small shared pieces ── */

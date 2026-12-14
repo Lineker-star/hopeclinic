@@ -2,7 +2,7 @@ import type { HopeClinicLocation } from '@/types';
 import { hopeClinicLocations } from '@/data/hope-clinics';
 import { fetchList } from './public-api';
 
-export type ClinicLocation = HopeClinicLocation & { phone?: string; address?: string; isHq?: boolean };
+export type ClinicLocation = HopeClinicLocation & { phone?: string; address?: string; isHq?: boolean; name_translations?: unknown; description_translations?: unknown };
 
 export function mapClinic(r: Record<string, unknown>): ClinicLocation {
   return {
@@ -20,6 +20,8 @@ export function mapClinic(r: Record<string, unknown>): ClinicLocation {
     imageUrl: ((r.photo_url ?? r.image_url ?? r.imageUrl) as string) || undefined,
     phone: (r.phone as string) || undefined,
     address: (r.address as string) || undefined,
+    name_translations: r.name_translations,
+    description_translations: r.description_translations,
     isHq: Boolean(r.is_hq) || String(r.name ?? '').includes('(HQ)'),
   };
 }

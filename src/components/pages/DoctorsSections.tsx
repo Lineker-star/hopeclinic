@@ -1,10 +1,13 @@
 'use client';
+import type { ComponentType } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import Image from '@/components/ui/SafeImage';
-import { Star, Calendar, Globe, Award, ArrowRight } from 'lucide-react';
+import { Star, Calendar, Globe, Award } from 'lucide-react';
 import { useSupabaseRealtime } from '@/hooks/useSupabaseRealtime';
 import { doctors as SEED_DOCTORS } from '@/data/doctors';
+import { RowText, useSection } from '@/components/home/HomeContent';
+import { Banner, CallToAction, Counted, Sections } from './PageParts';
 
 type DoctorRow = Record<string, unknown>;
 
@@ -33,43 +36,22 @@ const SEED_ROWS: DoctorRow[] = SEED_DOCTORS.filter(d => d.isActive).map(d => ({
   available_days:   d.availableDays,
 }));
 
-export default function DoctorsClient() {
+const Hero = () => <Banner id="doctors_hero" />;
+const Cta = () => <CallToAction id="doctors_cta" className="web-only" />;
+
+function List() {
+  const sec = useSection('doctors_list');
   const fr = (usePathname() ?? '').startsWith('/fr');
-  const { data: doctors, loading } = useSupabaseRealtime<DoctorRow[]>(
-    'doctors',
-    fetchDoctors,
-    SEED_ROWS,
-  );
-
+  const { data: doctors, loading } = useSupabaseRealtime<DoctorRow[]>('doctors', fetchDoctors, SEED_ROWS);
   return (
-    <div className="bg-surface-soft">
-      {/* Hero */}
-      <div className="page-hero relative py-20 bg-cover bg-center"
-        style={{ backgroundImage: "url('/images/site/page-doctors.webp')" }}>
-        <div className="absolute inset-0 hero-overlay" />
-        <div className="relative z-10 text-center text-white max-w-3xl mx-auto px-4">
-          <span className="brand-kicker">Expert Medical Team</span>
-          <h1 className="text-4xl sm:text-5xl font-bold mt-2 mb-3"
-            style={{ fontFamily: 'Cormorant Garamond, serif' }}>
-            Our Dedicated Doctors
-          </h1>
-          <p className="text-brand-blue-50 text-lg">Expert physicians committed to healing every soul</p>
-          <nav className="flex items-center justify-center gap-2 mt-4 text-sm text-brand-blue-50">
-            <Link href="/" className="hover:text-brand-yellow-300">Home</Link>
-            <span>/</span>
-            <span className="font-bold text-white">Doctors</span>
-          </nav>
-        </div>
-      </div>
-
       <section className="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="web-only text-center mb-10">
           <h2 className="text-3xl font-bold text-brand-ink gold-underline gold-underline-center"
             style={{ fontFamily: 'Cormorant Garamond, serif' }}>
-            Meet Our Specialists
+            {sec.t('title')}
           </h2>
           <p className="text-brand-body mt-5">
-            Our team of {doctors.length} specialist physician{doctors.length !== 1 ? 's' : ''} — dedicated to your health
+            <Counted sec={sec} k="text" n={doctors.length} />
           </p>
         </div>
 
@@ -88,7 +70,7 @@ export default function DoctorsClient() {
                 </Link>
                 <Link href={`/doctors/${id}`} className="flex-1 min-w-0">
                   <p className="font-bold text-brand-ink text-sm truncate">{name}</p>
-                  <p className="text-xs text-brand-body leading-snug line-clamp-2">{(doctor.specialization ?? '') as string}</p>
+                  <p className="text-xs text-brand-body leading-snug line-clamp-2"><RowText row={doctor} k="specialization" /></p>
                   <p className="text-[11px] text-brand-muted mt-0.5 truncate">{exp ? `${exp}+ yrs · ` : ''}{days.slice(0, 3).map(d => d.slice(0, 3)).join(' · ')}</p>
                 </Link>
                 <Link href={`/booking?doctor=${encodeURIComponent(id)}`} className="shrink-0 bg-brand-yellow-400 text-brand-ink rounded-xl px-3 py-2 text-xs font-bold active:scale-95 transition-transform" translate="no">
@@ -118,7 +100,6 @@ export default function DoctorsClient() {
               const id          = doctor.id as string;
               const name        = (doctor.name ?? '') as string;
               const titlePrefix = (doctor.title_prefix ?? doctor.titlePrefix ?? 'Dr.') as string;
-              const spec        = (doctor.specialization ?? '') as string;
               const imgUrl      = (doctor.image_url ?? doctor.imageUrl ?? '') as string;
               const exp         = (doctor.experience_years ?? doctor.experience ?? 0) as number;
               const langs       = (doctor.languages ?? []) as string[];
@@ -135,14 +116,14 @@ export default function DoctorsClient() {
                       />
                     )}
                     <div className="absolute inset-0 bg-gradient-to-t from-brand-blue-700/95 to-transparent" />
-                    <div className="absolute top-3 right-3 flex gap-0.5">
+                    {sec.on('stars') && <div className="absolute top-3 right-3 flex gap-0.5">
                       {[...Array(5)].map((_, i) => <Star key={i} className="w-3.5 h-3.5 text-brand-yellow-500 fill-brand-yellow-400" />)}
-                    </div>
+                    </div>}
                     <div className="absolute bottom-0 left-0 right-0 p-4">
                       <h3 className="text-white font-bold text-xl" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
                         {titlePrefix} {name}
                       </h3>
-                      <p className="text-brand-yellow-300 text-sm font-bold">{spec}</p>
+                      <p className="text-brand-yellow-300 text-sm font-bold"><RowText row={doctor} k="specialization" /></p>
                     </div>
                   </div>
                   <div className="p-5">
@@ -172,11 +153,11 @@ export default function DoctorsClient() {
                     <div className="flex gap-2">
                       <Link href={`/doctors/${id}`}
                         className="flex-1 text-center border-2 border-brand-blue-600 text-brand-ink py-2.5 rounded-lg text-sm font-semibold hover:bg-brand-blue-50 transition-colors">
-                        View Profile
+                        {sec.t('profile')}
                       </Link>
                       <Link href={`/booking?doctor=${encodeURIComponent(String(id))}`}
                         className="flex-1 text-center bg-brand-blue-600 text-white py-2.5 rounded-lg text-sm font-semibold hover:bg-brand-blue-700 transition-colors">
-                        Book Now
+                        {sec.t('book')}
                       </Link>
                     </div>
                   </div>
@@ -187,17 +168,10 @@ export default function DoctorsClient() {
         )}
         </div>
       </section>
-
-      <section className="web-only py-14 bg-brand-blue-600 text-white text-center">
-        <h2 className="text-3xl font-bold mb-3" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
-          Ready to See a Specialist?
-        </h2>
-        <p className="text-brand-blue-50 mb-6 max-w-xl mx-auto">Book online or call our emergency line 24/7.</p>
-        <Link href="/booking"
-          className="inline-flex items-center gap-2 bg-brand-yellow-400 text-brand-ink px-8 py-3.5 rounded-xl font-bold hover:bg-brand-yellow-500 transition-colors">
-          Book an Appointment <ArrowRight className="w-4 h-4" />
-        </Link>
-      </section>
-    </div>
   );
+}
+
+const VIEW: Record<string, ComponentType> = { doctors_hero: Hero, doctors_list: List, doctors_cta: Cta };
+export default function DoctorsSections() {
+  return <Sections view={VIEW} />;
 }

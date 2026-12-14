@@ -1,11 +1,15 @@
 import type { Metadata } from 'next';
-import DoctorsClient from './DoctorsClient';
+import DoctorsSections from '@/components/pages/DoctorsSections';
+import { PageProvider } from '@/components/home/HomeContent';
+import { getPageServer, pageMetadata } from '@/lib/server-content';
 
-export const metadata: Metadata = {
-  title: 'Our Doctors',
-  description: 'Meet the dedicated specialist doctors at Hope Clinic Koumé — expert medical professionals committed to your wellbeing.',
-};
+// Publishing in the admin refreshes this page at once
+export const revalidate = 300;
 
-export default function DoctorsPage() {
-  return <DoctorsClient />;
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  return pageMetadata('doctors', (await params).locale);
+}
+
+export default async function DoctorsPage() {
+  return <PageProvider page="doctors" initial={await getPageServer('doctors')}><DoctorsSections /></PageProvider>;
 }

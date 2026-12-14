@@ -6,7 +6,7 @@ import Link from 'next/link';
 import Image from '@/components/ui/SafeImage';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  LayoutDashboard, Home, Rss, Info, Building2, Stethoscope,
+  LayoutDashboard, LayoutTemplate, Home, Rss, Info, Building2, Stethoscope,
   UserCheck, Users, FileText, Image as ImageIcon, Star,
   Calendar, Mail, MapPin, Handshake, Settings, Shield,
   LogOut, Menu, Bell, ChevronDown, ChevronRight, Megaphone, Sparkles, AlertTriangle, ExternalLink, CalendarClock, CalendarDays, BarChart3, History, KeyRound, Wallet, BellRing, Bot, BookOpen,
@@ -30,9 +30,20 @@ const NAV: NavItem[] = [
       { label: 'Main Campaign', href: `${BASE}/campaign`, icon: Sparkles },
       { label: 'Homepage',    href: `${BASE}/home`,        icon: Home },
       { label: 'News Bar',    href: `${BASE}/news-bar`,    icon: Rss },
-      { label: 'About Page',  href: `${BASE}/about`,       icon: Info },
       { label: 'Departments', href: `${BASE}/departments`, icon: Building2 },
       { label: 'Services',    href: `${BASE}/services`,    icon: Stethoscope },
+    ],
+  },
+  {
+    label: 'Website Pages', icon: LayoutTemplate,
+    children: [
+      { label: 'About page',    href: `${BASE}/about`,          icon: Info },
+      { label: 'Services page', href: `${BASE}/pages/services`, icon: Stethoscope },
+      { label: 'Doctors page',  href: `${BASE}/pages/doctors`,  icon: UserCheck },
+      { label: 'Staff page',    href: `${BASE}/pages/staff`,    icon: Users },
+      { label: 'Gallery page',  href: `${BASE}/pages/gallery`,  icon: ImageIcon },
+      { label: 'Network page',  href: `${BASE}/pages/network`,  icon: MapPin },
+      { label: 'Contact page',  href: `${BASE}/pages/contact`,  icon: Mail },
     ],
   },
   {

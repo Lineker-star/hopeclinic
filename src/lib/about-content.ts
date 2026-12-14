@@ -3,7 +3,7 @@
  * Saved in `site_settings.about_page`; until its first publication the older `home_about_page` is used.
  * No `@/` imports: the unit tests load this file directly with Node.
  */
-import { area, buttons, focus, image, link, normalizePage, plain, text, toggle, type Field, type HomeContent, type Obj, type SectionDef } from './home-content.ts';
+import { area, banner, buttons, focus, image, link, normalizePage, plain, seo, text, toggle, type Field, type HomeContent, type Obj, type SectionDef } from './home-content.ts';
 
 const emoji = plain('emoji', 'Symbol', 'One emoji, for example ❤️');
 const cards = (label: string, one: string): Field => ({ k: 'items', label, type: 'list', one, max: 24, item: [emoji, text('title', 'Title', 100), area('text', 'Text')] });
@@ -14,11 +14,7 @@ const INTRO = 'At Hope Clinic, we are dedicated to providing quality medical car
 const STORY = 'Hope Clinic Koumé was established in 2015 in Koumé-Bonis, Bertoua, under the Mercy Works Department of CMFI. Over 10 years, it has grown from a 7-day campaign into a 4-pavilion modern medical facility staffed by 87 dedicated professionals.';
 
 export const ABOUT_SECTIONS: SectionDef[] = [
-  {
-    id: 'about_hero', label: 'Top banner', help: 'Title of the page over a photo.',
-    fields: [text('kicker', 'Badge', 80), text('title', 'Title'), text('text', 'Subtitle'), image('image', 'Background photo'), focus],
-    defaults: { kicker: 'CMFI Mercy Works', title: 'About Hope Clinic Koumé', text: '10 Years of Healing, Hope & Excellence in the Heart of Cameroon', image: '/images/site/page-about.webp', focus: 'center' },
-  },
+  banner('about', { kicker: 'CMFI Mercy Works', title: 'About Hope Clinic Koumé', text: '10 Years of Healing, Hope & Excellence in the Heart of Cameroon', image: '/images/site/page-about.webp', crumb: 'About' }),
   {
     id: 'about_story', label: 'Our story', help: 'Presentation, values and photo. The assistant also uses this text.',
     fields: [
@@ -155,11 +151,7 @@ export const ABOUT_SECTIONS: SectionDef[] = [
       buttons: [{ label: 'ZTF Foundation', href: 'https://www.ztffoundation.org', style: 'blue' }, { label: 'Mercy Works', href: 'https://www.mercyworks.site', style: 'secondary' }],
     },
   },
-  {
-    id: 'about_seo', fixed: true, label: 'Google & sharing', help: 'What Google, WhatsApp and Facebook show for this page.',
-    fields: [text('title', 'Title', 120), area('description', 'Description', 'About 150 characters.', 300), image('image', 'Picture', 'Best size: 1200 × 630.')],
-    defaults: { title: 'About Hope Clinic Koumé — Our Story, Vision & Mission', description: 'The story, vision, mission, history and achievements of Hope Clinic Koumé, a Christian clinic of CMFI Mercy Works in Bertoua, Cameroon.', image: '' },
-  },
+  seo('about', 'About Hope Clinic Koumé — Our Story, Vision & Mission', 'The story, vision, mission, history and achievements of Hope Clinic Koumé, a Christian clinic of CMFI Mercy Works in Bertoua, Cameroon.'),
 ];
 
 export const normalizeAbout = (raw: unknown): HomeContent => normalizePage(ABOUT_SECTIONS, raw);

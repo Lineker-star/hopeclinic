@@ -1,6 +1,7 @@
 import 'server-only';
 import { supabaseAdmin, isAdminDbConfigured } from '@/lib/supabase';
 import { blockSummary, homeSummary, resolveHome } from '@/lib/home-content';
+import { PAGES } from '@/lib/pages';
 import { aboutSummary, resolveAbout } from '@/lib/about-content';
 import { DEFAULT_SITE_INFO, DEFAULT_CAMPAIGN, DEFAULT_PAYMENTS, campaignStatus, isExpiredCampaignNews, APK_DOWNLOAD_PATH, type SiteInfo, type CampaignConfig } from '@/lib/site-settings';
 import { normalizeRules } from '@/lib/booking';
@@ -96,7 +97,7 @@ async function settings(): Promise<Record<string, unknown>> {
   if (!isAdminDbConfigured()) return {};
   try {
     const { data } = await supabaseAdmin.from('site_settings').select('key, value')
-      .in('key', ['site_info', 'campaign_popup', 'home_about_page', 'about_page', 'home_page', 'home_hero', 'home_hero_images', 'home_stats', 'booking_rules', 'payments', 'publicity_settings']);
+      .in('key', ['site_info', 'campaign_popup', ...Object.values(PAGES).flatMap(p => [p.setting, ...p.older]), 'booking_rules', 'payments', 'publicity_settings']);
     return Object.fromEntries((data ?? []).map(r => [r.key, r.value]));
   } catch { return {}; }
 }
@@ -147,6 +148,7 @@ export async function buildKnowledge(fresh = false): Promise<{ text: string; sta
   const about = resolveAbout(set);
   h('About the clinic');
   out.push(...aboutSummary(about), ...blockSummary(about)); // Admin → About Page
+  for (const [id, p] of Object.entries(PAGES)) if (id !== 'home' && id !== 'about') out.push(...blockSummary(p.resolve(set))); // blocks added to the other pages
   out.push(...homeSummary(resolveHome(set))); // figures, welcome text and the blocks added in Admin → Homepage
 
   // Booking rules

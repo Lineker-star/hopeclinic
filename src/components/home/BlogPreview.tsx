@@ -6,7 +6,7 @@ import { motion } from 'framer-motion';
 import { fadeInUp, staggerContainer, viewportOnce } from '@/lib/animations';
 import { recentPosts } from '@/data/blog-posts';
 import { useSupabaseData } from '@/hooks/useSupabaseData';
-import { useSection, Buttons, Heading } from './HomeContent';
+import { useSection, Buttons, Heading, RowText } from './HomeContent';
 
 interface PostRow {
   id: string; slug: string; title: string; excerpt?: string;
@@ -75,9 +75,9 @@ export default function BlogPreview() {
                   </div>
                   <h3 className="font-bold text-brand-ink text-base mb-2 group-hover:text-brand-ink transition-colors line-clamp-2"
                     style={{ fontFamily: 'Cormorant Garamond, serif' }}>
-                    {post.title}
+                    <RowText row={post} k="title" />
                   </h3>
-                  <p className="text-brand-body text-sm leading-relaxed mb-4 line-clamp-3">{post.excerpt}</p>
+                  <p className="text-brand-body text-sm leading-relaxed mb-4 line-clamp-3"><RowText row={post} k="excerpt" /></p>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       {authorImg && (

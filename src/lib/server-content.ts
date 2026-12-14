@@ -41,6 +41,9 @@ export function getPageServer(page: PageId): Promise<Record<string, unknown> | n
   return value;
 }
 
+export const pageMetadata = async (page: PageId, locale: string): Promise<Metadata> =>
+  seoMetadata(PAGES[page].resolve(await getPageServer(page)).sections[`${page}_seo`] ?? {}, locale);
+
 /** Title, description and picture chosen in the editor ("Google & sharing"). */
 export function seoMetadata(seo: Obj, locale: string): Metadata {
   const own = locale === 'fr' ? seo.fr : undefined;
