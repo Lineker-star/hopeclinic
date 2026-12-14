@@ -10,7 +10,8 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useSettingsMap } from '@/hooks/useSiteSettings';
-import { normalizeHome, resolveHome, type HomeContent, type ICONS, type Obj } from '@/lib/home-content';
+import { normalizeHome, type HomeContent, type ICONS, type Obj } from '@/lib/home-content';
+import { PAGES, type PageId } from '@/lib/pages';
 import { splitPath } from '@/components/app/AppShell';
 
 export const ICON_MAP: Record<(typeof ICONS)[number], LucideIcon> = {
@@ -47,16 +48,17 @@ interface Ctx { content: HomeContent; editing: boolean; fr: boolean }
 const HomeCtx = createContext<Ctx | null>(null);
 const FALLBACK = normalizeHome(null);
 
-/** Messages between the editor (Admin → Homepage) and the page shown in its preview frame. */
+/** Messages between the editor (Admin → Homepage, About Page) and the page shown in its preview frame. */
 export const EDIT_PARAM = 'hc_edit';
 const inEditor = () => { try { return window.parent !== window && new URLSearchParams(window.location.search).get(EDIT_PARAM) === '1'; } catch { return false; } };
 
 /**
- * Gives the homepage content to every part of the page. The server sends the saved content (`initial`),
+ * Gives the edited content to the page. The layout has one for the homepage (header and footer are on every page);
+ * other edited pages put their own inside it (see src/lib/pages.ts). The server sends the saved content (`initial`),
  * so visitors never see old text flash; afterwards admin changes arrive live.
  * Inside the editor's preview frame it shows the unpublished draft instead.
  */
-export function HomeProvider({ initial, children }: { initial: Record<string, unknown> | null; children: ReactNode }) {
+export function PageProvider({ page, initial, children }: { page: PageId; initial: Record<string, unknown> | null; children: ReactNode }) {
   const { map, ready } = useSettingsMap();
   const { locale } = splitPath(usePathname() ?? '/');
   const [draft, setDraft] = useState<HomeContent | null>(null);
@@ -73,10 +75,16 @@ export function HomeProvider({ initial, children }: { initial: Record<string, un
       requestAnimationFrame(() => document.querySelector(`[data-home="${CSS.escape(id)}"]`)?.scrollIntoView({ behavior: 'smooth', block: id === 'header' ? 'end' : 'start' }));
     };
     const mark = (id: string) => document.querySelectorAll('[data-home]').forEach(e => e.toggleAttribute('data-home-active', e.getAttribute('data-home') === id));
+    const onDraft = (e: MessageEvent) => {
+      const m = e.data as { type?: string; page?: string; content?: unknown };
+      if (e.origin === here && e.source === window.parent && m?.type === 'hc-home' && m.page === page) setDraft(PAGES[page].normalize(m.content));
+    };
+    window.addEventListener('message', onDraft);
+    // The inner page only needs its draft; selecting and clicking are handled once, by the layout's provider
+    if (page !== 'home') { tell({ type: 'hc-ready' }); return () => window.removeEventListener('message', onDraft); }
     const onMessage = (e: MessageEvent) => {
       if (e.origin !== here || e.source !== window.parent) return;
-      const m = e.data as { type?: string; content?: unknown; id?: string };
-      if (m?.type === 'hc-home') setDraft(normalizeHome(m.content));
+      const m = e.data as { type?: string; id?: string };
       if (m?.type === 'hc-focus' && m.id) { show(m.id); setTimeout(() => mark(m.id!), 60); }
     };
     // A click in the preview opens that section in the editor instead of following the link
@@ -89,10 +97,10 @@ export function HomeProvider({ initial, children }: { initial: Record<string, un
     window.addEventListener('message', onMessage);
     document.addEventListener('click', onClick, true);
     tell({ type: 'hc-ready' });
-    return () => { window.removeEventListener('message', onMessage); document.removeEventListener('click', onClick, true); };
-  }, []);
+    return () => { window.removeEventListener('message', onDraft); window.removeEventListener('message', onMessage); document.removeEventListener('click', onClick, true); };
+  }, [page]);
 
-  const saved = useMemo(() => resolveHome(ready && Object.keys(map).length ? map : initial), [ready, map, initial]);
+  const saved = useMemo(() => PAGES[page].resolve(ready && Object.keys(map).length ? map : initial), [page, ready, map, initial]);
   const value = useMemo<Ctx>(() => ({ content: draft ?? saved, editing, fr: locale === 'fr' }), [draft, saved, editing, locale]);
   return <HomeCtx.Provider value={value}>{children}</HomeCtx.Provider>;
 }

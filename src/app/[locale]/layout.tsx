@@ -13,8 +13,8 @@ import ChatWidget from '@/components/chat/ChatWidget';
 import LanguageBridge from '@/components/layout/LanguageBridge';
 import ServiceWorker from '@/components/layout/ServiceWorker';
 import ClinicJsonLd from '@/components/seo/ClinicJsonLd';
-import { HomeProvider, HiddenInEditor } from '@/components/home/HomeContent';
-import { getHomeServer } from '@/lib/server-content';
+import { PageProvider, HiddenInEditor } from '@/components/home/HomeContent';
+import { getPageServer } from '@/lib/server-content';
 import AppShell, { InstallBanner, UpdateToast } from '@/components/app/AppShell';
 
 // Runs before first paint so the installed app never flashes the website header.
@@ -69,10 +69,10 @@ export default async function LocaleLayout({
   const { locale } = await params;
   if (!(routing.locales as readonly string[]).includes(locale)) notFound();
 
-  const home = await getHomeServer();
+  const home = await getPageServer('home');
 
   return (
-    <HomeProvider initial={home}>
+    <PageProvider page="home" initial={home}>
     <div
       lang={locale}
       dir={locale === 'ar' ? 'rtl' : 'ltr'}
@@ -111,6 +111,6 @@ export default async function LocaleLayout({
       <ServiceWorker />
       <ClinicJsonLd />
     </div>
-    </HomeProvider>
+    </PageProvider>
   );
 }

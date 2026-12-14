@@ -104,30 +104,9 @@ export const DEFAULT_CAMPAIGN: CampaignConfig = {
   show_floating_badge: true,
 };
 
-export interface AboutContent {
-  mission: string;
-  our_story: string;
-  vision: string;
-  core_values: string[];
-  stats: { label: string; value: string }[];
-}
-
-export const DEFAULT_ABOUT: AboutContent = {
-  mission: "To provide quality medical care in a modern and innovative setting, showing God's love to every person in need.",
-  our_story: 'Hope Clinic Koumé was established in 2015 in Koumé-Bonis, Bertoua, under the Mercy Works Department of CMFI. Over 10 years, it has grown from a 7-day campaign into a 4-pavilion modern medical facility staffed by 87 dedicated professionals.',
-  vision: 'To manifest the Kingdom of God by demonstrating His love and healing every person — body, mind and spirit — across Africa and the world.',
-  core_values: ['Compassion', 'Excellence', 'Integrity', 'Innovation', 'Community', 'Faith'],
-  stats: [
-    { label: 'Patients (10 yrs)', value: '68,791' },
-    { label: 'Surgeries', value: '1,135' },
-    { label: 'Births', value: '1,576' },
-    { label: 'Staff', value: '87' },
-  ],
-};
-
 /** Keys anyone may read through the public settings endpoint. */
 export const PUBLIC_SETTING_KEYS = [
-  'site_info', 'campaign_popup', 'home_page', 'home_hero', 'home_hero_images', 'home_stats', 'home_about_page', 'payments', 'android_app',
+  'site_info', 'campaign_popup', 'home_page', 'about_page', 'home_hero', 'home_hero_images', 'home_stats', 'home_about_page', 'payments', 'android_app',
 ] as const;
 export type PublicSettingKey = (typeof PUBLIC_SETTING_KEYS)[number];
 

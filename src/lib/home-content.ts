@@ -36,14 +36,14 @@ export interface SectionDef {
 
 export const ICONS = ['phone', 'scissors', 'flask', 'shield', 'heart', 'heart-pulse', 'stethoscope', 'baby', 'ambulance', 'hospital', 'pill', 'syringe', 'microscope', 'brain', 'eye', 'bone', 'activity', 'users', 'hand-heart', 'cross', 'book', 'calendar', 'clock', 'map-pin', 'mail', 'message', 'star', 'check', 'award', 'globe', 'truck', 'sparkles', 'megaphone', 'gift', 'sun', 'leaf', 'home', 'graduation', 'smartphone', 'info'] as const;
 
-const text = (k: string, label: string, max = 160, hint?: string): Field => ({ k, label, type: 'text', max, hint });
-const area = (k: string, label: string, hint?: string, max = 1500): Field => ({ k, label, type: 'area', max, hint });
-const plain = (k: string, label: string, hint?: string): Field => ({ k, label, type: 'text', max: 80, plain: true, hint });
-const image = (k: string, label: string, hint?: string): Field => ({ k, label, type: 'image', hint });
-const link = (k: string, label: string): Field => ({ k, label, type: 'link' });
-const toggle = (k: string, label: string, hint?: string): Field => ({ k, label, type: 'toggle', hint });
-const focus: Field = { k: 'focus', label: 'Keep in view', type: 'select', options: [['center', 'Centre'], ['top', 'Top'], ['bottom', 'Bottom'], ['left', 'Left'], ['right', 'Right']] };
-const buttons = (max = 4): Field => ({
+export const text = (k: string, label: string, max = 160, hint?: string): Field => ({ k, label, type: 'text', max, hint });
+export const area = (k: string, label: string, hint?: string, max = 1500): Field => ({ k, label, type: 'area', max, hint });
+export const plain = (k: string, label: string, hint?: string): Field => ({ k, label, type: 'text', max: 80, plain: true, hint });
+export const image = (k: string, label: string, hint?: string): Field => ({ k, label, type: 'image', hint });
+export const link = (k: string, label: string): Field => ({ k, label, type: 'link' });
+export const toggle = (k: string, label: string, hint?: string): Field => ({ k, label, type: 'toggle', hint });
+export const focus: Field = { k: 'focus', label: 'Keep in view', type: 'select', options: [['center', 'Centre'], ['top', 'Top'], ['bottom', 'Bottom'], ['left', 'Left'], ['right', 'Right']] };
+export const buttons = (max = 4): Field => ({
   k: 'buttons', label: 'Buttons', type: 'list', one: 'Button', max,
   item: [text('label', 'Text', 60), link('href', 'Opens'), { k: 'style', label: 'Look', type: 'select', options: [['primary', 'Yellow (main)'], ['secondary', 'White / outline'], ['blue', 'Blue'], ['red', 'Red (emergency)']] }],
 });
@@ -284,9 +284,7 @@ export interface HomeContent {
   sections: Record<string, Obj>;
   blocks: Record<string, Obj>;
 }
-export const sectionDef = (id: string) => SECTIONS.find(s => s.id === id);
 export const PAGE_SECTIONS = SECTIONS.filter(s => !s.fixed).map(s => s.id);
-export const FIXED_SECTIONS = SECTIONS.filter(s => s.fixed).map(s => s.id);
 export const isBlockId = (id: string) => /^b-[a-z0-9]{4,24}$/.test(id);
 export const newId = () => `b-${Math.random().toString(36).slice(2, 10).padEnd(6, '0')}`;
 export const MAX_BLOCKS = 40;
@@ -331,29 +329,31 @@ export function normalizeObj(fields: Field[], raw: unknown, defaults: Obj = {}):
   return out;
 }
 
-/** Any saved or received value → complete, safe homepage content. */
-export function normalizeHome(raw: unknown): HomeContent {
+/** Any saved or received value → complete, safe content of a page. */
+export function normalizePage(defs: SectionDef[], raw: unknown): HomeContent {
+  const order = defs.filter(s => !s.fixed).map(s => s.id);
   const src = isObj(raw) ? raw : {};
   const secs = isObj(src.sections) ? src.sections : {};
   const sections: Record<string, Obj> = {};
-  for (const d of SECTIONS) sections[d.id] = normalizeObj(d.fields, secs[d.id], d.defaults);
+  for (const d of defs) sections[d.id] = normalizeObj(d.fields, secs[d.id], d.defaults);
   const blocks: Record<string, Obj> = {};
   if (isObj(src.blocks)) for (const [id, b] of Object.entries(src.blocks).slice(0, MAX_BLOCKS)) if (isBlockId(id) && isObj(b)) blocks[id] = normalizeObj(BLOCK_FIELDS, b, BLOCK_DEFAULTS);
 
   const seen = new Set<string>(); const layout: LayoutItem[] = [];
   for (const it of Array.isArray(src.layout) ? src.layout : []) {
-    if (!isObj(it) || typeof it.id !== 'string' || seen.has(it.id) || !(PAGE_SECTIONS.includes(it.id) || blocks[it.id])) continue;
+    if (!isObj(it) || typeof it.id !== 'string' || seen.has(it.id) || !(order.includes(it.id) || blocks[it.id])) continue;
     seen.add(it.id); layout.push({ id: it.id, on: it.on !== false });
   }
   // A section added to the site later takes its usual place; a block missing from the order goes last, hidden
-  PAGE_SECTIONS.forEach((id, i) => {
+  order.forEach((id, i) => {
     if (seen.has(id)) return;
-    const before = PAGE_SECTIONS.slice(0, i).reverse().find(x => layout.some(l => l.id === x));
+    const before = order.slice(0, i).reverse().find(x => layout.some(l => l.id === x));
     layout.splice(before ? layout.findIndex(l => l.id === before) + 1 : 0, 0, { id, on: true });
   });
   for (const id of Object.keys(blocks)) if (!seen.has(id)) layout.push({ id, on: false });
   return { v: 1, layout, sections, blocks };
 }
+export const normalizeHome = (raw: unknown): HomeContent => normalizePage(SECTIONS, raw);
 
 /** Settings as stored → homepage content (with the older settings while `home_page` does not exist yet). */
 export function resolveHome(map: Record<string, unknown> | null | undefined): HomeContent {
@@ -412,16 +412,21 @@ export function videoEmbed(url: string): { kind: 'frame' | 'file'; src: string }
 export function homeSummary(c: HomeContent): string[] {
   const out: string[] = [];
   const on = new Set(c.layout.filter(l => l.on).map(l => l.id));
-  const st = (o: Obj | undefined, k: string) => String(o?.[k] ?? '').replace(/\s+/g, ' ').trim();
-  const figures = (c.sections.stats.items as Obj[]).map(x => `${st(x, 'value')} ${st(x, 'label')}`);
+  const figures = (c.sections.stats.items as Obj[]).map(x => `${flat(x, 'value')} ${flat(x, 'label')}`);
   if (on.has('stats') && figures.length) out.push(`Homepage figures: ${figures.join('; ')}.`);
-  if (on.has('welcome')) out.push(`Homepage welcome: ${st(c.sections.welcome, 'text')}`);
+  if (on.has('welcome')) out.push(`Homepage welcome: ${flat(c.sections.welcome, 'text')}`);
+  return [...out, ...blockSummary(c)];
+}
+const flat = (o: Obj | undefined, k: string) => String(o?.[k] ?? '').replace(/\s+/g, ' ').trim();
+/** Texts of the blocks added to a page (shown ones only). */
+export function blockSummary(c: HomeContent): string[] {
+  const out: string[] = [];
   for (const l of c.layout) {
     const b = c.blocks[l.id];
     if (!l.on || !b) continue;
-    const items = (b.items as Obj[]).map(i => [st(i, 'title'), st(i, 'text')].filter(Boolean).join(': ')).filter(Boolean);
-    const line = [st(b, 'title'), st(b, 'text'), ...items].filter(Boolean).join(' — ');
-    if (line) out.push(`Homepage information: ${line.slice(0, 1500)}`);
+    const items = (b.items as Obj[]).map(i => [flat(i, 'title'), flat(i, 'text')].filter(Boolean).join(': ')).filter(Boolean);
+    const line = [flat(b, 'title'), flat(b, 'text'), ...items].filter(Boolean).join(' — ');
+    if (line) out.push(`Website information: ${line.slice(0, 1500)}`);
   }
   return out;
 }

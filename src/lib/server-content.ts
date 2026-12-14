@@ -1,5 +1,8 @@
 import { supabaseAdmin, isAdminDbConfigured } from '@/lib/supabase';
 import { DEFAULT_CAMPAIGN, type CampaignConfig } from '@/lib/site-settings';
+import { PAGES, type PageId } from '@/lib/pages';
+import type { Obj } from '@/lib/home-content';
+import type { Metadata } from 'next';
 import { blogPosts } from '@/data/blog-posts';
 import { doctors } from '@/data/doctors';
 
@@ -21,20 +24,31 @@ export async function getCampaignServer(): Promise<CampaignConfig> {
   return { ...DEFAULT_CAMPAIGN, ...(value ?? {}) };
 }
 
-/** Saved homepage content (and the older settings it replaces), for the first render. Kept a few seconds so a build does not ask once per page. */
-const HOME_KEYS = ['home_page', 'home_hero', 'home_hero_images', 'home_stats'];
-let homeMemo: { at: number; value: Promise<Record<string, unknown> | null> } | null = null;
-export const forgetHome = () => { homeMemo = null; };
-export function getHomeServer(): Promise<Record<string, unknown> | null> {
-  if (homeMemo && Date.now() - homeMemo.at < 5000) return homeMemo.value;
+/** Saved content of an edited page (with the older settings it replaces), for the first render. Kept a few seconds so a build does not ask once per page. */
+const pageMemo = new Map<PageId, { at: number; value: Promise<Record<string, unknown> | null> }>();
+export const forgetPages = () => pageMemo.clear();
+export function getPageServer(page: PageId): Promise<Record<string, unknown> | null> {
+  const memo = pageMemo.get(page);
+  if (memo && Date.now() - memo.at < 5000) return memo.value;
+  const { setting, older } = PAGES[page];
   const value = safe(async () => {
-    const { data, error } = await supabaseAdmin.from('site_settings').select('key, value').in('key', HOME_KEYS);
+    const { data, error } = await supabaseAdmin.from('site_settings').select('key, value').in('key', [setting, ...older]);
     if (error || !data) return null;
     const map = Object.fromEntries(data.map(r => [r.key as string, r.value as unknown]));
-    return map.home_page ? { home_page: map.home_page } : map;
+    return map[setting] ? { [setting]: map[setting] } : map;
   });
-  homeMemo = { at: Date.now(), value };
+  pageMemo.set(page, { at: Date.now(), value });
   return value;
+}
+
+/** Title, description and picture chosen in the editor ("Google & sharing"). */
+export function seoMetadata(seo: Obj, locale: string): Metadata {
+  const own = locale === 'fr' ? seo.fr : undefined;
+  const title = own?.title || String(seo.title); const description = own?.description || String(seo.description); const image = String(seo.image);
+  return {
+    title: { absolute: title }, description,
+    ...(image ? { openGraph: { type: 'website' as const, title, description, images: [{ url: image }] }, twitter: { card: 'summary_large_image' as const, title, description, images: [image] } } : {}),
+  };
 }
 
 export interface PostMeta { title: string; excerpt: string; cover: string; publishedAt?: string; author?: string }

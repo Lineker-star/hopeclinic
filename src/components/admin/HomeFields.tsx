@@ -88,7 +88,7 @@ function List({ field, items, onChange, lang }: { field: Extract<Field, { type: 
   const pic = (x: Obj) => String(x.image || x.url || '');
   const small = 'p-1.5 rounded text-brand-muted hover:text-brand-ink hover:bg-brand-blue-50 disabled:opacity-30';
   return (
-    <fieldset>
+    <fieldset className="min-w-0">
       <legend className={labelCls}>{field.label} <span className="font-normal text-brand-muted">({items.length})</span></legend>
       {field.hint && <p className="text-[11px] text-brand-muted -mt-0.5 mb-1.5">{field.hint}</p>}
       <div className="space-y-1.5">

@@ -3,23 +3,24 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowDown, ArrowLeft, ArrowUp, ChevronRight, Copy, ExternalLink, Eye, EyeOff, GripVertical, History, Loader2, Monitor, Plus, RotateCcw, Send, Smartphone, Trash2, X } from 'lucide-react';
 import {
-  BLOCK_DEFAULTS, BLOCK_FIELDS, BLOCK_KINDS, FIXED_SECTIONS, MAX_BLOCKS, cleanLink, newId, normalizeHome, normalizeObj, sectionDef,
+  BLOCK_DEFAULTS, BLOCK_FIELDS, BLOCK_KINDS, MAX_BLOCKS, cleanLink, newId, normalizeObj,
   type Field, type HomeContent, type Obj,
 } from '@/lib/home-content';
+import { PAGES, type PageId } from '@/lib/pages';
 import { EDIT_PARAM } from '@/components/home/HomeContent';
 import { StatusMessage } from './ui';
 import { Fields, type Lang } from './HomeFields';
 import LinkedItems from './LinkedItems';
 
-const API = '/api/admin/home-page';
-const DRAFT = 'hc_home_draft';
+const API = '/api/admin/page-content';
 const SETTINGS = '/admin-hck-2025/dashboard/settings';
 interface Version { at: string; by: string }
 interface Draft { content: HomeContent; base: string | null }
 
+const draftKey = (page: PageId) => `hc_${page}_draft`;
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const when = (s: string) => new Date(s).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-const readDraft = (): Draft | null => { try { const d = JSON.parse(localStorage.getItem(DRAFT) ?? 'null'); return d?.content?.sections ? { content: normalizeHome(d.content), base: d.base ?? null } : null; } catch { return null; } };
+const readDraft = (page: PageId): Draft | null => { try { const d = JSON.parse(localStorage.getItem(draftKey(page)) ?? 'null'); return d?.content?.sections ? { content: PAGES[page].normalize(d.content), base: d.base ?? null } : null; } catch { return null; } };
 
 /** Links typed in a form that a visitor could not follow. */
 function badLinks(fields: Field[], o: Obj, kind?: string): string[] {
@@ -31,7 +32,11 @@ function badLinks(fields: Field[], o: Obj, kind?: string): string[] {
   });
 }
 
-export default function HomeEditor() {
+/** Edit one page (see src/lib/pages.ts) with its live preview: draft, publish, versions. */
+export default function PageEditor({ page }: { page: PageId }) {
+  const { title, path, sections: defs } = PAGES[page];
+  const sectionDef = (id: string) => defs.find(d => d.id === id);
+  const fixed = defs.filter(d => d.fixed).map(d => d.id);
   const [content, setContent] = useState<HomeContent | null>(null);
   const [saved, setSaved] = useState<HomeContent | null>(null);
   const [base, setBase] = useState<string | null>(null);
@@ -51,26 +56,26 @@ export default function HomeEditor() {
   const forms = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
-    const r = await fetch(API, { cache: 'no-store' });
+    const r = await fetch(`${API}?page=${page}`, { cache: 'no-store' });
     const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.error || 'The homepage could not be loaded.');
+    if (!r.ok) throw new Error(d.error || 'This page could not be loaded.');
     return d as { content: HomeContent; base: string | null; history: Version[] };
-  }, []);
+  }, [page]);
 
   useEffect(() => {
     load().then(d => {
-      const draft = readDraft();
+      const draft = readDraft(page);
       const use = draft && !same(draft.content, d.content) ? draft : null;
       setSaved(d.content); setHistory(d.history); setContent(use?.content ?? d.content); setBase(use ? use.base : d.base);
       if (use) setStatus({ ok: true, msg: 'Your unpublished changes are back.' });
     }).catch(e => setFailed(e.message));
-  }, [load]);
+  }, [load, page]);
 
   const dirty = useMemo(() => Boolean(content && saved && !same(content, saved)), [content, saved]);
   useEffect(() => {
     if (!content || !saved) return;
-    try { if (dirty) localStorage.setItem(DRAFT, JSON.stringify({ content, base })); else localStorage.removeItem(DRAFT); } catch { /* private window */ }
-  }, [content, saved, base, dirty]);
+    try { if (dirty) localStorage.setItem(draftKey(page), JSON.stringify({ content, base })); else localStorage.removeItem(draftKey(page)); } catch { /* private window */ }
+  }, [content, saved, base, dirty, page]);
 
   /* ── Preview ── */
   const post = useCallback((m: object) => frame.current?.contentWindow?.postMessage(m, window.location.origin), []);
@@ -78,22 +83,23 @@ export default function HomeEditor() {
     const on = (e: MessageEvent) => {
       if (e.origin !== window.location.origin || e.source !== frame.current?.contentWindow) return;
       if (e.data?.type === 'hc-ready') setReady(n => n + 1);
-      if (e.data?.type === 'hc-pick' && typeof e.data.id === 'string') { setSel(e.data.id); setPanel(''); setTab('edit'); }
+      if (e.data?.type === 'hc-pick' && typeof e.data.id === 'string') { if (page !== 'home' && ['header', 'footer'].includes(e.data.id)) { setStatus({ ok: true, msg: 'The menu and the footer are edited in “Homepage”.' }); return; } setSel(e.data.id); setPanel(''); setTab('edit'); }
     };
     window.addEventListener('message', on);
     return () => window.removeEventListener('message', on);
-  }, []);
+  }, [page]);
   useEffect(() => {
     if (!ready || !content) return;
-    const t = setTimeout(() => post({ type: 'hc-home', content }), 120);
+    const t = setTimeout(() => post({ type: 'hc-home', page, content }), 120);
     return () => clearTimeout(t);
-  }, [content, ready, post]);
+  }, [content, ready, post, page]);
   useEffect(() => {
     if (!ready) return;
     const t = setTimeout(() => post({ type: 'hc-focus', id: sel ?? 'none' }), 250);
     return () => clearTimeout(t);
   }, [sel, ready, device, post]);
-  const open = (id: string | null) => { setSel(id); setPanel(''); if (id === 'app_home') setDevice('phone'); forms.current?.scrollTo(0, 0); };
+  const open = (id: string | null) => { setSel(id); setPanel(''); if (id === 'app_home') setDevice('phone'); };
+  useEffect(() => { forms.current?.scrollTo(0, 0); }, [sel]);
   const refreshPreview = useCallback(() => frame.current?.contentWindow?.dispatchEvent(new Event('hc-refresh')), []);
 
   if (failed) return <p role="alert" className="bg-white rounded-xl border border-brand-blue-100 p-6 text-brand-red-500">{failed}</p>;
@@ -123,13 +129,13 @@ export default function HomeEditor() {
     insert(normalizeObj(BLOCK_FIELDS, { kind, title: label, text: kind === 'gallery' || kind === 'video' ? '' : 'Write your text here.', items }, BLOCK_DEFAULTS), at >= 0 ? at : content.layout.length - 1);
   };
   const remove = (id: string) => {
-    if (!window.confirm(`Remove “${nameOf(id)}” from the homepage?`)) return;
+    if (!window.confirm(`Remove “${nameOf(id)}” from this page?`)) return;
     const blocks = { ...content.blocks }; delete blocks[id];
     change({ ...content, blocks, layout: content.layout.filter(l => l.id !== id) }); open(null);
   };
 
   const publish = async (force = false) => {
-    for (const id of [...content.layout.map(l => l.id), ...FIXED_SECTIONS]) {
+    for (const id of [...content.layout.map(l => l.id), ...fixed]) {
       const b = content.blocks[id];
       const bad = badLinks(b ? BLOCK_FIELDS : sectionDef(id)!.fields, b ?? content.sections[id], b ? String(b.kind) : undefined);
       if (bad.length) { open(id); setTab('edit'); setStatus({ ok: false, msg: `Not published: a link in “${nameOf(id)}” will not work (${bad[0].slice(0, 60)}).` }); return; }
@@ -137,7 +143,7 @@ export default function HomeEditor() {
     const sent = content;
     setBusy(true); setStatus(null); setConflict(false);
     try {
-      const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: sent, base, force }) });
+      const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ page, content: sent, base, force }) });
       const d = await r.json().catch(() => ({}));
       if (r.status === 409) setConflict(true);
       else if (!r.ok) setStatus({ ok: false, msg: r.status === 401 ? 'Your session has ended. Log in again: your changes are kept on this device.' : d.error || 'Not published. Please try again.' });
@@ -155,7 +161,7 @@ export default function HomeEditor() {
   };
   const restore = async (v: Version) => {
     if (dirty && !window.confirm('Replace your unpublished changes with this version?')) return;
-    const r = await fetch(`${API}?version=${encodeURIComponent(v.at)}`).catch(() => null);
+    const r = await fetch(`${API}?page=${page}&version=${encodeURIComponent(v.at)}`).catch(() => null);
     const d = r?.ok ? await r.json() : null;
     if (!d) { setStatus({ ok: false, msg: 'This version could not be opened.' }); return; }
     setContent(d.content); open(null); setStatus({ ok: true, msg: `Version of ${when(v.at)} opened. Check the preview, then press Publish.` });
@@ -163,20 +169,20 @@ export default function HomeEditor() {
 
   const iconBtn = 'p-1.5 rounded text-brand-muted hover:text-brand-ink hover:bg-brand-blue-50 disabled:opacity-30';
   const row = (id: string, i: number) => {
-    const fixed = i < 0; const on = fixed || content.layout[i].on;
+    const pinned = i < 0; const on = pinned || content.layout[i].on;
     const edited = !same(content.sections[id] ?? content.blocks[id], saved.sections[id] ?? saved.blocks[id]);
     return (
-      <li key={id} draggable={!fixed} onDragStart={e => { setDrag(id); e.dataTransfer.effectAllowed = 'move'; }} onDragEnd={() => setDrag(null)}
-        onDragOver={e => { if (drag && !fixed) e.preventDefault(); }} onDrop={e => { e.preventDefault(); if (drag && !fixed) moveTo(drag, i); setDrag(null); }}
+      <li key={id} draggable={!pinned} onDragStart={e => { setDrag(id); e.dataTransfer.effectAllowed = 'move'; }} onDragEnd={() => setDrag(null)}
+        onDragOver={e => { if (drag && !pinned) e.preventDefault(); }} onDrop={e => { e.preventDefault(); if (drag && !pinned) moveTo(drag, i); setDrag(null); }}
         className={`flex items-center rounded-lg border bg-white pr-1 ${drag === id ? 'opacity-40' : ''} border-brand-blue-100 hover:border-brand-blue-600`}>
-        {!fixed && <GripVertical className="w-4 h-4 ml-1.5 text-brand-muted/60 cursor-grab shrink-0" aria-hidden />}
+        {!pinned && <GripVertical className="w-4 h-4 ml-1.5 text-brand-muted/60 cursor-grab shrink-0" aria-hidden />}
         <button type="button" onClick={() => open(id)} className="flex-1 min-w-0 flex items-center gap-2 px-2 py-2.5 text-left text-sm">
           <span className={`truncate font-medium ${on ? 'text-brand-ink' : 'text-brand-muted line-through'}`}>{nameOf(id)}</span>
           {content.blocks[id] && <span className="text-[10px] font-semibold bg-brand-blue-50 text-brand-blue-700 rounded px-1.5 py-0.5 shrink-0">Block</span>}
           {edited && <span title="Changed, not published yet" className="w-2 h-2 rounded-full bg-brand-yellow-400 shrink-0"><span className="sr-only">changed</span></span>}
-          {fixed && <ChevronRight className="w-4 h-4 text-brand-muted ml-auto shrink-0" />}
+          {pinned && <ChevronRight className="w-4 h-4 text-brand-muted ml-auto shrink-0" />}
         </button>
-        {!fixed && <>
+        {!pinned && <>
           <button type="button" className={iconBtn} disabled={i === 0} onClick={() => moveTo(id, i - 1)} aria-label={`Move ${nameOf(id)} up`}><ArrowUp className="w-3.5 h-3.5" /></button>
           <button type="button" className={iconBtn} disabled={i === content.layout.length - 1} onClick={() => moveTo(id, i + 1)} aria-label={`Move ${nameOf(id)} down`}><ArrowDown className="w-3.5 h-3.5" /></button>
           <button type="button" className={iconBtn} onClick={() => toggle(id)} aria-label={`${on ? 'Hide' : 'Show'} ${nameOf(id)}`}>{on ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}</button>
@@ -184,13 +190,13 @@ export default function HomeEditor() {
       </li>
     );
   };
-  const seo = content.sections.seo;
+  const seo = sel?.endsWith('seo') ? value : undefined;
 
   return (
     <div className="flex flex-col gap-3 lg:h-[calc(100vh-7.5rem)]">
       {/* Title and actions */}
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="text-2xl font-bold text-brand-ink mr-auto" style={{ fontFamily: 'Cormorant Garamond, serif' }}>Homepage</h1>
+        <h1 className="text-2xl font-bold text-brand-ink mr-auto" style={{ fontFamily: 'Cormorant Garamond, serif' }}>{title}</h1>
         <StatusMessage status={status} />
         {dirty && !status && <span className="text-sm text-brand-muted">Changes not published yet</span>}
         <button type="button" onClick={() => { setPanel(panel === 'history' ? '' : 'history'); setSel(null); setTab('edit'); }} className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-ink border border-brand-blue-100 bg-white rounded-lg px-3 py-2 hover:border-brand-blue-600"><History className="w-4 h-4" /> Versions</button>
@@ -199,7 +205,7 @@ export default function HomeEditor() {
       </div>
       {conflict && (
         <div role="alert" className="bg-amber-50 border border-amber-300 text-amber-900 rounded-xl px-4 py-3 text-sm flex flex-wrap items-center gap-3">
-          <span className="flex-1 min-w-[240px]">Someone else published the homepage while you were editing. Publishing yours replaces theirs (it stays in “Versions”).</span>
+          <span className="flex-1 min-w-[240px]">Someone else published this page while you were editing. Publishing yours replaces theirs (it stays in “Versions”).</span>
           <button type="button" onClick={() => publish(true)} className="font-bold underline">Publish mine</button>
           <button type="button" onClick={() => discard()} className="font-bold underline">Open theirs</button>
         </div>
@@ -235,7 +241,7 @@ export default function HomeEditor() {
               </div>
               {lang === 'fr' && <p className="text-[11px] text-brand-muted">Leave a field empty to keep the automatic translation of the English text (shown in grey). After a change in English, check your French text too.</p>}
               <Fields key={`${sel}-${lang}`} fields={block ? BLOCK_FIELDS : def!.fields} value={value} onChange={setValue} lang={lang} kind={block ? String(block.kind) : undefined} />
-              {sel === 'seo' && (
+              {seo && (
                 <div className="rounded-lg border border-brand-blue-100 p-3"><p className="text-[11px] text-brand-muted mb-1">On Google</p><p className="text-[#1a0dab] text-base leading-snug">{String(seo.title)}</p><p className="text-xs text-brand-body mt-1">{String(seo.description)}</p></div>
               )}
               {def?.linked && <div className="border-t border-brand-blue-100 pt-4"><LinkedItems key={`${sel}-${lang}`} kind={def.linked} lang={lang} onSaved={refreshPreview} /></div>}
@@ -256,14 +262,14 @@ export default function HomeEditor() {
           ) : (
             <div className="space-y-4">
               <p className="text-sm text-brand-body">Choose a section here, or click on it in the preview. Nothing changes on the website until you press <strong>Publish</strong>.</p>
-              <ul className="space-y-1.5">{row('header', -1)}{content.layout.map((l, i) => row(l.id, i))}{row('footer', -1)}</ul>
+              <ul className="space-y-1.5">{fixed.includes('header') && row('header', -1)}{content.layout.map((l, i) => row(l.id, i))}{fixed.includes('footer') && row('footer', -1)}</ul>
               {panel === 'add' ? (
                 <div className="rounded-xl border-2 border-brand-blue-600 p-3 space-y-1.5">
                   <div className="flex items-center justify-between"><p className="font-bold text-sm text-brand-ink">Which block?</p><button type="button" aria-label="Close" onClick={() => setPanel('')} className={iconBtn}><X className="w-4 h-4" /></button></div>
                   {BLOCK_KINDS.map(([k, l, h]) => <button key={k} type="button" onClick={() => addBlock(k, l)} className="w-full text-left rounded-lg px-3 py-2 hover:bg-brand-blue-50"><span className="block text-sm font-semibold text-brand-ink">{l}</span><span className="block text-xs text-brand-muted">{h}</span></button>)}
                 </div>
               ) : <button type="button" disabled={full} onClick={() => setPanel('add')} className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-brand-blue-100 py-2.5 text-sm font-semibold text-brand-blue-700 hover:border-brand-blue-600 disabled:opacity-50"><Plus className="w-4 h-4" /> Add a block</button>}
-              <div><p className="text-xs font-semibold text-brand-muted mb-1.5">Also</p><ul className="space-y-1.5">{FIXED_SECTIONS.filter(id => !['header', 'footer'].includes(id)).map(id => row(id, -1))}</ul></div>
+              <div><p className="text-xs font-semibold text-brand-muted mb-1.5">Also</p><ul className="space-y-1.5">{fixed.filter(id => !['header', 'footer'].includes(id)).map(id => row(id, -1))}</ul></div>
             </div>
           )}
         </div>
@@ -271,12 +277,12 @@ export default function HomeEditor() {
         {/* Live preview */}
         <div className={`${tab === 'preview' ? 'flex h-[75vh]' : 'hidden'} lg:flex lg:h-auto flex-1 min-w-0 flex-col rounded-xl border border-brand-blue-100 bg-white overflow-hidden`}>
           <div className="flex items-center gap-1 px-3 py-1.5 border-b border-brand-blue-100">
-            <p className="text-xs text-brand-muted mr-auto truncate">Preview with your changes{sel === 'seo' ? ' (Google texts are not visible on the page)' : ''}</p>
+            <p className="text-xs text-brand-muted mr-auto truncate">Preview with your changes{seo ? ' (Google texts are not visible on the page)' : ''}</p>
             {([['en', 'EN'], ['fr', 'FR']] as const).map(([l, n]) => <button key={l} type="button" aria-pressed={lang === l} onClick={() => setLang(l)} aria-label={`Preview in ${l === 'en' ? 'English' : 'French'}`} className={`px-2 py-1 rounded text-xs font-bold ${lang === l ? 'bg-brand-yellow-400 text-brand-ink' : 'text-brand-muted'}`}>{n}</button>)}
             <button type="button" aria-label="Computer" aria-pressed={device === 'computer'} onClick={() => setDevice('computer')} className={`p-1.5 rounded ${device === 'computer' ? 'bg-brand-yellow-400 text-brand-ink' : 'text-brand-muted'}`}><Monitor className="w-4 h-4" /></button>
             <button type="button" aria-label="Phone" aria-pressed={device === 'phone'} onClick={() => setDevice('phone')} className={`p-1.5 rounded ${device === 'phone' ? 'bg-brand-yellow-400 text-brand-ink' : 'text-brand-muted'}`}><Smartphone className="w-4 h-4" /></button>
           </div>
-          <Preview frame={frame} src={`/${lang}?${EDIT_PARAM}=1`} width={device === 'phone' ? 390 : 1280} />
+          <Preview frame={frame} src={`/${lang}${path === '/' ? '' : path}?${EDIT_PARAM}=1`} width={device === 'phone' ? 390 : 1280} />
         </div>
       </div>
     </div>
@@ -295,7 +301,7 @@ function Preview({ frame, src, width }: { frame: React.RefObject<HTMLIFrameEleme
   const k = size.w ? Math.min(1, size.w / width) : 1;
   return (
     <div ref={box} className="relative flex-1 min-h-0 overflow-hidden bg-brand-blue-50">
-      {size.w > 0 && <iframe ref={frame} src={src} title="Homepage preview" className="absolute top-0 origin-top-left bg-white border-0" style={{ width, height: size.h / k, transform: `scale(${k})`, left: Math.max(0, (size.w - width * k) / 2) }} />}
+      {size.w > 0 && <iframe ref={frame} src={src} title="Page preview" className="absolute top-0 origin-top-left bg-white border-0" style={{ width, height: size.h / k, transform: `scale(${k})`, left: Math.max(0, (size.w - width * k) / 2) }} />}
     </div>
   );
 }

@@ -2,8 +2,8 @@
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import {
-  DEFAULT_SITE_INFO, DEFAULT_CAMPAIGN, DEFAULT_ABOUT, DEFAULT_PAYMENTS, DEFAULT_ANDROID_APP,
-  type SiteInfo, type CampaignConfig, type AboutContent, type PublicSettingKey, type PaymentsConfig, type AndroidAppConfig,
+  DEFAULT_SITE_INFO, DEFAULT_CAMPAIGN, DEFAULT_PAYMENTS, DEFAULT_ANDROID_APP,
+  type SiteInfo, type CampaignConfig, type PublicSettingKey, type PaymentsConfig, type AndroidAppConfig,
 } from '@/lib/site-settings';
 
 type SettingsMap = Partial<Record<PublicSettingKey, unknown>>;
@@ -11,7 +11,7 @@ type SettingsMap = Partial<Record<PublicSettingKey, unknown>>;
 // One shared request per page load, however many components ask.
 let cache: Promise<SettingsMap> | null = null;
 const listeners = new Set<(m: SettingsMap) => void>();
-const ALL_KEYS = 'site_info,campaign_popup,home_page,home_hero,home_hero_images,home_stats,home_about_page,payments,android_app';
+const ALL_KEYS = 'site_info,campaign_popup,home_page,about_page,home_hero,home_hero_images,home_stats,home_about_page,payments,android_app';
 
 function load(force = false): Promise<SettingsMap> {
   if (!cache || force) {
@@ -70,11 +70,6 @@ export function useSiteInfo(): SiteInfo {
 export function useCampaign(): { campaign: CampaignConfig; ready: boolean } {
   const { map, ready } = useSettingsMap();
   return { campaign: merge(DEFAULT_CAMPAIGN, map.campaign_popup), ready };
-}
-
-export function useAboutContent(): AboutContent {
-  const { map } = useSettingsMap();
-  return merge(DEFAULT_ABOUT, map.home_about_page);
 }
 
 export function usePayments(): PaymentsConfig {

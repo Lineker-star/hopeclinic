@@ -1,5 +1,5 @@
-import HomeEditor from '@/components/admin/HomeEditor';
+import PageEditor from '@/components/admin/PageEditor';
 
 export default function HomepageAdmin() {
-  return <HomeEditor />;
+  return <PageEditor page="home" />;
 }
