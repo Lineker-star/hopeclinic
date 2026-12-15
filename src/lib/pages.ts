@@ -4,7 +4,7 @@
  */
 import { SECTIONS, legacySettings, normalizeHome, normalizePage, resolveHome, type HomeContent, type SectionDef } from './home-content.ts';
 import { ABOUT_SECTIONS, legacyAbout, normalizeAbout, resolveAbout } from './about-content.ts';
-import { CONTACT, DOCTORS, GALLERY, NETWORK, SERVICES, STAFF } from './more-pages.ts';
+import { BLOG, CONTACT, DOCTORS, GALLERY, NETWORK, SERVICES, STAFF } from './more-pages.ts';
 
 export interface EditablePage {
   title: string;
@@ -37,6 +37,7 @@ export const PAGES = {
   gallery: page('gallery', 'Gallery page', '/gallery', GALLERY),
   network: page('network', 'Network page', '/hope-clinics-network', NETWORK),
   contact: page('contact', 'Contact page', '/contact', CONTACT),
+  blog: page('blog', 'Blog page', '/blog', BLOG),
 } satisfies Record<string, EditablePage>;
 export type PageId = keyof typeof PAGES;
 export const isPageId = (v: unknown): v is PageId => typeof v === 'string' && Object.hasOwn(PAGES, v);

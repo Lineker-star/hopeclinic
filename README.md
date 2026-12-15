@@ -158,7 +158,7 @@ crawled because their terms forbid it; do not add them without their written per
 
 ## Live page editor (Admin → Website Content → Homepage, and Admin → Website Pages)
 
-Every text, photo, button, list, section and block of the homepage, the About, Services, Doctors, Staff, Gallery, Network and Contact pages, the top bar, the footer, the app home screen and the Google previews is edited here, with a live preview (click a section in it to open its form).
+Every text, photo, button, list, section and block of the homepage, the About, Services, Doctors, Staff, Gallery, Network, Contact and Blog pages, the top bar, the footer, the app home screen and the Google previews is edited here, with a live preview (click a section in it to open its form).
 
 - **Publish** puts the changes online. Until then they are a draft kept on that device. **Versions** keeps the last 20 publications.
 - **English / Français**: an empty French field uses the automatic translation.

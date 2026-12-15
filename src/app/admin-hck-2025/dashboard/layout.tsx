@@ -44,6 +44,7 @@ const NAV: NavItem[] = [
       { label: 'Gallery page',  href: `${BASE}/pages/gallery`,  icon: ImageIcon },
       { label: 'Network page',  href: `${BASE}/pages/network`,  icon: MapPin },
       { label: 'Contact page',  href: `${BASE}/pages/contact`,  icon: Mail },
+      { label: 'Blog page',     href: `${BASE}/pages/blog`,     icon: FileText },
     ],
   },
   {

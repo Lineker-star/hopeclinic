@@ -1,5 +1,5 @@
 /**
- * Services, Doctors, Staff, Gallery, Network and Contact pages as data (see home-content.ts and pages.ts).
+ * Services, Doctors, Staff, Gallery, Network, Contact and Blog pages as data (see home-content.ts and pages.ts).
  * The lists themselves (departments, doctors…) stay in their own tables and are edited inside the same forms.
  * No `@/` imports: the unit tests load this file directly with Node.
  */
@@ -136,4 +136,28 @@ export const CONTACT: SectionDef[] = [
   },
   { id: 'contact_map', label: 'Map', settings: true, help: 'Map of the clinic. Its position is in Site Settings.', fields: [text('title', 'Title'), text('text', 'Text under the map'), text('open', 'Link under the map', 60)], defaults: { title: 'Find Us on the Map', text: 'Quartier Koumé-Bonis, Bertoua, East Region, Cameroon', open: 'Open in Google Maps ↗' } },
   seo('contact', 'Contact Hope Clinic Koumé — Bertoua, Cameroon', 'Phone, WhatsApp, email, address, map and opening hours of Hope Clinic Koumé in Bertoua, Cameroon. Emergency 24/7.'),
+];
+
+/** Categories an article can have (the same list as in Admin → Blog). */
+export const BLOG_CATEGORIES = ['Events & Campaigns', 'Health Awareness', 'Clinic News', 'Medical Achievements', 'Partnerships'].map(c => [c, c]) as [string, string][];
+export const BLOG: SectionDef[] = [
+  banner('blog', { kicker: 'Stay Informed', title: 'News & Articles', text: 'Health tips, clinic news and community stories from Hope Clinic Koumé', image: '/images/site/page-blog.webp', crumb: 'Blog' }),
+  {
+    id: 'blog_list', label: 'Articles', linked: 'blog', help: 'All your published articles, the newest first, with a search box and one filter per category.',
+    fields: [
+      toggle('featured', 'Show the first article large, at the top', 'The article marked “Featured” in Admin → Blog, otherwise the newest.'), text('featured_label', 'Label on the large article', 40),
+      text('search', 'Text in the search box', 60), text('all', 'First filter', 40),
+      { k: 'groups', label: 'Filters', type: 'list', one: 'Filter', max: 8, hint: 'The name is also shown on the photo of each article of that category.', item: [{ k: 'category', label: 'Category', type: 'select', options: BLOG_CATEGORIES }, text('label', 'Name', 60)] },
+      text('minutes', 'After the reading time', 30, 'For example “min read”.'), text('read', 'Link on each card', 30), text('empty', 'When nothing is found'),
+    ],
+    defaults: {
+      featured: true, featured_label: '⭐ Featured', search: 'Search articles...', all: 'All',
+      groups: BLOG_CATEGORIES.map(([category]) => ({ category, label: category })), minutes: 'min read', read: 'Read', empty: 'No articles found matching your search.',
+    },
+  },
+  {
+    id: 'blog_newsletter', label: 'Newsletter', help: 'Form to receive the news by email.', fields: [text('title', 'Title'), area('text', 'Text')],
+    defaults: { title: 'Stay Updated', text: 'Subscribe to receive health tips and news from Hope Clinic Koumé' },
+  },
+  seo('blog', 'News & Articles — Hope Clinic Koumé, Bertoua', 'Health tips, clinic news, campaigns and community stories from Hope Clinic Koumé in Bertoua, Cameroon.'),
 ];
