@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Bell, BellRing, Loader2, CalendarCheck } from 'lucide-react';
 import { APP, type AppLang } from '@/lib/app-i18n';
+import { BOXES } from '@/lib/page-texts';
+import { useHomeWords } from '@/components/home/HomeContent';
 import { followAppointment, pushSupported, isIos, isStandalone } from '@/lib/push-client';
 import { saveAppointment, patchAppointment, loadAppointments } from '@/lib/my-appointments';
 import { localizeMessage } from '@/lib/i18n-booking';
@@ -22,7 +24,7 @@ interface Props {
  * for it. Used on the booking confirmation and on the tracker.
  */
 export default function NotifyMe({ lang, reference, email, date, time, status = 'PENDING', label }: Props) {
-  const t = APP[lang];
+  const t = { ...APP[lang], ...useHomeWords('booking_boxes', BOXES[lang]).notify };
   const lp = lang === 'fr' ? '/fr' : '';
   const [on, setOn] = useState(false);
   const [busy, setBusy] = useState(false);

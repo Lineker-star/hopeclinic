@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useSettingsMap } from '@/hooks/useSiteSettings';
 import { normalizeHome, type HomeContent, type ICONS, type Obj } from '@/lib/home-content';
+import { applyWords } from '@/lib/page-words';
 import { PAGES, type PageId } from '@/lib/pages';
 import { splitPath } from '@/components/app/AppShell';
 
@@ -44,7 +45,7 @@ function read(o: Obj, fr: boolean): Sec {
 }
 
 /* ── Content for the whole page ── */
-interface Ctx { content: HomeContent; editing: boolean; fr: boolean }
+interface Ctx { content: HomeContent; editing: boolean; fr: boolean; /** The homepage content (header, footer, app bars), also inside another page */ home: HomeContent }
 const HomeCtx = createContext<Ctx | null>(null);
 const FALLBACK = normalizeHome(null);
 
@@ -71,7 +72,7 @@ export function PageProvider({ page, initial, children }: { page: PageId; initia
     const root = document.documentElement; const here = window.location.origin;
     const tell = (m: object) => window.parent.postMessage(m, here);
     const show = (id: string) => {
-      root.dataset.app = id === 'app_home' ? '1' : '0';
+      root.dataset.app = id === 'app_home' || id === 'app_bar' ? '1' : '0';
       requestAnimationFrame(() => document.querySelector(`[data-home="${CSS.escape(id)}"]`)?.scrollIntoView({ behavior: 'smooth', block: id === 'header' ? 'end' : 'start' }));
     };
     const mark = (id: string) => document.querySelectorAll('[data-home]').forEach(e => e.toggleAttribute('data-home-active', e.getAttribute('data-home') === id));
@@ -112,10 +113,18 @@ export function PageProvider({ page, initial, children }: { page: PageId; initia
   }, [page, ready, map]);
 
   const saved = useMemo(() => PAGES[page].resolve(page !== 'home' ? own ?? initial : ready && Object.keys(map).length ? map : initial), [page, own, ready, map, initial]);
-  const value = useMemo<Ctx>(() => ({ content: draft ?? saved, editing, fr: locale === 'fr' }), [draft, saved, editing, locale]);
+  const outer = useContext(HomeCtx);
+  const value = useMemo<Ctx>(() => { const content = draft ?? saved; return { content, editing, fr: locale === 'fr', home: page === 'home' ? content : outer?.home ?? content }; }, [draft, saved, editing, locale, page, outer?.home]);
   return <HomeCtx.Provider value={value}>{children}</HomeCtx.Provider>;
 }
-export const useHome = (): Ctx => useContext(HomeCtx) ?? { content: FALLBACK, editing: false, fr: false };
+export const useHome = (): Ctx => useContext(HomeCtx) ?? { content: FALLBACK, editing: false, fr: false, home: FALLBACK };
+
+/** Words written in code with the changes made in a section of the homepage editor (app bars, booking boxes). */
+export function useHomeWords<T>(id: string, base: T): T {
+  const { home, fr } = useHome();
+  const o = home.sections[id];
+  return useMemo(() => (o ? applyWords(base, p => (fr ? o.fr?.[p] : typeof o[p] === 'string' ? (o[p] as string) : undefined)) : base), [o, fr, base]);
+}
 
 /** One built-in section or added block, ready to read. */
 export function useSection(id: string): Sec {

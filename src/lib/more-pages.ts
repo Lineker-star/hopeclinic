@@ -3,7 +3,7 @@
  * The lists themselves (departments, doctors…) stay in their own tables and are edited inside the same forms.
  * No `@/` imports: the unit tests load this file directly with Node.
  */
-import { area, banner, buttons, image, plain, seo, text, toggle, type Field, type SectionDef } from './home-content.ts';
+import { area, banner, buttons, color, image, plain, seo, text, toggle, type Field, type Obj, type SectionDef } from './home-content.ts';
 
 const COUNT = 'Write {count} where the number should appear.';
 const emojiCards = (label: string, one: string): Field => ({ k: 'items', label, type: 'list', one, max: 12, item: [plain('emoji', 'Symbol', 'One emoji, for example ❤️'), text('title', 'Title', 100), area('text', 'Text')] });
@@ -94,6 +94,18 @@ export const GALLERY: SectionDef[] = [
   seo('gallery', 'Gallery — Hope Clinic Koumé in pictures', 'Photos and videos of Hope Clinic Koumé: facilities, medical team, equipment and health campaigns in Bertoua, Cameroon.'),
 ];
 
+/** Colours of the map. The first four are the original ones; the code is what each clinic stores in “status”. */
+export const NETWORK_KEYS: Obj[] = ([['ACTIVE', 'Active', '#15803D'], ['PLANNED', 'Planned', '#1D4ED8'], ['IN_CONSTRUCTION', 'In Construction', '#B45309'], ['HISTORICAL', 'Historical', '#4B5563'], ['OUTREACH', 'Occasional / Outreach', '#7C3AED']] as const)
+  .map(([status, label, c]) => ({ status, label, color: c, fr: { label: ({ ACTIVE: 'Actif', PLANNED: 'Prévu', IN_CONSTRUCTION: 'En construction', HISTORICAL: 'Historique', OUTREACH: 'Occasionnel / Itinérant' } as Record<string, string>)[status] } }));
+/** The keys and regions of the saved Network page, as choices for a clinic. */
+export function networkChoices(sections: Record<string, Obj> | undefined): { status: [string, string][]; region: [string, string][] } {
+  const pick = (id: string, k: string, code: string, name: string) => {
+    const l = sections?.[id]?.[k];
+    return (Array.isArray(l) ? (l as Obj[]) : []).map(x => [String(x[code] ?? ''), String(x[name] || x[code] || '')] as [string, string]).filter(([c]) => c);
+  };
+  const status = pick('network_map', 'keys', 'status', 'label'); const region = pick('network_list', 'regions', 'region', 'title');
+  return { status: status.length ? status : NETWORK_KEYS.map(k => [String(k.status), String(k.label)]), region: region.length ? region : REGIONS };
+}
 export const REGIONS = [['East Cameroon', 'East Region of Cameroon'], ['Cameroon', 'Rest of Cameroon'], ['Africa', 'Africa'], ['World', 'The world']] as [string, string][];
 export const NETWORK: SectionDef[] = [
   {
@@ -101,12 +113,21 @@ export const NETWORK: SectionDef[] = [
     fields: [text('kicker', 'Badge', 80), text('title', 'Title'), text('text', 'Subtitle'), image('image', 'Background photo'), text('active', 'Under the number of active clinics', 60), plain('patients', 'Number of patients'), text('patients_label', 'Under the number of patients', 60), text('countries', 'Under the number of countries', 60), text('planned', 'Under the number of planned clinics', 60)],
     defaults: { kicker: 'Global Healing Ministry', title: 'The Global Hope Clinic Network', text: 'Functional Clinics | 30,726+ Patients | 10+ Countries | 1 Mission', image: '/images/site/page-network.webp', active: 'Active Clinics', patients: '30,726+', patients_label: 'Patients (Latest Yr)', countries: 'Countries', planned: 'Planned / Building' },
   },
-  { id: 'network_map', label: 'World map', help: 'Map of all the clinics, with the meaning of the colours.', fields: [text('title', 'Title'), toggle('legend', 'Show the meaning of the colours')], defaults: { title: 'Interactive World Map', legend: true } },
+  {
+    id: 'network_map', label: 'World map and colours', help: 'Map of all the clinics. Each key gives a colour and a name to the clinics of one status; add one for a new kind of place.',
+    fields: [
+      text('title', 'Title'), toggle('legend', 'Show the meaning of the colours'),
+      { k: 'keys', label: 'Keys (colours)', type: 'list', one: 'Key', max: 16, hint: 'A clinic takes the colour of the key chosen in its “Status”.', item: [text('label', 'Name', 60), color('color', 'Colour'), plain('status', 'Code', 'Saved on each clinic, for example OUTREACH. Change it only if no clinic uses it.')] },
+      { k: 'height', label: 'Height of the map on computers (pixels)', type: 'number', min: 280, max: 900 },
+      text('est', 'Before the year founded', 30), text('hq', 'Label of the headquarters', 40),
+    ],
+    defaults: { title: 'Interactive World Map', legend: true, keys: NETWORK_KEYS, height: 500, est: 'Est.', hq: 'Headquarters' },
+  },
   {
     id: 'network_list', label: 'Clinics by region', linked: 'network', help: 'Your clinics, region by region. A region without clinics is not shown.',
-    fields: [{ k: 'regions', label: 'Regions', type: 'list', one: 'Region', max: 4, item: [{ k: 'region', label: 'Clinics shown', type: 'select', options: REGIONS }, plain('emoji', 'Symbol', 'One emoji'), text('title', 'Title'), text('text', 'Text')] }],
+    fields: [{ k: 'regions', label: 'Regions', type: 'list', one: 'Region', max: 16, hint: 'The clinics of a region are those whose “Region” has this code.', item: [plain('region', 'Code', 'Saved on each clinic, for example Africa.'), plain('emoji', 'Symbol', 'One emoji'), text('title', 'Title'), text('text', 'Text')] }, text('one', 'Word after 1', 30), text('many', 'Word after 2 or more', 30)],
     defaults: {
-      regions: [['East Cameroon', '🇨🇲', 'East Region of Cameroon', 'The birthplace and HQ of the Hope Clinic network'], ['Cameroon', '🇨🇲', 'Rest of Cameroon', "Expanding healthcare across Cameroon's major cities"], ['Africa', '🌍', 'Africa', 'A continent-wide healing ministry'], ['World', '🌏', 'The World', 'Reaching beyond Africa to the nations']].map(([region, emoji, title, t]) => ({ region, emoji, title, text: t })),
+      regions: [['East Cameroon', '🇨🇲', 'East Region of Cameroon', 'The birthplace and HQ of the Hope Clinic network'], ['Cameroon', '🇨🇲', 'Rest of Cameroon', "Expanding healthcare across Cameroon's major cities"], ['Africa', '🌍', 'Africa', 'A continent-wide healing ministry'], ['World', '🌏', 'The World', 'Reaching beyond Africa to the nations']].map(([region, emoji, title, t]) => ({ region, emoji, title, text: t })), one: 'location', many: 'locations',
     },
   },
   {

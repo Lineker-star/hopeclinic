@@ -1,23 +1,26 @@
 'use client';
-import type { ComponentType } from 'react';
-import { MapPin, Calendar, CheckCircle, Clock, Navigation } from 'lucide-react';
+import type { ComponentType, ReactNode } from 'react';
+import { MapPin, Calendar, CheckCircle, Clock, Navigation, Truck } from 'lucide-react';
 import { useSupabaseRealtime } from '@/hooks/useSupabaseRealtime';
 import { fetchClinics, SEED_CLINICS, type ClinicLocation } from '@/lib/network-data';
 import NetworkMapWrapper from '@/components/map/NetworkMapWrapper';
 import { RowText, useSection } from '@/components/home/HomeContent';
 import { Banner, CallToAction, Sections, display, wrap } from './PageParts';
 
-const statusConfig = {
-  ACTIVE:          { label: 'Active',         color: '#15803D', bg: '#DCFCE7', icon: CheckCircle },
-  PLANNED:         { label: 'Planned',         color: '#1D4ED8', bg: '#DBEAFE', icon: Navigation },
-  IN_CONSTRUCTION: { label: 'In Construction', color: '#B45309', bg: '#FEF3C7', icon: Clock },
-  HISTORICAL:      { label: 'Historical',      color: '#4B5563', bg: '#F3F4F6', icon: MapPin },
-} as const;
+const ICONS: Record<string, typeof MapPin> = { ACTIVE: CheckCircle, PLANNED: Navigation, IN_CONSTRUCTION: Clock, OUTREACH: Truck };
 
-type StatusKey = keyof typeof statusConfig;
+export interface MapKey { status: string; label: string; name: ReactNode; color: string }
+/** The colour keys chosen in the editor (World map section). */
+export function useMapKeys(): MapKey[] {
+  const s = useSection('network_map');
+  return s.list('keys').filter(k => k.has('status')).map(k => ({ status: k.s('status'), label: k.s('label'), name: k.t('label'), color: k.s('color') || '#1769E0' }));
+}
 
 function Clinics() {
-  const regions = useSection('network_list').list('regions');
+  const list = useSection('network_list');
+  const regions = list.list('regions');
+  const map = useSection('network_map');
+  const keys = useMapKeys();
   const { data: clinics, loading } = useSupabaseRealtime<ClinicLocation[]>(
     'hope_clinic_locations',
     fetchClinics,
@@ -53,14 +56,15 @@ function Clinics() {
                   style={{ fontFamily: 'Cormorant Garamond, serif' }}>
                   {g.t('title')}
                 </h2>
-                <p className="text-brand-muted text-sm">{g.t('text')} — {regionClinics.length} location{regionClinics.length !== 1 ? 's' : ''}</p>
+                <p className="text-brand-muted text-sm">{g.has('text') && <>{g.t('text')} — </>}{regionClinics.length} {regionClinics.length === 1 ? list.t('one') : list.t('many')}</p>
               </div>
             </div>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
               {regionClinics.map((clinic) => {
-                const config = statusConfig[clinic.status as StatusKey] ?? statusConfig.PLANNED;
-                const StatusIcon = config.icon;
-                const isHQ = clinic.name.includes('(HQ)');
+                const key = keys.find(k => k.status === clinic.status);
+                const config = { color: key?.color ?? '#4B5563', name: key?.name ?? clinic.status.replace(/_/g, ' ').toLowerCase() };
+                const StatusIcon = ICONS[clinic.status] ?? MapPin;
+                const isHQ = Boolean(clinic.isHq);
                 return (
                   <div key={clinic.id}
                     className={`bg-white rounded-xl p-5 shadow-sm hover:shadow-md transition-all border-l-4 ${isHQ ? 'border-brand-yellow-400' : ''}`}
@@ -69,12 +73,12 @@ function Clinics() {
                       <h3 className="font-bold text-brand-ink text-sm leading-tight flex-1 mr-2"
                         style={{ fontFamily: 'Cormorant Garamond, serif' }}>
                         <RowText row={clinic} k="name" />
-                        {isHQ && <span className="ml-1 text-brand-yellow-500">★</span>}
+                        {isHQ && <span className="ml-1 text-brand-yellow-500" title={map.s('hq')} aria-label={map.s('hq')}>★</span>}
                       </h3>
                       <span className="flex items-center gap-1 text-xs px-2 py-0.5 rounded-full flex-shrink-0 font-medium"
-                        style={{ color: config.color, backgroundColor: config.bg }}>
+                        style={{ color: config.color, backgroundColor: `${config.color}1A` }}>
                         <StatusIcon className="w-3 h-3" />
-                        {config.label}
+                        {config.name}
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5 text-brand-body text-xs mb-1">
@@ -84,7 +88,7 @@ function Clinics() {
                     {clinic.yearFounded && (
                       <div className="flex items-center gap-1.5 text-brand-muted text-xs">
                         <Calendar className="w-3 h-3" />
-                        Est. {clinic.yearFounded}
+                        {map.t('est')} {clinic.yearFounded}
                       </div>
                     )}
                     {clinic.description && (
@@ -124,20 +128,21 @@ function Hero() {
 
 function WorldMap() {
   const s = useSection('network_map');
+  const keys = useMapKeys();
   return (
     <>
       {s.on('legend') && (
         <div className="bg-white border-b border-brand-blue-100 py-3">
-          <div className="max-w-7xl mx-auto px-4 flex flex-wrap gap-4 justify-center text-sm">
-            {Object.entries(statusConfig).map(([key, { label, color }]) => (
-              <div key={key} className="flex items-center gap-2"><div className="w-3 h-3 rounded-full" style={{ backgroundColor: color }} /><span className="text-brand-body">{label}</span></div>
+          <div className="max-w-7xl mx-auto px-4 flex flex-wrap gap-x-5 gap-y-2 justify-center text-sm">
+            {keys.map(k => (
+              <div key={k.status} className="flex items-center gap-2"><span className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: k.color }} /><span className="text-brand-body">{k.name}</span></div>
             ))}
           </div>
         </div>
       )}
       <section className={`py-10 ${wrap}`}>
         {s.has('title') && <h2 className="text-2xl font-bold text-brand-ink mb-4 gold-underline" style={display}>{s.t('title')}</h2>}
-        <NetworkMapWrapper />
+        <NetworkMapWrapper keys={keys.map(({ status, label, color }) => ({ status, label, color }))} est={s.s('est')} height={s.n('height') || 500} />
       </section>
     </>
   );

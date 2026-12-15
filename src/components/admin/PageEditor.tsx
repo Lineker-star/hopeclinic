@@ -11,6 +11,7 @@ import { EDIT_PARAM } from '@/components/home/HomeContent';
 import { StatusMessage } from './ui';
 import { Fields, type Lang } from './HomeFields';
 import LinkedItems from './LinkedItems';
+import { networkChoices } from '@/lib/more-pages';
 
 const API = '/api/admin/page-content';
 const SETTINGS = '/admin-hck-2025/dashboard/settings';
@@ -244,7 +245,7 @@ export default function PageEditor({ page }: { page: PageId }) {
               {seo && (
                 <div className="rounded-lg border border-brand-blue-100 p-3"><p className="text-[11px] text-brand-muted mb-1">On Google</p><p className="text-[#1a0dab] text-base leading-snug">{String(seo.title)}</p><p className="text-xs text-brand-body mt-1">{String(seo.description)}</p></div>
               )}
-              {def?.linked && <div className="border-t border-brand-blue-100 pt-4"><LinkedItems key={`${sel}-${lang}`} kind={def.linked} lang={lang} onSaved={refreshPreview} /></div>}
+              {def?.linked && <div className="border-t border-brand-blue-100 pt-4"><LinkedItems key={`${sel}-${lang}`} kind={def.linked} lang={lang} onSaved={refreshPreview} choices={def.linked === 'network' ? networkChoices(content.sections) : undefined} /></div>}
               {def?.settings && <Link href={SETTINGS} className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-blue-700 hover:underline">Phone, email, address, hours, social links <ExternalLink className="w-3.5 h-3.5" /></Link>}
               {def && <button type="button" onClick={() => { if (window.confirm(`Put the original texts and photos back in “${def.label}”?`)) change({ ...content, sections: { ...content.sections, [sel]: normalizeObj(def.fields, undefined, def.defaults) } }); }} className="flex items-center gap-1.5 text-xs text-brand-muted hover:text-brand-ink"><RotateCcw className="w-3.5 h-3.5" /> Back to the original content of this section</button>}
             </div>

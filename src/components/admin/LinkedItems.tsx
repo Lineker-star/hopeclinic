@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { ArrowDown, ArrowUp, ChevronDown, ExternalLink, Eye, EyeOff, Loader2, Plus, Trash2 } from 'lucide-react';
 import { DEFAULT_SITE_INFO, type SiteInfo } from '@/lib/site-settings';
 import type { SectionDef } from '@/lib/home-content';
-import { BLOG_CATEGORIES, GALLERY_GROUPS, REGIONS, STAFF_GROUPS } from '@/lib/more-pages';
+import { BLOG_CATEGORIES, GALLERY_GROUPS, NETWORK_KEYS, REGIONS, STAFF_GROUPS } from '@/lib/more-pages';
 import type { Lang } from './HomeFields';
 import { Field, SaveButton, StatusMessage, Toggle, inputCls, labelCls, useSetting } from './ui';
 import { PhotoField } from './MediaPicker';
@@ -24,7 +24,7 @@ const SOURCES: Partial<Record<NonNullable<SectionDef['linked']>, Source>> = {
   news: { api: 'news-bar', page: 'news-bar', title: 'News bar (scrolling line)', note: 'All the visible messages scroll, in this order.', name: 'content', on: 'is_active', order: true, add: { content: 'New message', is_active: false }, cols: [{ k: 'content', label: 'Message', type: 'area', fr: 'content_fr' }] },
   staff: { api: 'staff', page: 'staff', title: 'People', note: 'Each person appears in the tab of their group.', name: 'name', image: 'image_url', on: 'is_active', order: true, add: { name: 'New person', title: 'Role', category: 'SUPPORT_STAFF', is_active: false }, cols: [{ k: 'name', label: 'Name' }, { k: 'title', label: 'Role', fr: 'translations' }, { k: 'category', label: 'Group', type: 'select', options: STAFF_GROUPS }, { k: 'department', label: 'Department' }, { k: 'bio', label: 'Presentation', type: 'area', fr: 'translations' }, { k: 'image_url', label: 'Photo', type: 'image' }] },
   gallery: { api: 'gallery', page: 'gallery', title: 'Photos and videos', note: 'All the visible ones are shown, in this order.', name: 'caption', image: 'url', on: 'is_active', order: true, add: { type: 'image', url: '/images/site/page-gallery.webp', caption: 'New photo', category: 'facility', is_active: false }, cols: [{ k: 'url', label: 'Photo (for a video: change it in “All options”)', type: 'image' }, { k: 'caption', label: 'Caption', fr: 'translations' }, { k: 'category', label: 'Category', type: 'select', options: GALLERY_GROUPS }] },
-  network: { api: 'network', page: 'network', title: 'Clinics', note: 'To add a clinic or move it on the map, use “All options”.', name: 'name', order: true, cols: [{ k: 'name', label: 'Name', fr: 'translations' }, { k: 'city', label: 'City' }, { k: 'country', label: 'Country' }, { k: 'region', label: 'Region', type: 'select', options: REGIONS }, { k: 'status', label: 'Status', type: 'select', options: [['ACTIVE', 'Active'], ['PLANNED', 'Planned'], ['IN_CONSTRUCTION', 'In construction'], ['HISTORICAL', 'Historical']] }, { k: 'year_founded', label: 'Year founded', type: 'number', min: 1990, max: 2100 }, { k: 'description', label: 'Description', type: 'area', fr: 'translations' }] },
+  network: { api: 'network', page: 'network', title: 'Clinics', note: 'A new clinic is placed at Bertoua: write its real position (find it on maps.google.com: right-click the place, then click the numbers to copy them).', name: 'name', order: true, add: { name: 'New clinic', city: 'Bertoua', country: 'Cameroon', region: 'East Cameroon', status: 'PLANNED', latitude: 4.5774, longitude: 13.6846 }, cols: [{ k: 'name', label: 'Name', fr: 'translations' }, { k: 'city', label: 'City' }, { k: 'country', label: 'Country' }, { k: 'region', label: 'Region', type: 'select', options: REGIONS }, { k: 'status', label: 'Status (key colour on the map)', type: 'select', options: NETWORK_KEYS.map(k => [String(k.status), String(k.label)]) }, { k: 'latitude', label: 'Latitude (north–south, e.g. 4.5774)', type: 'number', min: -90, max: 90 }, { k: 'longitude', label: 'Longitude (east–west, e.g. 13.6846)', type: 'number', min: -180, max: 180 }, { k: 'year_founded', label: 'Year founded', type: 'number', min: 1990, max: 2100 }, { k: 'is_hq', label: 'Headquarters (bigger point, star)', type: 'toggle' }, { k: 'description', label: 'Description', type: 'area', fr: 'translations' }] },
 };
 
 async function send(url: string, method: string, body?: unknown) {
@@ -35,10 +35,12 @@ async function send(url: string, method: string, body?: unknown) {
 }
 
 /** Items kept in another admin page (doctors, partners…), edited right inside the homepage editor. Saved at once. */
-export default function LinkedItems({ kind, lang, onSaved }: { kind: NonNullable<SectionDef['linked']>; lang: Lang; onSaved: () => void }) {
+/** `choices`: options of a field taken from the page being edited (for example the map keys for a clinic's status). */
+export default function LinkedItems({ kind, lang, onSaved, choices }: { kind: NonNullable<SectionDef['linked']>; lang: Lang; onSaved: () => void; choices?: Record<string, [string, string][]> }) {
   if (kind === 'hours') return <Hours onSaved={onSaved} />;
   if (kind === 'campaign') return <More href={`${BASE}/campaign`} label="Edit the campaign (title, dates, flyer, services)" />;
-  const src = SOURCES[kind];
+  const base = SOURCES[kind];
+  const src = base && choices ? { ...base, cols: base.cols.map(c => (choices[c.k] ? { ...c, options: choices[c.k] } : c)) } : base;
   return src ? <Items key={kind} src={src} lang={lang} onSaved={onSaved} /> : null;
 }
 const More = ({ href, label }: { href: string; label: string }) => <Link href={href} className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-blue-700 hover:underline">{label} <ExternalLink className="w-3.5 h-3.5" /></Link>;
@@ -107,7 +109,7 @@ function Items({ src, lang, onSaved }: { src: Source; lang: Lang; onSaved: () =>
                     if (c.type === 'image') return <div key={c.k}><span className={labelCls}>{c.label}</span><PhotoField value={String(v ?? '')} folder={src.api} label={c.label} onChange={set} /></div>;
                     if (c.type === 'toggle') return <Toggle key={c.k} checked={v === true} onChange={set} label={c.label} />;
                     if (c.type === 'select') return <Field key={c.k} label={c.label}><select className={inputCls} value={String(v ?? '')} onChange={e => set(e.target.value)}>{(c.options!.some(([o]) => o === String(v ?? '')) ? c.options! : [[String(v ?? ''), String(v ?? '')] as [string, string], ...c.options!]).map(([o, l]) => <option key={o} value={o}>{l}</option>)}</select></Field>;
-                    return <Field key={c.k} label={c.label}>{c.type === 'area' ? <textarea rows={4} className={inputCls} value={String(v ?? '')} onChange={e => set(e.target.value)} /> : <input type={c.type ?? 'text'} min={c.min} max={c.max} className={c.type === 'color' ? 'h-9 w-16 rounded border border-brand-blue-100' : inputCls} value={String(v ?? (c.type === 'color' ? '#1769E0' : ''))} onChange={e => set(c.type === 'number' ? (e.target.value === '' ? null : Number(e.target.value)) : e.target.value)} />}</Field>;
+                    return <Field key={c.k} label={c.label}>{c.type === 'area' ? <textarea rows={4} className={inputCls} value={String(v ?? '')} onChange={e => set(e.target.value)} /> : <input type={c.type ?? 'text'} min={c.min} max={c.max} step={c.type === 'number' ? 'any' : undefined} className={c.type === 'color' ? 'h-9 w-16 rounded border border-brand-blue-100' : inputCls} value={String(v ?? (c.type === 'color' ? '#1769E0' : ''))} onChange={e => set(c.type === 'number' ? (e.target.value === '' ? null : Number(e.target.value)) : e.target.value)} />}</Field>;
                   })}
                   <div className="flex items-center gap-3"><SaveButton saving={busy === r.id} label="Save on the website" onClick={() => { if (Object.keys(draft).length) patch(r.id, draft, true); }} />{Object.keys(draft).length > 0 && <span className="text-xs text-brand-muted">Not saved yet</span>}</div>
                 </div>
@@ -117,7 +119,7 @@ function Items({ src, lang, onSaved }: { src: Source; lang: Lang; onSaved: () =>
         })}
       </div>
       <div className="flex flex-wrap items-center gap-4 pt-1">
-        {src.add && lang === 'en' && <button type="button" disabled={Boolean(busy)} onClick={() => run('add', async () => { const d = await send(api, 'POST', { ...src.add, order_index: (rows?.length ?? 0) + 1 }); await load(); setOpen(d.id); setDraft({}); })} className="inline-flex items-center gap-1 text-sm font-semibold text-brand-ink"><Plus className="w-4 h-4" /> Add (hidden at first)</button>}
+        {src.add && lang === 'en' && <button type="button" disabled={Boolean(busy)} onClick={() => run('add', async () => { const d = await send(api, 'POST', { ...src.add, order_index: (rows?.length ?? 0) + 1 }); await load(); setOpen(d.id); setDraft({}); })} className="inline-flex items-center gap-1 text-sm font-semibold text-brand-ink"><Plus className="w-4 h-4" /> {src.on ? 'Add (hidden at first)' : 'Add'}</button>}
         <More href={`${BASE}/${src.page}`} label={`All options: ${src.title}`} />
       </div>
     </div>

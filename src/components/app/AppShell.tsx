@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { Home, Stethoscope, CalendarPlus, CalendarCheck, LayoutGrid, ChevronLeft, Phone, Share2, Download, X, RefreshCw } from 'lucide-react';
 import { routing } from '@/i18n/routing';
 import { APP, appLang } from '@/lib/app-i18n';
+import { useHomeWords } from '@/components/home/HomeContent';
 import { useSiteInfo } from '@/hooks/useSiteSettings';
 import { telHref } from '@/lib/site-settings';
 import { isStandalone, isIos } from '@/lib/push-client';
@@ -69,7 +70,7 @@ export default function AppShell() {
   const router = useRouter();
   const { path, prefix, locale } = splitPath(pathname);
   const lang = appLang(locale);
-  const t = APP[lang];
+  const t = useHomeWords('app_bar', APP[lang]);
   const info = useSiteInfo();
   const [canShare, setCanShare] = useState(false);
   const [hasUpcoming, setHasUpcoming] = useState(false);
@@ -204,7 +205,7 @@ export default function AppShell() {
 export function InstallBanner() {
   const pathname = usePathname() ?? '/';
   const { locale, prefix } = splitPath(pathname);
-  const t = APP[appLang(locale)];
+  const t = useHomeWords('app_bar', APP[appLang(locale)]);
   const { canPrompt, prompt } = useInstallPrompt();
   const [show, setShow] = useState(false);
 
@@ -247,7 +248,7 @@ export function InstallBanner() {
  */
 export function UpdateToast() {
   const pathname = usePathname() ?? '/';
-  const t = APP[appLang(splitPath(pathname).locale)];
+  const t = useHomeWords('app_bar', APP[appLang(splitPath(pathname).locale)]);
   const [pending, setPending] = useState(false);
   const pendingRef = useRef(false);
   const firstPath = useRef(pathname);

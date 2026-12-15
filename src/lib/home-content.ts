@@ -13,13 +13,15 @@
  * No `@/` imports: the unit tests load this file directly with Node.
  */
 import { APP } from './app-i18n.ts';
+import { words } from './page-words.ts';
+import { BOXES } from './page-texts.ts';
 
 /* ───────────── Schema ───────────── */
 
 interface Base { k: string; label: string; hint?: string; /** Custom blocks: only shown for these kinds */ when?: string[] }
 export type Field = Base & (
   | { type: 'text' | 'area'; max?: number; /** not translatable (names, figures…) */ plain?: boolean }
-  | { type: 'image' | 'link' | 'icon' | 'toggle' }
+  | { type: 'image' | 'link' | 'icon' | 'toggle' | 'color' }
   | { type: 'number'; min: number; max: number }
   | { type: 'select'; options: [string, string][] }
   | { type: 'list'; one: string; item: Field[]; max: number }
@@ -44,6 +46,8 @@ export const plain = (k: string, label: string, hint?: string): Field => ({ k, l
 export const image = (k: string, label: string, hint?: string): Field => ({ k, label, type: 'image', hint });
 export const link = (k: string, label: string): Field => ({ k, label, type: 'link' });
 export const toggle = (k: string, label: string, hint?: string): Field => ({ k, label, type: 'toggle', hint });
+export const color = (k: string, label: string, hint?: string): Field => ({ k, label, type: 'color', hint });
+export const isColor = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 export const focus: Field = { k: 'focus', label: 'Keep in view', type: 'select', options: [['center', 'Centre'], ['top', 'Top'], ['bottom', 'Bottom'], ['left', 'Left'], ['right', 'Right']] };
 export const buttons = (max = 4): Field => ({
   k: 'buttons', label: 'Buttons', type: 'list', one: 'Button', max,
@@ -93,15 +97,17 @@ export const SECTIONS: SectionDef[] = [
       text('kicker', 'Badge', 80), text('title', 'Title'), area('text', 'Text'),
       { k: 'points', label: 'Advantages', type: 'list', one: 'Advantage', max: 8, item: [text('text', 'Text', 120)] },
       text('note', 'Small note under the buttons', 120),
-      image('image', 'Background on computers', 'Wide picture; the left side sits under the text.'), image('image_mobile', 'Background on phones', 'Shown under the text.'),
+      text('android', 'Platforms: phones', 40), text('ios', 'Platforms: Apple', 40), text('desktop', 'Platforms: computers', 60),
+      image('image', 'Background on computers', 'Wide picture; the left side sits under the text.'), image('image_mobile', 'Background on phones and tablets (optional)', 'Empty: the same picture as on computers.'),
       toggle('show_phone', 'Show the phone with the app screen'), image('screen', 'Picture inside the phone'),
-      toggle('show_qr', 'Show the QR code (computers)'), text('scan', 'Text under the QR code', 60),
+      toggle('show_qr', 'Show the QR code'), text('scan', 'Text under the QR code', 60),
     ],
     defaults: {
       kicker: en.promoKicker, title: en.promoTitle, text: en.promoText, note: en.autoUpdate, scan: en.promoScan,
       points: en.promoPoints.map((p, i) => ({ text: p, fr: { text: fr.promoPoints[i] } })),
-      image: '/images/site/app-garden-care.webp', image_mobile: '/images/site/app-garden-care-mobile.webp',
+      image: '/images/site/app-garden-care.webp', image_mobile: '',
       show_phone: true, screen: '/images/app/screen-home.png', show_qr: true,
+      android: 'Android', ios: 'iPhone · iPad', desktop: 'Windows · Mac · Chromebook',
       fr: { kicker: fr.promoKicker, title: fr.promoTitle, text: fr.promoText, note: fr.autoUpdate, scan: fr.promoScan },
     },
   },
@@ -258,6 +264,12 @@ export const SECTIONS: SectionDef[] = [
     },
   },
   {
+    ...words('app_bar', 'App bars & messages', 'Bottom bar, top bar and menu of the installed app, the invitation to install it and the update message.', APP.en, APP.fr,
+      { pick: ['nav', 'back', 'share', 'emergency', 'quick', 'moreTitle', 'myTitle', 'aboutClinic', 'services', 'staff', 'gallery', 'blog', 'network', 'contact', 'privacy', 'install', 'banner', 'bannerBtn', 'later', 'updateReady', 'updateBtn'] }),
+    fixed: true,
+  },
+  { ...words('booking_boxes', 'Booking: notifications & payment boxes', 'The two boxes shown after a booking and on “Track a booking”: notifications for the visit, then Mobile Money (when payments are turned on).', BOXES.en, BOXES.fr), fixed: true },
+  {
     id: 'seo', fixed: true, label: 'Google & sharing', help: 'What Google, WhatsApp and Facebook show for the homepage. During a campaign, the campaign is shown instead.',
     fields: [text('title', 'Title', 120), area('description', 'Description', 'About 150 characters.', 300), image('image', 'Picture', 'Best size: 1200 × 630.')],
     defaults: { title: 'Hope Clinic Koumé — Healthcare for Everyone | CMFI Mercy Works', description: 'Quality medical care in Bertoua, Cameroon. Emergency: +237 650 441 422. Hope Clinic Koumé — Healing Body, Mind & Spirit.', image: '' },
@@ -331,6 +343,7 @@ export function normalizeObj(fields: Field[], raw: unknown, defaults: Obj = {}):
     else if (f.type === 'image') out[f.k] = cleanImage(v);
     else if (f.type === 'link') out[f.k] = cleanLink(v);
     else if (f.type === 'toggle') out[f.k] = v === undefined ? true : v === true;
+    else if (f.type === 'color') out[f.k] = isColor(v) ? v.toUpperCase() : isColor(defaults[f.k]) ? defaults[f.k] : '#1769E0';
     else if (f.type === 'icon') out[f.k] = (ICONS as readonly string[]).includes(String(v)) ? String(v) : '';
     else if (f.type === 'number') { const n = Number(v); const d = Number(defaults[f.k] ?? f.min); out[f.k] = Math.min(f.max, Math.max(f.min, v !== '' && Number.isFinite(n) ? n : d)); }
     else if (f.type === 'select') out[f.k] = f.options.some(o => o[0] === v) ? v : defaults[f.k] ?? f.options[0][0];

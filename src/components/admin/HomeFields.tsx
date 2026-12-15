@@ -13,7 +13,7 @@ const PAGES: [string, string][] = [
 export type Lang = 'en' | 'fr';
 
 /** Value for a new list item. */
-const blank = (fields: Field[]): Obj => Object.fromEntries(fields.map(f => [f.k, f.type === 'toggle' ? true : f.type === 'list' ? [] : f.type === 'number' ? f.min : f.type === 'select' ? f.options[0][0] : '']));
+const blank = (fields: Field[]): Obj => Object.fromEntries(fields.map(f => [f.k, f.type === 'toggle' ? true : f.type === 'list' ? [] : f.type === 'number' ? f.min : f.type === 'select' ? f.options[0][0] : f.type === 'color' ? '#1769E0' : '']));
 
 /** Form drawn from the homepage schema (src/lib/home-content.ts), in English or for the French version. */
 export function Fields({ fields, value, onChange, lang, kind }: { fields: Field[]; value: Obj; onChange: (v: Obj) => void; lang: Lang; kind?: string }) {
@@ -30,6 +30,13 @@ export function Fields({ fields, value, onChange, lang, kind }: { fields: Field[
         if (f.type === 'list') return <List key={f.k} field={f} items={Array.isArray(v) ? v as Obj[] : []} onChange={x => set(f.k, x)} lang={lang} />;
         const hint = f.hint && <span className="block text-[11px] text-brand-muted mt-1">{f.hint}</span>;
         if (f.type === 'image') return <div key={f.k}><span className={labelCls}>{f.label}</span><PhotoField value={str} onChange={x => set(f.k, x)} label={f.label} />{hint}</div>;
+        if (f.type === 'color') return (
+          <div key={f.k}><span className={labelCls}>{f.label}</span>
+            <div className="flex items-center gap-2">
+              <input type="color" aria-label={f.label} className="h-10 w-14 cursor-pointer rounded-lg border border-brand-blue-100 bg-white p-1" value={/^#[0-9a-f]{6}$/i.test(str) ? str : '#1769E0'} onChange={e => set(f.k, e.target.value.toUpperCase())} />
+              <input className={inputCls} aria-label={`${f.label} (code)`} maxLength={7} value={str} onChange={e => set(f.k, e.target.value.trim())} placeholder="#1769E0" />
+            </div>{hint}</div>
+        );
         if (f.type === 'icon') return <IconField key={f.k} label={f.label} value={str} onChange={x => set(f.k, x)} />;
         if (f.type === 'link') return <LinkField key={f.k} label={f.label} hint={f.hint} value={str} onChange={x => set(f.k, x)} pages={f.k !== 'video'} />;
         if (lang === 'fr') {

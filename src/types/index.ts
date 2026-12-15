@@ -69,11 +69,13 @@ export interface HopeClinicLocation {
   name: string;
   city: string;
   country: string;
-  region: 'East Cameroon' | 'Cameroon' | 'Africa' | 'World';
+  /** A region of the Network page (East Cameroon, Cameroon, Africa, World or one added in the editor) */
+  region: string;
   latitude: number;
   longitude: number;
   yearFounded?: number;
-  status: 'ACTIVE' | 'PLANNED' | 'IN_CONSTRUCTION' | 'HISTORICAL';
+  /** A key of the Network map (ACTIVE, PLANNED, IN_CONSTRUCTION, HISTORICAL, OUTREACH or one added in the editor) */
+  status: string;
   description?: string;
   imageUrl?: string;
 }

@@ -5,6 +5,8 @@ import {
   Plus, Edit3, Trash2, X, Save, RefreshCw,
   MapPin, CheckCircle, AlertCircle, Upload,
 } from 'lucide-react';
+import { NETWORK_KEYS, networkChoices } from '@/lib/more-pages';
+import { PAGES } from '@/lib/pages';
 
 interface Location {
   id: string; name: string; city: string; country: string; region: string;
@@ -14,17 +16,26 @@ interface Location {
   is_hq: boolean; order_index: number;
 }
 
-const REGIONS  = ['East Cameroon', 'Cameroon', 'Africa', 'World'];
-const STATUSES = ['ACTIVE', 'PLANNED', 'IN_CONSTRUCTION', 'HISTORICAL'];
-const STATUS_COLORS: Record<string, string> = {
-  ACTIVE: 'bg-green-100 text-green-800',
-  PLANNED: 'bg-blue-100 text-blue-700',
-  IN_CONSTRUCTION: 'bg-amber-100 text-amber-700',
-  HISTORICAL: 'bg-gray-100 text-gray-600',
-};
+type Choices = { status: [string, string][]; region: [string, string][]; colors: Record<string, string> };
+const DEFAULT_CHOICES: Choices = { ...networkChoices(undefined), colors: Object.fromEntries(NETWORK_KEYS.map(k => [String(k.status), String(k.color)])) };
+
+/** Keys (colours) and regions chosen in Admin → Website Pages → Network page. */
+function useChoices(): Choices {
+  const [c, setC] = useState<Choices>(DEFAULT_CHOICES);
+  useEffect(() => {
+    fetch('/api/settings?keys=network_page', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).then(d => {
+      if (!d) return;
+      const sections = PAGES.network.resolve(d).sections;
+      const keys = (sections.network_map?.keys ?? []) as { status?: string; color?: string }[];
+      setC({ ...networkChoices(sections), colors: Object.fromEntries(keys.map(k => [String(k.status), String(k.color)])) });
+    }).catch(() => {});
+  }, []);
+  return c;
+}
 const inputCls = 'w-full border border-brand-blue-100 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue-600/20 focus:border-brand-blue-600';
 
-function Modal({ loc, onClose, onSave }: {
+function Modal({ loc, onClose, onSave, choices }: {
+  choices: Choices;
   loc: Partial<Location>;
   onClose: () => void;
   onSave: (l: Partial<Location>) => Promise<void>;
@@ -96,13 +107,13 @@ function Modal({ loc, onClose, onSave }: {
             <div>
               <label className="block text-xs font-semibold text-brand-ink mb-1">Region</label>
               <select value={form.region ?? 'Africa'} onChange={e => set('region', e.target.value)} className={inputCls + ' bg-white'}>
-                {REGIONS.map(r => <option key={r}>{r}</option>)}
+                {[...choices.region, ...(form.region && !choices.region.some(([c]) => c === form.region) ? [[form.region, form.region] as [string, string]] : [])].map(([c, l]) => <option key={c} value={c}>{l}</option>)}
               </select>
             </div>
             <div>
               <label className="block text-xs font-semibold text-brand-ink mb-1">Status</label>
               <select value={form.status ?? 'ACTIVE'} onChange={e => set('status', e.target.value)} className={inputCls + ' bg-white'}>
-                {STATUSES.map(s => <option key={s}>{s}</option>)}
+                {[...choices.status, ...(form.status && !choices.status.some(([c]) => c === form.status) ? [[form.status, form.status] as [string, string]] : [])].map(([c, l]) => <option key={c} value={c}>{l}</option>)}
               </select>
             </div>
           </div>
@@ -162,6 +173,7 @@ function Modal({ loc, onClose, onSave }: {
 }
 
 export default function NetworkManager() {
+  const choices = useChoices();
   const [locs, setLocs]       = useState<Location[]>([]);
   const [loading, setLoading] = useState(true);
   const [modal, setModal]     = useState<Partial<Location> | null>(null);
@@ -234,7 +246,7 @@ export default function NetworkManager() {
       </div>
 
       <div className="flex flex-wrap gap-2 mb-5">
-        {['ALL', 'ACTIVE', 'PLANNED', 'IN_CONSTRUCTION', ...REGIONS].map(v => (
+        {['ALL', ...choices.status.map(([c]) => c), ...choices.region.map(([c]) => c)].map(v => (
           <button key={v} onClick={() => setFilter(v)}
             className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${filter === v ? 'bg-brand-blue-600 text-white' : 'bg-white text-brand-body border border-brand-blue-100 hover:border-brand-blue-600'}`}>
             {v === 'ALL' ? `All (${locs.length})` : v.replace(/_/g, ' ')}
@@ -275,8 +287,8 @@ export default function NetworkManager() {
                     <td className="px-4 py-3 text-xs text-brand-muted">{loc.region}</td>
                     <td className="px-4 py-3 text-xs text-brand-muted">{loc.year_founded ?? '—'}</td>
                     <td className="px-4 py-3">
-                      <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${STATUS_COLORS[loc.status] ?? 'bg-gray-100 text-gray-600'}`}>
-                        {loc.status.replace(/_/g, ' ')}
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded-full" style={{ color: choices.colors[loc.status] ?? '#4B5563', backgroundColor: `${choices.colors[loc.status] ?? '#4B5563'}1A` }}>
+                        {choices.status.find(([c]) => c === loc.status)?.[1] ?? loc.status.replace(/_/g, ' ')}
                       </span>
                     </td>
                     <td className="px-4 py-3">
@@ -292,7 +304,7 @@ export default function NetworkManager() {
           </div>
         )}
       </div>
-      {modal && <Modal loc={modal} onClose={() => setModal(null)} onSave={save} />}
+      {modal && <Modal loc={modal} onClose={() => setModal(null)} onSave={save} choices={choices} />}
     </div>
   );
 }

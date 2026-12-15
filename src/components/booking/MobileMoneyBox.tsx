@@ -4,39 +4,9 @@ import { Smartphone, Copy, Loader2, CheckCircle } from 'lucide-react';
 import { usePayments } from '@/hooks/useSiteSettings';
 import { PAYMENTS_LIVE } from '@/lib/site-settings';
 import { localizeMessage, type PatientLang } from '@/lib/i18n-booking';
+import { BOXES } from '@/lib/page-texts';
+import { useHomeWords } from '@/components/home/HomeContent';
 
-const T = {
-  en: {
-    title: 'Pay by Mobile Money (optional)',
-    fee: 'Consultation fee',
-    mtnHow: 'Dial *126# → Transfer money → enter the number below.',
-    orangeHow: 'Dial #150# → Transfer → enter the number below.',
-    name: 'Name',
-    noteRef: (r: string) => `Write your reference ${r} as the payment reason.`,
-    reportQ: 'Already paid? Tell us the transaction ID from your confirmation SMS:',
-    method: 'Paid with', txPh: 'Transaction ID', amountPh: 'Amount (XAF)', send: 'Send',
-    sent: 'Thank you. We will check your payment and confirm it.',
-    pending: 'Payment reported — the clinic is checking it.',
-    paid: 'Payment received. Thank you.',
-    err: 'Could not send. Please try again, or show your SMS at the clinic.',
-    copy: 'Copy number',
-  },
-  fr: {
-    title: 'Payer par Mobile Money (facultatif)',
-    fee: 'Frais de consultation',
-    mtnHow: 'Composez *126# → Transfert d’argent → saisissez le numéro ci-dessous.',
-    orangeHow: 'Composez #150# → Transfert → saisissez le numéro ci-dessous.',
-    name: 'Nom',
-    noteRef: (r: string) => `Indiquez votre référence ${r} comme motif du paiement.`,
-    reportQ: 'Déjà payé ? Indiquez l’identifiant de transaction reçu par SMS :',
-    method: 'Payé avec', txPh: 'Identifiant de transaction', amountPh: 'Montant (XAF)', send: 'Envoyer',
-    sent: 'Merci. Nous allons vérifier votre paiement et le confirmer.',
-    pending: 'Paiement signalé — la clinique le vérifie.',
-    paid: 'Paiement reçu. Merci.',
-    err: 'Envoi impossible. Réessayez, ou montrez votre SMS à la clinique.',
-    copy: 'Copier le numéro',
-  },
-};
 
 interface Props {
   lang: PatientLang;
@@ -52,7 +22,7 @@ interface Props {
  */
 export default function MobileMoneyBox({ lang, reference, email, campaign, paymentStatus }: Props) {
   const p = usePayments();
-  const t = T[lang];
+  const t = useHomeWords('booking_boxes', BOXES[lang]).money;
   const [method, setMethod] = useState<'mtn' | 'orange'>(p.mtn_number ? 'mtn' : 'orange');
   const [tx, setTx] = useState('');
   const [amount, setAmount] = useState('');

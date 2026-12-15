@@ -158,7 +158,8 @@ h1, h2, h3, h4, h5, h6 {
 .garden-veil { background: linear-gradient(90deg, rgb(255 255 255 / 0.94) 0%, rgb(255 255 255 / 0.82) 38%, rgb(23 105 224 / 0.18) 70%, rgb(23 105 224 / 0) 100%); }
 .garden-fade { background: linear-gradient(0deg, var(--brand-white) 0%, rgb(255 255 255 / 0) 100%); }
 @media (max-width: 1023px) {
-  .garden-veil { background: linear-gradient(0deg, rgb(255 255 255 / 0) 0, rgb(255 255 255 / 0) 58vw, rgb(255 255 255 / 0.96) 75vw); }
+  /* Phones and tablets: white under the text at the top, the garden clear around the phone below */
+  .garden-veil { background: linear-gradient(180deg, rgb(255 255 255 / 0.93) 0%, rgb(255 255 255 / 0.86) 52%, rgb(255 255 255 / 0.35) 72%, rgb(23 105 224 / 0.08) 100%); }
 }
 
 @media (prefers-reduced-motion: reduce) {
