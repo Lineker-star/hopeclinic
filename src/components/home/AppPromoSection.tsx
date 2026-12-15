@@ -19,7 +19,7 @@ export default function AppPromoSection({ qr }: { qr: string }) {
   const { fr } = useHome();
   const wide = sec.s('image');
   // Phones and tablets show the same garden as computers, unless another picture is chosen for them
-  const own = sec.s('image_mobile'); const small = own && own !== '/images/site/app-garden-care-mobile.webp' ? own : wide;
+  const own = sec.s('image_mobile'); const small = sec.on('mobile_own') && own && own !== '/images/site/app-garden-care-mobile.webp' ? own : wide;
   return (
     <section id="get-the-app" aria-labelledby="app-promo-title" className="relative isolate overflow-hidden bg-brand-blue-50 text-brand-ink">
       {/* The text sits on a white veil over the picture */}
