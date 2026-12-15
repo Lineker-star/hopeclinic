@@ -11,6 +11,12 @@ import {
 import { useSupabaseRealtime } from '@/hooks/useSupabaseRealtime';
 import { doctors as SEED_DOCTORS } from '@/data/doctors';
 import { initials } from '@/lib/utils';
+import { DOCTOR } from '@/lib/page-texts';
+import { RowText } from '@/components/home/HomeContent';
+import { Sections, useWords } from '@/components/pages/PageParts';
+
+/** “first” (used by the editor's preview) shows the first doctor of the list. */
+const FIRST = 'first';
 
 /** Built-in profile (used when the database is unavailable or the id is a seed id). */
 function seedProfile(id: string): DoctorProfile | null {
@@ -75,28 +81,35 @@ function Skeleton() {
 }
 
 function NotFound() {
+  const w = useWords('doctor_main', DOCTOR);
   return (
     <div className="min-h-[60vh] flex flex-col items-center justify-center text-center px-4 bg-surface-soft">
       <div className="w-16 h-16 rounded-full bg-brand-blue-50 flex items-center justify-center mb-4">
         <Award className="w-8 h-8 text-brand-blue-100" />
       </div>
       <h1 className="text-2xl font-bold text-brand-ink mb-2" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
-        Doctor Not Found
+        {w.notFound}
       </h1>
-      <p className="text-brand-muted mb-6">This profile doesn&apos;t exist or has been removed.</p>
+      <p className="text-brand-muted mb-6">{w.notFoundText}</p>
       <Link href="/doctors"
         className="flex items-center gap-2 bg-brand-blue-600 text-white px-6 py-3 rounded-xl font-semibold hover:bg-brand-blue-700 transition-colors">
-        <ArrowLeft className="w-4 h-4" /> Back to Doctors
+        <ArrowLeft className="w-4 h-4" /> {w.backDoctors}
       </Link>
     </div>
   );
 }
 
-export default function DoctorProfilePage() {
+function Profile() {
   const { id } = useParams<{ id: string }>();
+  const w = useWords('doctor_main', DOCTOR);
 
   const fetchDoctor = useCallback(async (): Promise<DoctorProfile | null> => {
     try {
+      if (id === FIRST) {
+        const r = await fetch('/api/admin/doctors');
+        const list = r.ok ? ((await r.json()) as (DoctorProfile & { is_active?: boolean })[]).filter(d => d.is_active !== false) : [];
+        return list[0] ?? seedProfile(SEED_DOCTORS[0]?.id ?? '');
+      }
       const res = await fetch(`/api/admin/doctors/${id}`);
       if (res.ok) return (await res.json()) as DoctorProfile;
     } catch { /* fallthrough */ }
@@ -104,7 +117,7 @@ export default function DoctorProfilePage() {
   }, [id]);
 
   const { data: doctor, loading } = useSupabaseRealtime<DoctorProfile | null>(
-    'doctors', fetchDoctor, seedProfile(id), `id=eq.${id}`,
+    'doctors', fetchDoctor, seedProfile(id === FIRST ? SEED_DOCTORS[0]?.id ?? '' : id), id === FIRST ? undefined : `id=eq.${id}`,
   );
 
   if (loading) return <Skeleton />;
@@ -128,9 +141,9 @@ export default function DoctorProfilePage() {
       {/* Breadcrumb */}
       <div className="bg-white border-b border-brand-blue-100 py-2.5">
         <div className="max-w-6xl mx-auto px-4 flex items-center gap-2 text-sm text-brand-muted">
-          <Link href="/" className="hover:text-brand-ink">Home</Link>
+          <Link href="/" className="hover:text-brand-ink">{w.home}</Link>
           <span>/</span>
-          <Link href="/doctors" className="hover:text-brand-ink">Doctors</Link>
+          <Link href="/doctors" className="hover:text-brand-ink">{w.doctors}</Link>
           <span>/</span>
           <span className="text-brand-ink font-medium">{fullName}</span>
         </div>
@@ -155,14 +168,14 @@ export default function DoctorProfilePage() {
             <div className="flex-1 text-white text-center sm:text-left">
               {doctor.is_featured && (
                 <span className="inline-flex items-center gap-1 bg-brand-yellow-400 text-brand-ink text-xs font-bold px-3 py-1 rounded-full mb-3">
-                  <Star className="w-3 h-3 fill-current" /> Featured Specialist
+                  <Star className="w-3 h-3 fill-current" /> {w.featured}
                 </span>
               )}
               <h1 className="text-3xl sm:text-4xl font-bold mb-1" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
                 {fullName}
               </h1>
               {doctor.specialization && (
-                <p className="text-white font-semibold text-lg mb-0.5">{doctor.specialization}</p>
+                <p className="text-white font-semibold text-lg mb-0.5"><RowText row={doctor} k="specialization" /></p>
               )}
               {doctor.role && (
                 <p className="text-brand-blue-50 text-sm mb-3">{doctor.role}</p>
@@ -176,7 +189,7 @@ export default function DoctorProfilePage() {
                   ))}
                 </div>
                 <span className="text-brand-blue-50 text-sm font-semibold">{rating.toFixed(1)}</span>
-                <span className="text-brand-blue-50 text-sm">· {revCount} reviews</span>
+                <span className="text-brand-blue-50 text-sm">{w.reviews(revCount)}</span>
               </div>}
 
               {/* Languages */}
@@ -205,11 +218,11 @@ export default function DoctorProfilePage() {
               <div className="flex flex-wrap gap-3 justify-center sm:justify-start">
                 <Link href={`/booking?doctor=${encodeURIComponent(doctor.id)}`}
                   className="flex items-center gap-2 bg-brand-yellow-400 text-brand-ink px-6 py-2.5 rounded-xl font-bold hover:bg-brand-yellow-500 transition-colors">
-                  Book Appointment <ArrowRight className="w-4 h-4" />
+                  {w.book} <ArrowRight className="w-4 h-4" />
                 </Link>
                 <Link href="/contact"
                   className="flex items-center gap-2 border-2 border-white/40 text-white px-6 py-2.5 rounded-xl font-semibold hover:border-white hover:bg-white/10 transition-colors">
-                  Send Message
+                  {w.message}
                 </Link>
               </div>
             </div>
@@ -225,12 +238,12 @@ export default function DoctorProfilePage() {
           <div className="lg:col-span-2">
             <div className="bg-white rounded-2xl p-8 shadow-sm border border-brand-blue-100">
               <h2 className="text-2xl font-bold text-brand-ink mb-4" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
-                About {fullName}
+                {w.about(fullName)}
               </h2>
               {doctor.bio ? (
-                <p className="text-brand-body leading-relaxed">{doctor.bio}</p>
+                <p className="text-brand-body leading-relaxed"><RowText row={doctor} k="bio" /></p>
               ) : (
-                <p className="text-brand-muted italic">Biography coming soon.</p>
+                <p className="text-brand-muted italic">{w.noBio}</p>
               )}
               {fee > 0 && (
                 <div className="mt-5 pt-5 border-t border-brand-blue-100 flex items-center gap-3">
@@ -238,7 +251,7 @@ export default function DoctorProfilePage() {
                     <span className="text-brand-ink font-bold text-xs">XAF</span>
                   </div>
                   <div>
-                    <p className="text-xs text-brand-muted font-medium">Consultation Fee</p>
+                    <p className="text-xs text-brand-muted font-medium">{w.fee}</p>
                     <p className="text-brand-ink font-bold">{fee.toLocaleString()} XAF</p>
                   </div>
                 </div>
@@ -250,30 +263,30 @@ export default function DoctorProfilePage() {
           <div>
             <div className="bg-white rounded-2xl p-6 shadow-sm border border-brand-blue-100">
               <h3 className="font-bold text-brand-ink mb-5" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
-                Quick Info
+                {w.quick}
               </h3>
               <div className="space-y-4">
                 {doctor.specialization && (
-                  <InfoRow icon={<span className="text-sm">🏥</span>} label="Specialty" value={doctor.specialization} />
+                  <InfoRow icon={<span className="text-sm">🏥</span>} label={w.specialty} value={<RowText row={doctor} k="specialization" />} />
                 )}
                 {doctor.experience_years != null && (
-                  <InfoRow icon={<Award className="w-4 h-4 text-brand-ink" />} label="Experience" value={`${doctor.experience_years}+ years`} />
+                  <InfoRow icon={<Award className="w-4 h-4 text-brand-ink" />} label={w.experience} value={w.years(doctor.experience_years)} />
                 )}
                 {langs.length > 0 && (
-                  <InfoRow icon={<Globe className="w-4 h-4 text-brand-ink" />} label="Languages" value={langs.join(', ')} />
+                  <InfoRow icon={<Globe className="w-4 h-4 text-brand-ink" />} label={w.languages} value={langs.join(', ')} />
                 )}
                 {doctor.email && (
-                  <InfoRow icon={<Mail className="w-4 h-4 text-brand-ink" />} label="Email"
+                  <InfoRow icon={<Mail className="w-4 h-4 text-brand-ink" />} label={w.email}
                     value={<a href={`mailto:${doctor.email}`} className="text-brand-blue-700 hover:underline">{doctor.email}</a>} />
                 )}
                 {doctor.phone && (
-                  <InfoRow icon={<Phone className="w-4 h-4 text-brand-ink" />} label="Phone"
+                  <InfoRow icon={<Phone className="w-4 h-4 text-brand-ink" />} label={w.phone}
                     value={<a href={`tel:${doctor.phone}`} className="text-brand-blue-700 hover:underline">{doctor.phone}</a>} />
                 )}
                 {doctor.is_featured && (
                   <div className="flex items-center gap-2 pt-2 border-t border-brand-blue-100">
                     <BadgeCheck className="w-5 h-5 text-brand-blue-600" />
-                    <span className="text-brand-blue-700 font-semibold text-sm">Featured Specialist</span>
+                    <span className="text-brand-blue-700 font-semibold text-sm">{w.featured}</span>
                   </div>
                 )}
               </div>
@@ -291,13 +304,13 @@ export default function DoctorProfilePage() {
             </div>
             <div className="flex-1">
               <h3 className="font-bold text-brand-ink text-base" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
-                Curriculum Vitae
+                {w.cv}
               </h3>
-              <p className="text-brand-muted text-sm">Full academic and professional CV available for download.</p>
+              <p className="text-brand-muted text-sm">{w.cvText}</p>
             </div>
             <a href={doctor.cv_url} target="_blank" rel="noopener noreferrer"
               className="inline-flex items-center gap-2 bg-brand-blue-600 text-white px-5 py-2.5 rounded-xl font-semibold hover:bg-brand-blue-700 transition-colors text-sm flex-shrink-0">
-              <FileText className="w-4 h-4" /> Download CV (PDF)
+              <FileText className="w-4 h-4" /> {w.cvBtn}
             </a>
           </div>
         </section>
@@ -308,10 +321,10 @@ export default function DoctorProfilePage() {
         <div className="bg-white rounded-2xl p-8 shadow-sm border border-brand-blue-100">
           <h2 className="text-2xl font-bold text-brand-ink mb-6 flex items-center gap-2"
             style={{ fontFamily: 'Cormorant Garamond, serif' }}>
-            <GraduationCap className="w-6 h-6 text-brand-blue-600" /> Education &amp; Training
+            <GraduationCap className="w-6 h-6 text-brand-blue-600" /> {w.education}
           </h2>
           {edu.length === 0 ? (
-            <p className="text-brand-muted italic text-sm">Education details coming soon.</p>
+            <p className="text-brand-muted italic text-sm">{w.noEducation}</p>
           ) : (
             <div className="relative pl-6 border-l-2 border-brand-blue-100 space-y-6">
               {edu.map((e, i) => (
@@ -334,7 +347,7 @@ export default function DoctorProfilePage() {
           <div className="bg-white rounded-2xl p-8 shadow-sm border border-brand-blue-100">
             <h2 className="text-2xl font-bold text-brand-ink mb-6 flex items-center gap-2"
               style={{ fontFamily: 'Cormorant Garamond, serif' }}>
-              <BadgeCheck className="w-6 h-6 text-brand-blue-600" /> Certifications
+              <BadgeCheck className="w-6 h-6 text-brand-blue-600" /> {w.certifications}
             </h2>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {certs.map((c, i) => (
@@ -358,7 +371,7 @@ export default function DoctorProfilePage() {
           <div className="bg-white rounded-2xl p-8 shadow-sm border border-brand-blue-100">
             <h2 className="text-2xl font-bold text-brand-ink mb-6 flex items-center gap-2"
               style={{ fontFamily: 'Cormorant Garamond, serif' }}>
-              <Trophy className="w-6 h-6 text-brand-blue-600" /> Achievements
+              <Trophy className="w-6 h-6 text-brand-blue-600" /> {w.achievements}
             </h2>
             <div className="space-y-3">
               {achvs.map((a, i) => (
@@ -384,7 +397,7 @@ export default function DoctorProfilePage() {
           <div className="bg-white rounded-2xl p-8 shadow-sm border border-brand-blue-100">
             <h2 className="text-2xl font-bold text-brand-ink mb-6 flex items-center gap-2"
               style={{ fontFamily: 'Cormorant Garamond, serif' }}>
-              <BookOpen className="w-6 h-6 text-brand-blue-600" /> Publications
+              <BookOpen className="w-6 h-6 text-brand-blue-600" /> {w.publications}
             </h2>
             <div className="space-y-3">
               {pubs.map((p, i) => (
@@ -412,22 +425,26 @@ export default function DoctorProfilePage() {
       {/* ── BOOK CTA ── */}
       <section className="brand-band py-14 text-white text-center px-4">
         <div className="max-w-2xl mx-auto">
-          <p className="brand-kicker mb-3">Ready to Get Started?</p>
+          <p className="brand-kicker mb-3">{w.ctaKicker}</p>
           <h2 className="text-3xl font-bold mb-3" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
-            Schedule a Consultation with {fullName}
+            {w.ctaTitle(fullName)}
           </h2>
           <p className="text-brand-blue-50 mb-7">
-            Book an appointment today and take the first step toward better health.
+            {w.ctaText}
           </p>
           <Link href={`/booking?doctor=${encodeURIComponent(doctor.id)}`}
             className="inline-flex items-center gap-2 bg-brand-yellow-400 text-brand-ink px-8 py-3.5 rounded-xl font-bold hover:bg-brand-yellow-500 transition-colors text-lg">
-            Book Appointment <ArrowRight className="w-5 h-5" />
+            {w.book} <ArrowRight className="w-5 h-5" />
           </Link>
         </div>
       </section>
 
     </div>
   );
+}
+
+export default function DoctorProfilePage() {
+  return <Sections view={{ doctor_main: Profile }} />;
 }
 
 function InfoRow({ icon, label, value }: {

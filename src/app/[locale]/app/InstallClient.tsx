@@ -2,15 +2,14 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Download, CheckCircle, Share, PlusSquare, Smartphone } from 'lucide-react';
-import { APP, type AppLang } from '@/lib/app-i18n';
+import type { AppLang, AppStrings } from '@/lib/app-i18n';
 import { useInstallPrompt } from '@/components/app/AppShell';
 import { isIos, isStandalone } from '@/lib/push-client';
 import { useAndroidApp } from '@/hooks/useSiteSettings';
 import { PlayBadge, AndroidApkButton } from '@/components/app/InstallAppButton';
 
 /** The install button: native prompt where the browser offers one, Safari steps on iPhone. */
-export default function InstallClient({ lang }: { lang: AppLang }) {
-  const t = APP[lang];
+export default function InstallClient({ lang, t }: { lang: AppLang; t: AppStrings }) {
   const lp = lang === 'fr' ? '/fr' : '';
   const { canPrompt, prompt } = useInstallPrompt();
   const [env, setEnv] = useState<{ ios: boolean; standalone: boolean; installed: boolean } | null>(null);

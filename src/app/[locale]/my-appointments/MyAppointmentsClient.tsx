@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { CalendarCheck, CalendarPlus, Clock, RefreshCw, Trash2, Bell, BellRing, ChevronRight, Plus, Loader2, WifiOff, Search } from 'lucide-react';
 import { APP, type AppLang } from '@/lib/app-i18n';
+import { useHome } from '@/components/home/HomeContent';
+import { Sections, useWords } from '@/components/pages/PageParts';
 import { useMyAppointments, splitUpcoming, saveAppointment, removeAppointment, patchAppointment, fetchStatus, type SavedAppointment } from '@/lib/my-appointments';
 import { followAppointment } from '@/lib/push-client';
 import { localizeMessage } from '@/lib/i18n-booking';
@@ -12,8 +14,10 @@ const STATUS_STYLE: Record<string, string> = {
   CANCELLED: 'bg-red-100 text-red-700', COMPLETED: 'bg-slate-100 text-slate-700', NO_SHOW: 'bg-slate-100 text-slate-600',
 };
 
-export default function MyAppointmentsClient({ lang }: { lang: AppLang }) {
-  const t = APP[lang];
+function Screen() {
+  const { fr } = useHome();
+  const lang: AppLang = fr ? 'fr' : 'en';
+  const t = useWords('visits_main', APP[lang]);
   const lp = lang === 'fr' ? '/fr' : '';
   const { list, syncing, sync } = useMyAppointments();
   const [online, setOnline] = useState(true);
@@ -145,4 +149,8 @@ export default function MyAppointmentsClient({ lang }: { lang: AppLang }) {
       </form>
     </div>
   );
+}
+
+export default function MyAppointmentsClient() {
+  return <Sections view={{ visits_main: Screen }} />;
 }

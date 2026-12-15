@@ -3,13 +3,17 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Info, Stethoscope, Users, Images, Newspaper, MapPinned, Mail, Bell, Globe, Download, Share2, ExternalLink, ChevronRight, Phone, MessageCircle, Navigation, Loader2, CheckCircle, ShieldCheck } from 'lucide-react';
 import { APP, type AppLang } from '@/lib/app-i18n';
+import { useHome } from '@/components/home/HomeContent';
+import { Sections, useWords } from '@/components/pages/PageParts';
 import { useSiteInfo } from '@/hooks/useSiteSettings';
 import { telHref, waHref } from '@/lib/site-settings';
 import { pushState, enablePush, disablePush, updateTopics, savedTopics, isStandalone, type PushState } from '@/lib/push-client';
 import { useInstallPrompt } from '@/components/app/AppShell';
 
-export default function MoreClient({ lang }: { lang: AppLang }) {
-  const t = APP[lang];
+function Screen() {
+  const { fr } = useHome();
+  const lang: AppLang = fr ? 'fr' : 'en';
+  const t = useWords('more_main', APP[lang]);
   const lp = lang === 'fr' ? '/fr' : '';
   const info = useSiteInfo();
   const { canPrompt, prompt } = useInstallPrompt();
@@ -127,4 +131,8 @@ export default function MoreClient({ lang }: { lang: AppLang }) {
       <p className="text-center text-xs text-brand-muted">Hope Clinic Koumé · {t.version} {(process.env.NEXT_PUBLIC_BUILD_ID || 'dev').slice(0, 7)} · CMFI Mercy Works<br />{t.autoUpdate}</p>
     </div>
   );
+}
+
+export default function MoreClient() {
+  return <Sections view={{ more_main: Screen }} />;
 }

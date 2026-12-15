@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
 import DoctorProfileClient from './DoctorProfileClient';
-import { getDoctorMeta, clip } from '@/lib/server-content';
+import { getDoctorMeta, getPageServer, clip } from '@/lib/server-content';
+import { PageProvider } from '@/components/home/HomeContent';
 
 type Props = { params: Promise<{ id: string; locale: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
+  if (id === 'first') return { title: 'Doctor profile', robots: { index: false } }; // the editor's preview
   const d = await getDoctorMeta(id);
   if (!d) return { title: 'Doctor not found' };
   const title = `${d.name}${d.specialization ? ` — ${d.specialization}` : ''}`;
@@ -18,6 +20,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default function DoctorProfilePage() {
-  return <DoctorProfileClient />;
+export default async function Page() {
+  return <PageProvider page="doctor" initial={await getPageServer('doctor')}><DoctorProfileClient /></PageProvider>;
 }

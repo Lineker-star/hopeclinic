@@ -9,7 +9,7 @@ import {
   LayoutDashboard, LayoutTemplate, Home, Rss, Info, Building2, Stethoscope,
   UserCheck, Users, FileText, Image as ImageIcon, Star,
   Calendar, Mail, MapPin, Handshake, Settings, Shield,
-  LogOut, Menu, Bell, ChevronDown, ChevronRight, Megaphone, Sparkles, AlertTriangle, ExternalLink, CalendarClock, CalendarDays, BarChart3, History, KeyRound, Wallet, BellRing, Bot, BookOpen,
+  LogOut, Menu, Bell, ChevronDown, ChevronRight, Megaphone, Sparkles, AlertTriangle, ExternalLink, CalendarClock, CalendarDays, BarChart3, History, KeyRound, Wallet, BellRing, Bot, BookOpen, Search, Smartphone, CalendarCheck, PanelBottom,
 } from 'lucide-react';
 
 /* ─── Nav definition ─── */
@@ -45,6 +45,15 @@ const NAV: NavItem[] = [
       { label: 'Network page',  href: `${BASE}/pages/network`,  icon: MapPin },
       { label: 'Contact page',  href: `${BASE}/pages/contact`,  icon: Mail },
       { label: 'Blog page',     href: `${BASE}/pages/blog`,     icon: FileText },
+      { label: 'Article pages', href: `${BASE}/pages/article`, icon: FileText },
+      { label: 'Doctor profiles', href: `${BASE}/pages/doctor`, icon: UserCheck },
+      { label: 'Booking page',  href: `${BASE}/pages/booking`,  icon: Calendar },
+      { label: 'Track a booking', href: `${BASE}/pages/tracker`, icon: Search },
+      { label: 'Feedback page', href: `${BASE}/pages/feedback`, icon: Star },
+      { label: 'Privacy policy', href: `${BASE}/pages/privacy`, icon: Shield },
+      { label: 'App download',  href: `${BASE}/pages/app`,      icon: Smartphone },
+      { label: 'App: My appointments', href: `${BASE}/pages/visits`, icon: CalendarCheck },
+      { label: 'App: More',     href: `${BASE}/pages/more`,     icon: PanelBottom },
     ],
   },
   {

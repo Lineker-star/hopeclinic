@@ -8,6 +8,9 @@ import { useSupabaseRealtime } from '@/hooks/useSupabaseRealtime';
 import { blogPosts as SEED } from '@/data/blog-posts';
 import { renderMarkdown } from '@/lib/markdown';
 import { formatDate, initials } from '@/lib/utils';
+import { ARTICLE } from '@/lib/page-texts';
+import { RowText } from '@/components/home/HomeContent';
+import { Sections, useWords } from '@/components/pages/PageParts';
 
 interface Post {
   id: string; slug: string; title: string; excerpt?: string; content?: string;
@@ -36,26 +39,36 @@ function Skeleton() {
 }
 
 function NotFound() {
+  const w = useWords('article_main', ARTICLE);
   return (
     <div className="min-h-[60vh] flex flex-col items-center justify-center text-center px-4 bg-surface-soft">
       <h1 className="text-2xl font-bold text-brand-ink mb-2" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
-        Post Not Found
+        {w.notFound}
       </h1>
-      <p className="text-brand-muted mb-6">This article doesn&apos;t exist or has been removed.</p>
+      <p className="text-brand-muted mb-6">{w.notFoundText}</p>
       <Link href="/blog"
         className="flex items-center gap-2 bg-brand-blue-600 text-white px-6 py-3 rounded-xl font-semibold hover:bg-brand-blue-700 transition-colors">
-        <ArrowLeft className="w-4 h-4" /> Back to Blog
+        <ArrowLeft className="w-4 h-4" /> {w.backBlog}
       </Link>
     </div>
   );
 }
 
-export default function BlogPostPage() {
+/** “latest” (used by the editor's preview) shows the newest article. */
+const LATEST = 'latest';
+
+function Article() {
   const { slug } = useParams<{ slug: string }>();
+  const w = useWords('article_main', ARTICLE);
   const [navPosts, setNavPosts] = useState<Pick<Post, 'id' | 'slug' | 'title'>[]>([]);
 
   const fetchPost = useCallback(async (): Promise<Post | null> => {
     try {
+      if (slug === LATEST) {
+        const r = await fetch('/api/admin/blog');
+        const list = r.ok ? ((await r.json()) as Post[]).filter(p => p.is_published) : [];
+        return list[0] ?? SEED_POSTS[0] ?? null;
+      }
       const r = await fetch(`/api/admin/blog?slug=${encodeURIComponent(slug)}`);
       if (r.ok) return (await r.json()) as Post;
     } catch { /* fallthrough */ }
@@ -63,7 +76,7 @@ export default function BlogPostPage() {
   }, [slug]);
 
   const { data: post, loading } = useSupabaseRealtime<Post | null>(
-    'blog_posts', fetchPost, seedBySlug(slug), `slug=eq.${slug}`,
+    'blog_posts', fetchPost, slug === LATEST ? SEED_POSTS[0] ?? null : seedBySlug(slug), slug === LATEST ? undefined : `slug=eq.${slug}`,
   );
 
   useEffect(() => {
@@ -79,7 +92,7 @@ export default function BlogPostPage() {
   if (loading) return <Skeleton />;
   if (!post) return <NotFound />;
 
-  const idx      = navPosts.findIndex(p => p.slug === slug);
+  const idx      = navPosts.findIndex(p => p.slug === post.slug);
   const prevPost = idx >= 0 ? navPosts[idx + 1] : undefined;
   const nextPost = idx > 0 ? navPosts[idx - 1] : undefined;
 
@@ -99,12 +112,12 @@ export default function BlogPostPage() {
             </span>
             {post.reading_time_minutes && (
               <span className="text-brand-blue-50 text-xs flex items-center gap-1">
-                <Clock className="w-3 h-3" />{post.reading_time_minutes} min read
+                <Clock className="w-3 h-3" />{post.reading_time_minutes} {w.minRead}
               </span>
             )}
           </div>
           <h1 className="text-white text-2xl sm:text-4xl font-bold" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
-            {post.title}
+            <RowText row={post} k="title" />
           </h1>
         </div>
       </div>
@@ -112,20 +125,20 @@ export default function BlogPostPage() {
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12">
         {/* Breadcrumb */}
         <nav className="flex items-center gap-2 text-sm text-brand-muted mb-8">
-          <Link href="/" className="hover:text-brand-blue-600">Home</Link>
+          <Link href="/" className="hover:text-brand-blue-600">{w.home}</Link>
           <span>/</span>
-          <Link href="/blog" className="hover:text-brand-blue-600">Blog</Link>
+          <Link href="/blog" className="hover:text-brand-blue-600">{w.blog}</Link>
           <span>/</span>
-          <span className="text-brand-blue-600 truncate max-w-[200px]">{post.title}</span>
+          <span className="text-brand-blue-600 truncate max-w-[200px]"><RowText row={post} k="title" /></span>
         </nav>
 
         {/* Author */}
         <div className="flex items-center gap-4 mb-8 p-4 bg-white rounded-xl shadow-sm">
           <div className="relative w-14 h-14 rounded-full overflow-hidden flex-shrink-0 bg-brand-blue-600 text-white font-bold flex items-center justify-center">
-            {authorImg ? <Image src={authorImg} alt={post.author_name || 'Author'} fill className="object-cover" sizes="56px" /> : initials(post.author_name || 'Hope Clinic')}
+            {authorImg ? <Image src={authorImg} alt={post.author_name || 'Author'} fill className="object-cover" sizes="56px" /> : initials(post.author_name || w.author)}
           </div>
           <div>
-            <p className="font-bold text-brand-ink">{post.author_name || 'Hope Clinic'}</p>
+            <p className="font-bold text-brand-ink">{post.author_name || w.author}</p>
             {post.published_at && (
               <p className="text-brand-muted text-sm">
                 {formatDate(post.published_at, 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}
@@ -153,8 +166,8 @@ export default function BlogPostPage() {
                 className="flex-1 flex items-center gap-3 p-4 bg-white rounded-xl shadow-sm hover:shadow-md transition-all group">
                 <ArrowLeft className="w-5 h-5 text-brand-blue-600 flex-shrink-0" />
                 <div className="min-w-0">
-                  <p className="text-brand-muted text-xs">Previous</p>
-                  <p className="font-semibold text-brand-ink text-sm truncate group-hover:text-brand-blue-600 transition-colors">{nextPost.title}</p>
+                  <p className="text-brand-muted text-xs">{w.previous}</p>
+                  <p className="font-semibold text-brand-ink text-sm truncate group-hover:text-brand-blue-600 transition-colors"><RowText row={nextPost} k="title" /></p>
                 </div>
               </Link>
             )}
@@ -162,8 +175,8 @@ export default function BlogPostPage() {
               <Link href={`/blog/${prevPost.slug}`}
                 className="flex-1 flex items-center justify-end gap-3 p-4 bg-white rounded-xl shadow-sm hover:shadow-md transition-all group text-right">
                 <div className="min-w-0">
-                  <p className="text-brand-muted text-xs">Next</p>
-                  <p className="font-semibold text-brand-ink text-sm truncate group-hover:text-brand-blue-600 transition-colors">{prevPost.title}</p>
+                  <p className="text-brand-muted text-xs">{w.next}</p>
+                  <p className="font-semibold text-brand-ink text-sm truncate group-hover:text-brand-blue-600 transition-colors"><RowText row={prevPost} k="title" /></p>
                 </div>
                 <ArrowRight className="w-5 h-5 text-brand-blue-600 flex-shrink-0" />
               </Link>
@@ -175,10 +188,14 @@ export default function BlogPostPage() {
         <div className="text-center mt-8">
           <Link href="/blog"
             className="inline-flex items-center gap-2 text-brand-blue-600 font-semibold hover:underline">
-            <ArrowLeft className="w-4 h-4" /> Back to All Articles
+            <ArrowLeft className="w-4 h-4" /> {w.back}
           </Link>
         </div>
       </div>
     </div>
   );
+}
+
+export default function BlogPostPage() {
+  return <Sections view={{ article_main: Article }} />;
 }

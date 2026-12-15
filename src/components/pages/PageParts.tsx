@@ -1,5 +1,6 @@
 'use client';
-import type { ComponentType, ReactNode } from 'react';
+import { useMemo, type ComponentType, type ReactNode } from 'react';
+import { applyWords } from '@/lib/page-words';
 import Link from 'next/link';
 import CustomBlock from '@/components/home/CustomBlock';
 import { Buttons, Paragraphs, bgUrl, useHome, useSection, type Sec } from '@/components/home/HomeContent';
@@ -57,4 +58,11 @@ export function CallToAction({ id, className = '' }: { id: string; className?: s
 export function Counted({ sec, k, n }: { sec: Sec; k: string; n: number | string }) {
   const own = typeof sec.t(k) !== 'string'; // French typed in the admin: not to be translated again
   return <span {...(own ? { lang: 'fr', translate: 'no' as const, className: 'notranslate' } : {})}>{sec.s(k).replaceAll('{count}', String(n))}</span>;
+}
+
+/** A dictionary of words written in code, with the texts changed in the editor (see src/lib/page-words.ts). */
+export function useWords<T>(id: string, base: T): T {
+  const { content, fr } = useHome();
+  const o = content.sections[id];
+  return useMemo(() => (o ? applyWords(base, p => (fr ? o.fr?.[p] : typeof o[p] === 'string' ? (o[p] as string) : undefined)) : base), [o, fr, base]);
 }

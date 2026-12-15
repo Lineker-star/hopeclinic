@@ -158,11 +158,13 @@ crawled because their terms forbid it; do not add them without their written per
 
 ## Live page editor (Admin → Website Content → Homepage, and Admin → Website Pages)
 
-Every text, photo, button, list, section and block of the homepage, the About, Services, Doctors, Staff, Gallery, Network, Contact and Blog pages, the top bar, the footer, the app home screen and the Google previews is edited here, with a live preview (click a section in it to open its form).
+Every text, photo, button, list, section and block of the homepage, the About, Services, Doctors, Staff, Gallery, Network, Contact and Blog pages, the article and doctor pages, booking, booking tracker, feedback, privacy policy, the app download page and the app screens My appointments and More, the top bar, the footer, the app home screen and the Google previews is edited here, with a live preview (click a section in it to open its form).
 
 - **Publish** puts the changes online. Until then they are a draft kept on that device. **Versions** keeps the last 20 publications.
 - **English / Français**: an empty French field uses the automatic translation.
 - Doctors, departments, articles, testimonials, partners, news bar, hours: edited in the same forms but saved at once, as they are shared with other pages.
+- Article and doctor pages share one design: the article or profile itself is written in Admin → Blog / Doctors; the editor holds the words around it.
+- Booking, tracker, feedback, privacy and app screens: every word is a field, labelled with its original English text. A text such as “{1} slots” keeps its {1}: it is replaced by the real value. An emptied word goes back to the original.
 - Photos are made lighter in the browser before upload (`src/lib/upload-image.ts`).
 
-For developers: `src/lib/home-content.ts` is the single schema for the website, the forms and the server check. To make something new editable, add a field with its default there and read it in the component (`useSection`). `src/lib/pages.ts` lists the edited pages and how to add one (sections in `src/lib/about-content.ts` and `src/lib/more-pages.ts`, display in `src/components/pages/`). Content is stored in `site_settings` (`home_page`, `about_page`, `services_page`…), versions in `homepage_history`, `aboutpage_history`…; no migration is needed.
+For developers: `src/lib/home-content.ts` is the single schema for the website, the forms and the server check. To make something new editable, add a field with its default there and read it in the component (`useSection`). `src/lib/pages.ts` lists the edited pages and how to add one (sections in `src/lib/about-content.ts`, `src/lib/more-pages.ts` and `src/lib/other-pages.ts`, display in `src/components/pages/`). Words written in code (`src/lib/i18n-booking.ts`, `src/lib/app-i18n.ts`, `src/lib/page-texts.ts`) become editable with `words()` (`src/lib/page-words.ts`) and are read with `useWords`. Content is stored in `site_settings` (`home_page`, `about_page`, `services_page`…), versions in `homepage_history`, `aboutpage_history`…; no migration is needed.

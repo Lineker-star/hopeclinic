@@ -106,7 +106,7 @@ export const DEFAULT_CAMPAIGN: CampaignConfig = {
 
 /** Keys anyone may read through the public settings endpoint. */
 export const PUBLIC_SETTING_KEYS = [
-  'site_info', 'campaign_popup', 'home_page', 'about_page', 'services_page', 'doctors_page', 'staff_page', 'gallery_page', 'network_page', 'contact_page', 'blog_page', 'home_hero', 'home_hero_images', 'home_stats', 'home_about_page', 'payments', 'android_app',
+  'site_info', 'campaign_popup', 'home_page', 'about_page', 'services_page', 'doctors_page', 'staff_page', 'gallery_page', 'network_page', 'contact_page', 'blog_page', 'article_page', 'doctor_page', 'booking_page', 'tracker_page', 'feedback_page', 'privacy_page', 'app_page', 'visits_page', 'more_page', 'home_hero', 'home_hero_images', 'home_stats', 'home_about_page', 'payments', 'android_app',
 ] as const;
 export type PublicSettingKey = (typeof PUBLIC_SETTING_KEYS)[number];
 

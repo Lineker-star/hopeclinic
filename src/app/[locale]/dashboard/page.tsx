@@ -1,11 +1,15 @@
 import type { Metadata } from 'next';
 import AppointmentTracker from './AppointmentTracker';
+import { PageProvider } from '@/components/home/HomeContent';
+import { getPageServer, pageMetadata } from '@/lib/server-content';
 
-export const metadata: Metadata = {
-  title: 'Track My Appointment — Hope Clinic Koumé',
-  description: 'Check the status of your Hope Clinic Koumé appointment with your booking reference and email.',
-};
+// Publishing in the admin refreshes this page at once
+export const revalidate = 300;
 
-export default function DashboardPage() {
-  return <AppointmentTracker />;
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  return pageMetadata('tracker', (await params).locale);
+}
+
+export default async function DashboardPage() {
+  return <PageProvider page="tracker" initial={await getPageServer('tracker')}><AppointmentTracker /></PageProvider>;
 }

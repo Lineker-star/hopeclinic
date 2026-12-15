@@ -7,7 +7,7 @@ import { blogPosts as SEED } from '@/data/blog-posts';
 import { useSupabaseRealtime } from '@/hooks/useSupabaseRealtime';
 import NewsletterForm from '@/components/common/NewsletterForm';
 import { formatDate } from '@/lib/utils';
-import { RowText, useHome, useSection } from '@/components/home/HomeContent';
+import { RowText, useSection } from '@/components/home/HomeContent';
 import { Banner, Sections, display } from './PageParts';
 
 interface Post {
@@ -38,7 +38,6 @@ const Hero = () => <Banner id="blog_hero" />;
 
 function Articles() {
   const sec = useSection('blog_list');
-  const { fr } = useHome();
   const [activeCategory, setActiveCategory] = useState('');
   const [query, setQuery] = useState('');
   const { data: posts, loading } = useSupabaseRealtime<Post[]>('blog_posts', fetchPosts, seedPosts);
@@ -87,7 +86,7 @@ function Articles() {
               <div className="flex items-center gap-3 mt-3 text-brand-blue-50 text-xs">
                 <span className="flex items-center gap-1">{minutes(featured)}</span>
                 <span>•</span>
-                <span>{formatDate(featured.published_at, fr ? 'fr-FR' : undefined)}</span>
+                <span>{formatDate(featured.published_at)}</span>
               </div>
             </div>
           </div>
@@ -130,7 +129,7 @@ function Articles() {
                 <div className="flex items-center gap-2 text-brand-muted text-xs mb-2">
                   {minutes(post)}
                   <span>•</span>
-                  {formatDate(post.published_at, fr ? 'fr-FR' : undefined)}
+                  {formatDate(post.published_at)}
                 </div>
                 <h3 className="font-bold text-brand-ink text-base mb-2 line-clamp-2 group-hover:text-brand-blue-700 transition-colors" style={display}><RowText row={post} k="title" /></h3>
                 <p className="text-brand-body text-sm mb-4 line-clamp-3"><RowText row={post} k="excerpt" /></p>

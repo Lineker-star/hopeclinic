@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import MyAppointmentsClient from './MyAppointmentsClient';
-import { appLang } from '@/lib/app-i18n';
+import { PageProvider } from '@/components/home/HomeContent';
+import { getPageServer } from '@/lib/server-content';
 
 export const metadata: Metadata = {
   title: 'My appointments',
@@ -8,7 +9,9 @@ export const metadata: Metadata = {
   robots: { index: false, follow: true },
 };
 
-export default async function MyAppointmentsPage({ params }: { params: Promise<{ locale: string }> }) {
-  const { locale } = await params;
-  return <MyAppointmentsClient lang={appLang(locale)} />;
+// Publishing in the admin refreshes this page at once
+export const revalidate = 300;
+
+export default async function MyAppointmentsPage() {
+  return <PageProvider page="visits" initial={await getPageServer('visits')}><MyAppointmentsClient /></PageProvider>;
 }

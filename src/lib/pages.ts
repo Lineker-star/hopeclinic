@@ -4,6 +4,7 @@
  */
 import { SECTIONS, legacySettings, normalizeHome, normalizePage, resolveHome, type HomeContent, type SectionDef } from './home-content.ts';
 import { ABOUT_SECTIONS, legacyAbout, normalizeAbout, resolveAbout } from './about-content.ts';
+import { APP_PAGE, ARTICLE_PAGE, BOOKING_PAGE, DOCTOR_PAGE, FEEDBACK_PAGE, MORE_PAGE, PRIVACY_PAGE, TRACKER_PAGE, VISITS_PAGE } from './other-pages.ts';
 import { BLOG, CONTACT, DOCTORS, GALLERY, NETWORK, SERVICES, STAFF } from './more-pages.ts';
 
 export interface EditablePage {
@@ -38,6 +39,16 @@ export const PAGES = {
   network: page('network', 'Network page', '/hope-clinics-network', NETWORK),
   contact: page('contact', 'Contact page', '/contact', CONTACT),
   blog: page('blog', 'Blog page', '/blog', BLOG),
+  // Pages shared by every article / doctor: the preview shows the newest article and the first doctor
+  article: page('article', 'Article pages', '/blog/latest', ARTICLE_PAGE),
+  doctor: page('doctor', 'Doctor profiles', '/doctors/first', DOCTOR_PAGE),
+  booking: page('booking', 'Booking page', '/booking', BOOKING_PAGE),
+  tracker: page('tracker', 'Track a booking', '/dashboard', TRACKER_PAGE),
+  feedback: page('feedback', 'Feedback page', '/feedback', FEEDBACK_PAGE),
+  privacy: page('privacy', 'Privacy policy', '/privacy', PRIVACY_PAGE),
+  app: page('app', 'App download page', '/app', APP_PAGE),
+  visits: page('visits', 'App: My appointments', '/my-appointments', VISITS_PAGE),
+  more: page('more', 'App: More', '/more', MORE_PAGE),
 } satisfies Record<string, EditablePage>;
 export type PageId = keyof typeof PAGES;
 export const isPageId = (v: unknown): v is PageId => typeof v === 'string' && Object.hasOwn(PAGES, v);

@@ -9,6 +9,8 @@ import { useSiteInfo } from '@/hooks/useSiteSettings';
 import { telHref, waHref } from '@/lib/site-settings';
 import MobileMoneyBox from '@/components/booking/MobileMoneyBox';
 import NotifyMe from '@/components/app/NotifyMe';
+import { bgUrl, useSection } from '@/components/home/HomeContent';
+import { Sections, useWords } from '@/components/pages/PageParts';
 
 interface Result {
   reference_number: string;
@@ -32,11 +34,12 @@ const STATUS: Record<string, { label: string; color: string; bg: string; icon: t
   NO_SHOW: { label: 'Missed', color: '#B91C1C', bg: '#FEE2E2', icon: XCircle, text: 'This appointment was missed. Please book again if you still need care.' },
 };
 
-export default function AppointmentTracker() {
+function Tracker() {
   const info = useSiteInfo();
   const params = useParams<{ locale?: string }>();
   const lang = patientLang(params?.locale);
-  const t = TR[lang];
+  const t = useWords('tracker_main', TR[lang]);
+  const banner = useSection('tracker_main').s('image') || '/images/site/page-booking.webp';
   const lp = localePrefix(lang);
   const [reference, setReference] = useState('');
   const [email, setEmail] = useState('');
@@ -102,7 +105,7 @@ export default function AppointmentTracker() {
 
   return (
     <div className={`bg-surface-soft min-h-screen ${lang === 'fr' ? 'notranslate' : ''}`} translate={lang === 'fr' ? 'no' : undefined}>
-      <div className="page-hero relative py-14 bg-cover bg-center" style={{ backgroundImage: "url('/images/site/page-booking.webp')" }}>
+      <div className="page-hero relative py-14 bg-cover bg-center" style={{ backgroundImage: bgUrl(banner) }}>
         <div className="absolute inset-0 hero-overlay" />
         <div className="relative text-center text-white px-4">
           <span className="brand-kicker">{t.kicker}</span>
@@ -216,4 +219,8 @@ export default function AppointmentTracker() {
       </div>
     </div>
   );
+}
+
+export default function AppointmentTracker() {
+  return <Sections view={{ tracker_main: Tracker }} />;
 }
